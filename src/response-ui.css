@@ -1,0 +1,329 @@
+.responseUI {
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.responseUI > :not(:first-child) {
+  margin-top: 14px;
+}
+.responseUI .markdown :is(h1, h2, h3, h4) {
+  margin: 1em 0 0.45em;
+  text-align: left;
+  letter-spacing: -0.02em;
+  font-size: 1.12em;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.responseUI .markdown h1 {
+  font: 650 1.4em/1.32 system-ui;
+}
+.responseUI .markdown :is(ul, ol) {
+  padding-left: 1.45em;
+  margin: 0.55em 0;
+}
+.responseUI .markdown blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 1em;
+  margin: 1em 0;
+}
+.responseUI .markdown :not(pre) > code {
+  font-size: 0.9em;
+  background: var(--hairline);
+  border-radius: 5px;
+  padding: 0.12em 0.32em;
+}
+.responseTable,
+.responseUI .katex-display {
+  overflow: auto;
+  max-width: 100%;
+}
+.uiCard,
+.uiMetrics > div,
+.diagram {
+  border: 1px solid var(--hairline);
+  background: #ffffffb8;
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+.uiMetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
+}
+.uiMetrics strong {
+  display: block;
+  font-size: 1.55em;
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+  margin: 0.13em 0;
+  color: var(--accent);
+}
+.uiMetrics small,
+.uiProgress small {
+  display: block;
+  color: #686470;
+  font-size: 13px;
+}
+.uiCard label,
+.uiProgress,
+.uiActions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.uiProgress small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.uiProgress svg,
+.uiActions svg {
+  flex: none;
+  color: var(--accent);
+  width: 17px;
+}
+.uiCard progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 12px 0;
+  accent-color: var(--accent);
+}
+.uiCard label {
+  padding: 6px 0;
+  cursor: pointer;
+  align-items: baseline;
+}
+.uiCard input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  align-self: flex-start;
+  margin: 4px 0;
+}
+.uiCard input:checked + span {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.uiCard details {
+  margin-top: 10px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 10px;
+}
+.uiCard summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.uiActions {
+  flex-wrap: wrap;
+}
+.uiActions button {
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  padding: 8px 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.uiActions button:hover {
+  background: var(--hairline);
+}
+.diagram iframe {
+  border: 0;
+  width: 100%;
+  display: block;
+}
+.diagram button {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .responseUI.streaming > :is(.uiMetrics, .uiCard, .uiActions) {
+    animation: rowIn 0.24s var(--settle);
+  }
+}
+.uiCompare,
+.uiTimeline {
+  container-type: inline-size;
+}
+.uiOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.uiOptions:empty {
+  display: none;
+}
+.uiOptions button {
+  font-size: 13px;
+  white-space: normal;
+  height: auto;
+  padding: 7px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--hairline);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.uiOptions button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  opacity: 1;
+}
+.uiCompare label {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.uiMatrix {
+  overflow: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+}
+.uiMatrix table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.uiMatrix :is(th, td) {
+  vertical-align: top;
+  text-align: left;
+  padding: 12px;
+  min-width: 124px;
+  max-width: 260px;
+}
+.uiMatrix tbody :is(th, td) {
+  border-top: 1px solid var(--hairline);
+}
+.uiMatrix th {
+  background: #fcfbfd;
+  position: sticky;
+  left: 0;
+  font-weight: 600;
+  min-width: 100px;
+}
+.uiMatrix thead th {
+  color: var(--accent);
+  background: #f6f5f9;
+  position: static;
+}
+.uiMatrix thead th:first-child {
+  position: sticky;
+}
+.uiTimeline label {
+  position: relative;
+  padding: 8px 0 18px;
+  gap: 14px;
+}
+.uiTimeline label:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 32px;
+  bottom: -8px;
+  width: 2px;
+  background: var(--hairline);
+}
+.uiTimeline label:has(input:checked)::after {
+  background: var(--accent);
+}
+.uiTimeline label:last-child {
+  padding-bottom: 2px;
+}
+.uiTimeline label :is(small, strong, span) {
+  display: block;
+}
+.uiTimeline label small {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+.uiTimeline label span span {
+  font-size: 14px;
+  color: #65616c;
+}
+.uiTimeline input:checked + span {
+  text-decoration: none;
+}
+.uiTimeline input:checked + span strong {
+  text-decoration: line-through;
+}
+.uiFilter {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 0 var(--pad) 12px;
+}
+.uiFilter input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  padding: 8px 12px;
+  border: 1px solid #8885;
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+}
+.uiFilter span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:420px) {
+  .uiCompare .uiMatrix[data-compact="true"] table {
+    table-layout: fixed;
+  }
+  .uiCompare .uiMatrix th,
+  .uiCompare .uiMatrix td {
+    padding: 10px 6px;
+    min-width: 0;
+    font-size: 13px;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .uiCompare .uiMatrix[data-compact="false"] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .uiCompare .uiMatrix[data-compact="false"] :is(tbody, tr, th) {
+    display: block;
+    position: static;
+    max-width: none;
+  }
+  .uiCompare .uiMatrix[data-compact="false"] td {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 10px;
+    max-width: none;
+    overflow-wrap: anywhere;
+    padding: 10px;
+  }
+  .uiCompare .uiMatrix[data-compact="false"] td::before {
+    content: attr(data-option);
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .uiCompare .uiMatrix[data-compact="false"] tbody th {
+    background: var(--hairline);
+    padding: 10px;
+  }
+  .uiFilter input {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .uiTimeline label::after,
+  .uiCard label span {
+    transition:
+      opacity 0.18s,
+      background-color 0.18s;
+  }
+  .uiOptions button[aria-pressed="true"] {
+    animation: rowIn 0.18s var(--settle);
+  }
+}

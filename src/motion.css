@@ -1,0 +1,338 @@
+/* Keep hit targets and text metrics stable while controls change state. */
+:root {
+  --settle: cubic-bezier(0.22, 1, 0.36, 1);
+}
+body :is(button, a, summary) {
+  transition:
+    color 0.16s,
+    background-color 0.16s,
+    border-color 0.16s,
+    box-shadow 0.18s,
+    scale 0.16s var(--settle);
+}
+body :is(button, a, summary):focus-visible {
+  outline: 2px solid #cc572c;
+  outline-offset: 3px;
+}
+body :is(button:not(:disabled), a):not(.scrim):active {
+  scale: 0.965;
+  transition-duration: 70ms;
+}
+body .grid button:hover {
+  transform: none;
+}
+.composer,
+.composeField {
+  transition:
+    border-color 0.18s,
+    box-shadow 0.22s;
+}
+@media (min-width: 761px) {
+  .composer:focus-within {
+    border-color: #c9b9a7;
+    box-shadow:
+      0 0 0 3px #c46c3010,
+      0 9px 30px #50381b0d;
+  }
+}
+@media (max-width: 760px) {
+  .composeField:focus-within {
+    box-shadow: 0 0 0 3px #c46c3010;
+  }
+}
+:is(aside, .webTools, .versions) button:has(.selectionMark) {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+.selectionMark {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: #e7e5de;
+}
+.webTools button .selectionMark {
+  background: #272722;
+}
+.versions button .selectionMark {
+  background: #f5ebe2;
+}
+.activity,
+.dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.activity {
+  color: #716d65;
+  font-size: 14px;
+  min-height: 28px;
+}
+.dots {
+  gap: 3px;
+}
+.dots > span {
+  background: #dc5429;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  animation: thinking 1.15s ease-in-out infinite;
+}
+.dots > span:nth-child(2) {
+  animation-delay: 0.13s;
+}
+.dots > span:nth-child(3) {
+  animation-delay: 0.26s;
+}
+@keyframes thinking {
+  0%,
+  65%,
+  100% {
+    opacity: 0.42;
+    translate: 0 0;
+  }
+  32% {
+    opacity: 1;
+    translate: 0 -3px;
+  }
+}
+.streaming::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 1em;
+  vertical-align: -0.1em;
+  margin-left: 4px;
+  background: #dc5429;
+  border-radius: 3px;
+  animation: caret 1s ease-in-out infinite alternate;
+}
+@keyframes caret {
+  to {
+    opacity: 0.25;
+  }
+}
+.send:not(:disabled) svg,
+.snippet button svg,
+.webActions button svg {
+  animation: iconIn 0.22s var(--settle);
+}
+@keyframes iconIn {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+}
+@keyframes dialogEnter {
+  from {
+    opacity: 0;
+    translate: 0 var(--enter-distance, 12px);
+    scale: var(--enter-scale, 0.976);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes dialogExit {
+  to {
+    opacity: 0;
+    translate: 0 var(--exit-distance, 8px);
+    scale: var(--enter-scale, 0.976);
+  }
+}
+@keyframes veilExit {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes checkIn {
+  from {
+    opacity: 0;
+    scale: 0.55;
+    rotate: -15deg;
+  }
+  70% {
+    scale: 1.1;
+  }
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: dialogEnter 0.26s var(--settle) both;
+  }
+  dialog[open]::backdrop {
+    animation: fadeIn 0.2s ease-out both;
+  }
+  dialog[open][data-closing] {
+    animation: dialogExit 0.15s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  dialog[open][data-closing]::backdrop {
+    animation: veilExit 0.15s ease-in forwards;
+  }
+  dialog[data-closing] > * {
+    pointer-events: none;
+  }
+  dialog[open]:not([data-closing])
+    :is(
+      .palettePreview svg,
+      .choices button[aria-pressed="true"] svg,
+      .modelList button[aria-pressed="true"] svg,
+      [role="status"] svg
+    ) {
+    animation: checkIn 0.26s var(--settle);
+  }
+  dialog[open]
+    :is(
+      .choices button,
+      .paletteGrid button,
+      .modelList > button,
+      .settingsLine,
+      .instanceForm > details,
+      .memoryPrivacy,
+      .shareLine,
+      .linkRow,
+      [role="alert"],
+      [role="status"]
+    ) {
+    animation: rowIn 0.22s var(--settle) backwards;
+  }
+  dialog[open] :is(.choices, .paletteGrid, .modelList) > button:nth-child(2),
+  .settings > section > .settingsLine:nth-of-type(2) {
+    animation-delay: 24ms;
+  }
+  dialog[open] :is(.choices, .paletteGrid, .modelList) > button:nth-child(3) {
+    animation-delay: 44ms;
+  }
+  dialog[open]
+    :is(.choices, .paletteGrid, .modelList)
+    > button:nth-child(n + 4) {
+    animation-delay: 64ms;
+  }
+  dialog[open] :is(input:not([type="range"]), textarea, select) {
+    transition:
+      border-color 0.16s,
+      box-shadow 0.16s;
+  }
+  dialog[open]
+    :is(
+      input:not([type="range"], [type="checkbox"]),
+      textarea,
+      select
+    ):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    box-shadow: 0 0 0 5px var(--hairline);
+  }
+  dialog[open] :is(header, .shareLine) button svg,
+  dialog[open] .palettePreview,
+  dialog[open] .settingsTabs button > svg {
+    transition:
+      translate 0.2s var(--settle),
+      rotate 0.2s var(--settle),
+      scale 0.2s var(--settle);
+  }
+  dialog[open] .memorySwitch:active span {
+    scale: 0.88;
+  }
+  dialog[open] .memorySwitch span {
+    transition:
+      transform 0.23s var(--settle),
+      scale 0.18s var(--settle);
+  }
+  dialog[open] details[open] > *:not(summary) {
+    animation: rowIn 0.2s var(--settle);
+  }
+}
+@media (max-width: 760px) {
+  dialog.formaDialog[open] {
+    --enter-distance: 32px;
+    --exit-distance: 22px;
+    --enter-scale: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  dialog[open] button:hover > svg.lucide-x {
+    rotate: 90deg;
+  }
+  dialog[open] .paletteGrid button:hover .palettePreview {
+    translate: 0 -2px;
+  }
+  dialog[open] .settingsTabs button:hover > svg {
+    translate: 0 -1px;
+  }
+}
+.webPreview iframe,
+.paper,
+.drawing img,
+.photo img,
+.fileLink,
+.docbar,
+.choices button[aria-pressed="true"],
+.markdown pre {
+  animation: fadeIn 0.18s ease-out;
+}
+.webPreview iframe {
+  transition: max-width 0.26s var(--settle);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.grid, .composer, .model, .versions, .new, .doc, .fileLink) svg,
+  .grid img,
+  .photo img,
+  .ideas svg:not(.lucide) {
+    transition:
+      scale 0.24s var(--settle),
+      translate 0.24s var(--settle),
+      rotate 0.24s var(--settle);
+  }
+  .grid button:hover .lucide-arrow-up-right {
+    translate: 2px -2px;
+  }
+  .grid button:hover img,
+  .ideas button:hover svg:not(.lucide) {
+    scale: 1.035;
+  }
+  .model:hover svg {
+    translate: 0 2px;
+  }
+  .send:enabled:hover svg,
+  .fileLink:hover svg:last-child {
+    translate: 0 -2px;
+  }
+  .new:hover svg,
+  .doc:hover svg,
+  .composer button:hover svg.lucide-paperclip {
+    rotate: -8deg;
+  }
+  .photo:hover img {
+    scale: 0.993;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  body :is(button, a, svg, img) {
+    scale: none !important;
+    translate: none !important;
+    rotate: none !important;
+  }
+}

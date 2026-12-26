@@ -1,0 +1,122 @@
+import { tr } from "./i18n";
+import { randomBytes } from "node:crypto";
+import { db, one, uid } from "./store";
+import { config } from "./instance";
+import { z } from "zod";
+db.exec(`
+create table if not exists accounts(id text primary key,email text unique not null,password text not null,admin integer not null);
+create table if not exists logins(token text primary key,account text not null,expires integer not null);
+create index if not exists login_expiry on logins(expires);
+`);
+export const setupNeeded = () => !one("select 1 from accounts limit 1");
+const hash = (s: string) => Bun.SHA256.hash(s, "hex");
+export function identify(session: unknown, visitor: unknown) {
+  const user =
+    typeof session === "string"
+      ? one(
+          "select a.id,a.email,a.admin from logins l join accounts a on a.id=l.account where l.token=? and l.expires>?",
+          hash(session),
+          Date.now(),
+        )
+      : undefined;
+  const guest =
+    !user && typeof visitor === "string"
+      ? one(
+          "select id from visitors where secret=? and not exists(select 1 from accounts where accounts.id=visitors.id)",
+          hash(visitor),
+        )?.id
+      : undefined;
+  return {
+    user,
+    guest,
+    owner: (user?.id ??
+      (guest && config.guests && !setupNeeded() ? guest : undefined)) as string,
+  };
+}
+const auth = z.object({
+  action: z.enum(["setup", "login", "register"]),
+  email: z.email().max(254).toLowerCase(),
+  password: z.string().min(10).max(256),
+});
+const attempts = new Map<string, { until: number; count: number }>();
+export function logout(token: unknown) {
+  if (typeof token === "string")
+    db.run("delete from logins where token=?", [hash(token)]);
+}
+export async function authenticate(body: unknown, guest?: string) {
+  const input = auth.safeParse(body);
+  if (!input.success)
+    return new Response(
+      tr("Enter a valid email and a password with 10 to 256 characters."),
+      { status: 400 },
+    );
+  const { action, email, password } = input.data;
+  const denied = () =>
+    new Response(tr("Registration unavailable. Refresh the page."), {
+      status: 403,
+    });
+  const allowed = () =>
+    action === "setup" ? setupNeeded() : !setupNeeded() && config.registration;
+  let owner: string;
+  if (action === "login") {
+    const now = Date.now();
+    for (const [k, v] of attempts) if (v.until <= now) attempts.delete(k);
+    const rate = attempts.get(email) ?? { until: now + 60000, count: 0 };
+    if (rate.count >= 8)
+      return new Response(tr("Wait a minute before trying again."), {
+        status: 429,
+      });
+    rate.count++;
+    attempts.set(email, rate);
+    const row = one("select id,password from accounts where email=?", email);
+    if (!row || !(await Bun.password.verify(password, row.password)))
+      return new Response(tr("Incorrect email or password."), { status: 401 });
+    attempts.delete(email);
+    owner = row.id;
+  } else {
+    if (!allowed()) return denied();
+    const digest = await Bun.password.hash(password, {
+      algorithm: "argon2id",
+      memoryCost: 32768,
+      timeCost: 3,
+    });
+    const created = db
+      .transaction(() => {
+        if (!allowed() || one("select 1 from accounts where email=?", email))
+          return null;
+        const id =
+          guest && !one("select 1 from accounts where id=?", guest)
+            ? guest
+            : uid();
+        db.run("insert into accounts values(?,?,?,?)", [
+          id,
+          email,
+          digest,
+          Number(action === "setup"),
+        ]);
+        if (guest === id)
+          db.run("update visitors set secret=? where id=?", [
+            hash(randomBytes(32).toString("hex")),
+            id,
+          ]);
+        return id;
+      })
+      .immediate();
+    if (!created)
+      return new Response(
+        tr("Registration unavailable or email already in use."),
+        {
+          status: 409,
+        },
+      );
+    owner = created;
+  }
+  const token = randomBytes(32).toString("hex");
+  db.run("delete from logins where expires<=?", [Date.now()]);
+  db.run("insert into logins values(?,?,?)", [
+    hash(token),
+    owner,
+    Date.now() + 30 * 86400000,
+  ]);
+  return token;
+}

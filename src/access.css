@@ -1,0 +1,142 @@
+.accessScreen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: #fcfbf9;
+}
+.accessScreen > div {
+  width: min(100%, 425px);
+}
+.accessBrand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 25px;
+}
+.accessScreen .accountForm {
+  background: white;
+  border: 1px solid #e8e4dc;
+  padding: clamp(18px, 4vw, 32px);
+  border-radius: 24px;
+  box-shadow: 0 14px 50px #4e35220b;
+}
+.accountForm > svg {
+  width: 32px;
+  height: 32px;
+  color: #c84c20;
+}
+.accessScreen .accountForm h2 {
+  font: normal 31px/1.1 Georgia;
+  letter-spacing: -0.04em;
+  margin: 15px 0;
+}
+.accountForm label,
+.settings .instanceForm label {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 13px;
+  margin: 14px 0;
+}
+.accountForm input,
+.settings .instanceForm :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px solid #ddd8cf;
+  font-size: 15px;
+  font-weight: 450;
+  background: white;
+  color: inherit;
+  outline-color: #bf5d32;
+}
+.accountForm button {
+  width: 100%;
+  justify-content: center;
+  margin: 8px 0 0;
+  padding: 12px;
+}
+.accountForm .dark {
+  margin-top: 20px;
+}
+.accountForm p,
+.instanceForm p {
+  line-height: 1.55;
+}
+.accountForm [role="alert"],
+.instanceForm [role="alert"] {
+  color: #ab3027;
+}
+.settings .instanceForm,
+.settings .accountForm {
+  padding: 0;
+}
+.settings .instanceForm fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.settings .instanceForm h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.instanceForm details {
+  border-top: 1px solid #e6e1d9;
+  padding: 0 2px;
+}
+.instanceForm summary {
+  color: #302d27;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 650;
+  padding: 16px 0;
+  list-style: revert;
+}
+.instanceForm .settingsLine {
+  margin-bottom: 12px;
+}
+.instanceForm .settingsLine p {
+  margin: 3px 0;
+}
+.instanceForm .instanceInput button {
+  margin: -10px 0 0 auto;
+  font-size: 12px;
+  color: #a13e1d;
+}
+.settingsLine span {
+  overflow-wrap: anywhere;
+}
+.settingsTabs {
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.settingsTabs button {
+  flex: none;
+}
+@media (max-width: 600px) {
+  .settingsTabs {
+    padding-inline: 9px;
+    gap: 2px;
+  }
+  .settingsTabs button {
+    font-size: 12px;
+    padding-inline: 9px;
+    gap: 5px;
+  }
+
+  .accountForm input,
+  .settings .instanceForm input {
+    font-size: 16px;
+  }
+  .accessScreen {
+    padding: 14px;
+  }
+}

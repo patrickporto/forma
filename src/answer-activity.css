@@ -1,0 +1,682 @@
+.answerActivity {
+  white-space: normal;
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 9px;
+  color: #686473;
+}
+.answerActivity .activityTrigger {
+  padding: 4px 7px;
+  min-height: 30px;
+  height: auto;
+  max-width: 100%;
+  margin: -3px 0 0 -7px;
+  border-radius: 9px;
+  gap: 7px;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+  white-space: normal;
+  font-size: 13px;
+  font-weight: 550;
+}
+.answerActivity .activityTrigger:hover {
+  color: var(--ink);
+  background: var(--hairline);
+}
+.activityTrigger > svg,
+.activityBody > ol > li svg {
+  flex: none;
+}
+.answerActivity small {
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.answerActivity small:empty {
+  display: none;
+}
+.activityArrow {
+  transition: transform 0.2s var(--settle);
+}
+.activityTrigger[aria-expanded="true"] .activityArrow {
+  transform: rotate(90deg);
+}
+.answerActivity[data-live="true"] .activityTrigger > svg:first-child,
+.activityBody > ol > li[data-running="true"] {
+  color: var(--accent);
+}
+.activityClip {
+  overflow: hidden;
+}
+.activityBody {
+  margin: 7px 0 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #ffffffa6;
+  border: 1px solid var(--hairline);
+  overflow-wrap: anywhere;
+}
+.activityBody > .responseUI {
+  font-size: 14px;
+  line-height: 1.62;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+.activityBody > ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.activityBody > ol > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.activityBody > ol > li small {
+  margin-left: auto;
+}
+.activityBody > ol > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: calc(50% + 10px);
+  height: calc(100% - 20px);
+  border-left: 1px solid var(--hairline);
+}
+.activityBody footer {
+  display: flex;
+  gap: 5px 14px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--hairline);
+  margin-top: 10px;
+  padding: 10px 0 0;
+  height: auto;
+  font-size: 12px;
+  color: inherit;
+}
+.activityBody footer span:last-child {
+  margin-left: auto;
+}
+.activityBody details {
+  margin-top: 10px;
+}
+.activityBody summary {
+  cursor: pointer;
+}
+.activityBody blockquote {
+  margin: 8px 0;
+  border-left: 2px solid var(--hairline);
+  padding-left: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .answerActivity[data-live="true"] .activityName {
+    background: linear-gradient(
+        100deg,
+        currentColor 30%,
+        var(--accent) 45%,
+        #aa8fbc 50%,
+        currentColor 70%
+      )
+      100% 0/260% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: activitySweep 2.3s ease-in-out infinite;
+  }
+  .activityBody > ol > li[data-running="true"] {
+    animation: rowIn 0.25s var(--settle);
+  }
+  @keyframes activitySweep {
+    to {
+      background-position: -60% 0;
+    }
+  }
+}
+@media (max-width: 760px) {
+  .answerActivity .activityTrigger {
+    min-height: 38px;
+  }
+  .activityBody {
+    padding: 11px 12px;
+  }
+}
+
+/* Reserve the message column before the first token, including room for elapsed time. */
+.assistant > div:has(> .answerActivity) {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.answerActivity .activityTrigger {
+  width: max-content;
+  max-width: 100%;
+}
+.answerActivity .activityName {
+  min-width: 0;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.answerActivity .activityTrigger small {
+  flex: none;
+}
+.deliveryIssue {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: #963c29;
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.deliveryIssue button {
+  font-weight: 650;
+  color: inherit;
+  font-size: inherit;
+  padding: 5px 3px;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
+.deliveryIssue button:first-of-type {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.deliveryIssue button + button {
+  color: #655d65;
+}
+.assistant > .responseFailure {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+  padding: 12px 15px;
+  border: 1px solid #ab642536;
+  border-radius: 16px;
+  background: #fffcf7e8;
+  color: #423b35;
+  white-space: normal;
+}
+.responseFailure .answerActivity {
+  margin: 0 0 4px;
+  color: #8a461e;
+}
+.responseFailure .activityTrigger {
+  font-weight: 680;
+  margin-top: 0;
+}
+.responseFailure .deliveryIssue {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #554a40;
+}
+.responseFailure > small {
+  font-weight: 600;
+  color: #86512e;
+}
+.responseFailure .deliveryIssue button:first-of-type {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: 1px solid #925e3733;
+  background: #fff;
+  color: #653615;
+  text-decoration: none;
+}
+.responseFailure .deliveryIssue button:hover {
+  background: #f9eee3;
+}
+@media (max-width: 540px) {
+  .assistant > .responseFailure {
+    padding: 10px 12px;
+  }
+  .responseFailure .deliveryIssue button:first-of-type {
+    min-height: 44px;
+  }
+}
+
+.assistant.liveReply > svg {
+  transform-origin: center;
+  animation: responsePulse 2.4s ease-in-out infinite;
+}
+.liveReply .answerActivity .activityTrigger {
+  color: var(--ink);
+  gap: 8px;
+  font-size: 14px;
+  padding-block: 6px;
+  margin-top: -6px;
+  line-height: 1.45;
+}
+.liveReply .activityName {
+  animation: phaseIn 0.24s ease-out;
+  font-weight: 550;
+}
+.liveReply .activityTrigger small,
+.liveReply .activityArrow {
+  opacity: 0.58;
+}
+@supports (background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .liveReply .activityName {
+      background: linear-gradient(
+          105deg,
+          currentColor 35%,
+          var(--accent) 49%,
+          currentColor 63%
+        )
+        100% 0 / 300% 100%;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation:
+        phaseIn 0.24s ease-out,
+        responseSweep 2.8s linear infinite;
+    }
+  }
+}
+@keyframes responseSweep {
+  to {
+    background-position: 0% 0;
+  }
+}
+@keyframes responsePulse {
+  50% {
+    transform: rotate(30deg) scale(0.86);
+    opacity: 0.62;
+  }
+  100% {
+    transform: rotate(60deg);
+  }
+}
+@keyframes phaseIn {
+  from {
+    opacity: 0.4;
+    transform: translateY(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant.liveReply > svg,
+  .liveReply .activityName {
+    animation: none;
+  }
+}
+.answerActivity[data-card="true"] {
+  width: min(100%, 420px);
+  min-width: 0;
+  container: activity / inline-size;
+}
+.answerActivity[data-card="true"] .activityTrigger {
+  width: 100%;
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 6px 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: #ffffffcb;
+  color: var(--ink);
+  transition:
+    background 0.2s,
+    border-radius 0.2s;
+}
+.answerActivity[data-card="true"] .activityTrigger[aria-expanded="true"] {
+  border-radius: 16px 16px 0 0;
+}
+.answerActivity[data-card="true"] .activityName,
+.swimLabel span,
+.queueLive span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.activityTrigger .activityArrow {
+  grid-column: 4;
+}
+.swimSummary,
+.swimSummary > span,
+.swimLabel,
+.queueLive,
+.swimScale > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.swimSummary {
+  grid-column: 1/-1;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 500;
+  color: #676171;
+}
+.swimSummary svg.lucide,
+.swimLabel svg.lucide,
+.queueLive svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.answerActivity[data-card="true"] .activityBody {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 0 0 16px 16px;
+  border-top: 0;
+  background: #ffffffe0;
+}
+.swimChart {
+  padding: 4px 0 10px;
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: 9px;
+}
+.swimChart ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.swimChart li,
+.swimScale {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 39% minmax(0, 1fr);
+  gap: 10px;
+  height: 36px;
+}
+.swimScale {
+  font-size: 11px;
+  height: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.swimScale > div {
+  justify-content: space-between;
+}
+.swimLabel {
+  font-size: 12px;
+  font-weight: 550;
+  min-width: 0;
+}
+.swimTrack {
+  position: relative;
+  height: 100%;
+  background: linear-gradient(to right, var(--hairline) 1px, transparent 1px) 0
+    0/25% 100%;
+  border-right: 1px solid var(--hairline);
+}
+.swimTrack:before {
+  content: "";
+  position: absolute;
+  inset: 12px 0;
+  background: #8881;
+  border-radius: 5px;
+}
+.swimSegment {
+  position: absolute;
+  top: 50%;
+  height: 0;
+}
+.swimSegment .swimLink {
+  position: absolute;
+  border-left: 1px dashed currentColor;
+  opacity: 0.7;
+}
+.swimBar {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  width: 100%;
+  min-width: 3px;
+  height: 12px;
+  background: currentColor;
+  border-radius: 4px;
+  transform-origin: left;
+  overflow: hidden;
+}
+.swimBar[data-active="true"]:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent, #fff8, transparent);
+}
+.queueLive {
+  background: white;
+  color: var(--accent);
+  font-weight: 550;
+  padding: 8px 16px;
+  border-top: 1px solid var(--hairline);
+  gap: 10px;
+}
+.queueLive small {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .swimSegment {
+    transition:
+      left 0.4s linear,
+      width 0.4s linear;
+  }
+  .swimBar[data-active="true"]:after {
+    animation: laneFlow 1.7s linear infinite;
+  }
+  .swimSegment .swimLink {
+    animation: laneConnect 0.24s ease-out;
+  }
+  .queueLive svg {
+    animation: responsePulse 2.4s ease-in-out infinite;
+  }
+}
+@keyframes laneFlow {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100%;
+  }
+}
+@keyframes laneConnect {
+  from {
+    scale: 1 0;
+  }
+}
+.answerActivity[data-card="false"] .activityTrigger {
+  background: #ffffffad;
+  border: 1px solid var(--hairline);
+  border-radius: 24px;
+  margin: 0;
+  padding: 6px 10px;
+  overflow: hidden;
+}
+.answerActivity .activityName {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.thinkingRay {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+.thinkingDone {
+  color: #137454;
+}
+.thinkingPeek {
+  overflow: hidden;
+  background: #ffffffba;
+  border-radius: 0 0 15px 15px;
+}
+.answerActivity:has(.thinkingPeek) .activityTrigger {
+  border-radius: 15px 15px 0 0;
+}
+.thinkingPeek > div:not(.thinkingSources) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.thinkingPeek > div:last-child {
+  padding-bottom: 10px;
+}
+.thinkingPeek svg.lucide,
+.thinkingSources svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.thinkingSources {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 8px;
+}
+.thinkingSources :is(span, a, button) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 4px 8px;
+  background: var(--mist);
+  border-radius: 10px;
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .thinkingRay {
+    animation: raySpin 1s steps(8) infinite;
+  }
+  .thinkingDone {
+    animation: checkIn 0.25s ease-out;
+  }
+  @keyframes raySpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes checkIn {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+}
+.assistant.liveReply:has(.thinkingRay) > svg {
+  animation: none;
+}
+.activityBody .stepHistory .traceCall {
+  align-items: flex-start;
+  padding: 4px 0;
+}
+.traceCall > svg {
+  flex: none;
+  margin-top: 15px;
+  color: var(--accent);
+}
+.activityBody .stepHistory .traceCall:not(:last-child)::after {
+  top: 36px;
+  height: calc(100% - 24px);
+}
+.traceCall > details {
+  flex: 1;
+  min-width: 0;
+  background: var(--mist, #f6f7f8);
+  border-radius: 12px;
+  border: 1px solid var(--hairline);
+  overflow: hidden;
+}
+.traceCall > details > summary {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  gap: 7px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-weight: 550;
+  color: var(--ink);
+  list-style: none;
+}
+.traceCall summary::-webkit-details-marker {
+  display: none;
+}
+.traceCall summary span {
+  overflow-wrap: anywhere;
+}
+.traceCall summary svg {
+  flex: none;
+}
+.traceCall summary small {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+.traceCall summary svg:first-child {
+  color: #168064;
+}
+.traceCall [data-state="error"] summary svg:first-child {
+  color: #b0382c;
+}
+.traceCall [data-state="running"] summary svg:first-child {
+  color: var(--accent);
+}
+.traceCall details[open] > summary > svg:last-child {
+  rotate: 90deg;
+}
+.traceDetails {
+  padding: 0 12px 12px;
+  overflow-wrap: anywhere;
+  max-height: 45dvh;
+  overflow: auto;
+}
+.traceDetails summary {
+  cursor: pointer;
+  font-size: 12px;
+  padding-block: 8px;
+}
+.traceDetails small,
+.traceDetails code {
+  display: block;
+}
+.traceDetails small {
+  margin-top: 8px;
+}
+.traceDetails pre {
+  overflow: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .traceCall summary svg:last-child {
+    transition: rotate 0.18s;
+  }
+  .traceCall [data-state="running"] summary svg:first-child {
+    animation: actionSpin 1s linear infinite;
+  }
+  .traceCall [data-state="done"] summary svg:first-child {
+    animation: actionPop 0.22s ease-out;
+  }
+  .traceDetails {
+    animation: stepAppear 0.2s ease-out;
+  }
+}
+.traceDetails progress{width:100%;accent-color:var(--accent)}
+.traceDetails pre{background:color-mix(in srgb,var(--ink) 5%,transparent);padding:10px;border-radius:10px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.traceDetails ul{padding-inline-start:18px;margin-block:6px}
+.traceCall > details > summary > span { min-width: 0; flex: 1; }
+.traceCall summary small.traceModel {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.traceDetails > code { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }

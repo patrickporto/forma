@@ -1,0 +1,219 @@
+.mediaStudio :is(header, nav, footer) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mediaStudio header {
+  padding: 14px 20px 6px;
+  justify-content: space-between;
+  font-size: 18px;
+}
+.mediaStudio nav {
+  margin: 0 18px 10px;
+  background: #8881;
+  border-radius: 15px;
+  padding: 4px;
+}
+.mediaStudio nav button {
+  flex: 1;
+}
+.mediaStudio button,
+.mediaStudio a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 0.16s,
+    transform 0.18s;
+}
+.mediaStudio button:active {
+  transform: scale(0.96);
+}
+.mediaStudio :is(button:hover, button[aria-pressed="true"]) {
+  background: #8882;
+}
+.mediaStudio button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.mediaStudio nav button[aria-pressed="true"] {
+  background: white;
+  color: #212527;
+  box-shadow: 0 1px 5px #0002;
+}
+.mediaStudio section {
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px 20px max(24px, env(safe-area-inset-bottom));
+  font-size: 14px;
+}
+.mediaStudio section > * {
+  flex-shrink: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mediaStudio :is(textarea, select, input[type="search"]) {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #8884;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  min-width: 0;
+}
+.mediaStudio textarea {
+  width: 100%;
+  min-height: 112px;
+  resize: vertical;
+}
+.mediaStudio input[type="search"] {
+  flex: 1;
+}
+.mediaStudio .renderVideo {
+  background: var(--ink, #202327);
+  color: white;
+  margin-left: auto;
+}
+.mediaStudio article {
+  border-top: 1px solid #8883;
+  padding-top: 14px;
+}
+.mediaStudio article p {
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow: auto;
+  margin: 10px 0;
+}
+.mediaStudio video {
+  width: 100%;
+  max-height: 42vh;
+  border-radius: 14px;
+  background: #111;
+}
+.mediaStudio article footer > :last-child {
+  margin-left: auto;
+}
+.mediaStudio svg {
+  width: 18px;
+  height: 18px;
+}
+.mediaUpload {
+  position: relative;
+  border: 1px dashed #8888;
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+  overflow: hidden;
+}
+.mediaUpload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.mediaUpload:focus-within {
+  outline: 2px solid currentColor;
+}
+.mediaStudio .swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 5px;
+}
+.mediaStudio .swatches button {
+  display: grid;
+  gap: 6px;
+  padding: 2px;
+  font: 12px monospace;
+}
+.swatches i {
+  display: block;
+  min-width: 68px;
+  height: 76px;
+  border-radius: 10px;
+  border: 1px solid #8883;
+}
+@media (max-width: 600px) {
+  .mediaStudio section {
+    padding-inline: 14px;
+  }
+  .mediaStudio button {
+    min-height: 44px;
+    padding-inline: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mediaStudio article {
+    animation: mediaIn 0.23s ease-out;
+  }
+}
+@keyframes mediaIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.mediaStudio .promptThumbnail {
+  width: 62px;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 12px;
+  float: right;
+  margin: 0 0 6px 12px;
+}
+.musicPanel,
+.musicPanel form,
+.musicPanel label,
+.musicPanel article {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.musicPanel form > div,
+.musicPanel article > div,
+.musicPanel strong,
+.musicPanel a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.musicPanel label {
+  flex: 1;
+  min-width: 115px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.musicPanel input,
+.musicPanel audio,
+.musicPanel progress {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--ink);
+}
+.musicPanel input[type="number"] {
+  font-size: 16px;
+  border: 1px solid #8884;
+  border-radius: 10px;
+  padding: 7px;
+  background: transparent;
+  color: inherit;
+}
+.musicPanel small {
+  opacity: 0.75;
+}
+.musicPanel a {
+  font-size: 13px;
+  color: inherit;
+}
+.musicPanel article {
+  overflow-wrap: anywhere;
+}

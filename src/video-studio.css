@@ -1,0 +1,100 @@
+.mediaStudio .movieSettings,
+.mediaStudio .cutBoard {
+  min-width: 0;
+  border: 1px solid #8884;
+  padding: 12px;
+  border-radius: 14px;
+  margin: 0;
+}
+.movieSettings summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 4px;
+}
+.movieFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.movieFields label {
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+}
+.movieFields label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+  min-height: 36px;
+}
+.movieFields .wide {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+.movieFields input:not([type="checkbox"]),
+.cutBoard select {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+  min-height: 40px;
+  border: 1px solid #8884;
+  border-radius: 12px;
+  padding: 6px 9px;
+  background: transparent;
+  color: inherit;
+}
+.movieFields input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.cutBoard > * {
+  margin-block: 6px;
+}
+.cutBoard textarea {
+  margin: 10px 0;
+}
+.cutBoard article {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.jobTools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.jobTools progress,
+.videoMessage progress {
+  width: 100%;
+  accent-color: currentColor;
+}
+.jobTools img,
+.videoMessage video {
+  width: 100%;
+  border-radius: 14px;
+  max-height: 55vh;
+  object-fit: contain;
+}
+.mediaStudio nav {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+.mediaStudio nav button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (max-width: 500px) {
+  .mediaStudio nav {
+    margin-inline: 8px;
+  }
+  .mediaStudio nav button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}

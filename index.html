@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#fcfbf8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Forma" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/180.png" />
+    <link rel="icon" type="image/png" href="/icons/32.png" />
+    <title>Forma · Local studio</title>
+    <style>
+      body {
+        margin: 0;
+        background: #fcfbf8;
+      }
+      .boot {
+        display: grid;
+        min-height: 100dvh;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        font: 500 15px system-ui;
+        color: #605c56;
+        text-align: center;
+        padding: 0 20px;
+      }
+      .boot img {
+        width: 72px;
+        height: 72px;
+      }
+      .boot button {
+        font: inherit;
+        padding: 12px 18px;
+        border: 1px solid #d8d5cb;
+        border-radius: 30px;
+        background: white;
+        color: inherit;
+      }
+    </style>
+    <link rel="stylesheet" href="/assets/katex.css" />
+    <link rel="stylesheet" href="/assets/app.css" />
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot" role="status">
+        <img alt="Forma" src="/icons/192.png" /><span
+          >Opening your workspace…</span
+        ><button hidden onclick="location.reload()">Try again</button>
+      </div>
+    </div>
+    <script>
+      const portuguese = /(?:^|;\s*)forma_language=pt-BR(?:;|$)/.test(
+        document.cookie,
+      );
+      if (portuguese) {
+        document.documentElement.lang = "pt-BR";
+        document.title = "Forma · Estúdio local";
+        document.querySelector(".boot span").textContent =
+          "Abrindo seu espaço…";
+        document.querySelector(".boot button").textContent = "Tentar novamente";
+      }
+      function retryBoot() {
+        const boot = document.querySelector(".boot");
+        if (!boot) return;
+        boot.querySelector("span").textContent = portuguese
+          ? "Não foi possível conectar ao Forma."
+          : "Could not connect to Forma.";
+        boot.querySelector("button").hidden = false;
+        addEventListener("online", () => location.reload(), { once: true });
+      }
+    </script>
+    <script type="module" src="/assets/app.js" onerror="retryBoot()"></script>
+  </body>
+</html>

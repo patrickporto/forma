@@ -1,0 +1,68 @@
+.mcpConnection,
+.mcpMenu {
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  padding: 14px;
+  margin-block: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.mcpHeading,
+.mcpTools button,
+.mcpMenu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+}
+.mcpHeading button,
+.mcpTools button svg {
+  margin-left: auto;
+  flex: none;
+}
+.mcpTools,
+.mcpMenu {
+  max-height: min(32vh, 280px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.mcpMenu {
+  margin: 0 auto 8px;
+  width: 100%;
+  font-size: 14px;
+  max-height: min(230px, calc(var(--screen-height, 100dvh) * 0.4));
+}
+.mcpMenu button,
+.mcpTools button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 9px 12px;
+  font-size: 14px;
+  white-space: normal;
+}
+.mcpTools button[aria-pressed="true"],
+.mcpMenu button:hover {
+  background: var(--hairline);
+  color: var(--accent);
+}
+.mcpTools small,
+.mcpMenu small,
+.mcpTools code {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 450;
+  margin: 3px 0;
+  color: #625d64;
+}
+.mcpTools button span {
+  min-width: 0;
+}
+.mcpConnection h4 {
+  margin: 14px 0 4px;
+}
+.instanceForm details:has(.mcpConnection) {
+  padding-bottom: 12px;
+}

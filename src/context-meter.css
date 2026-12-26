@@ -1,0 +1,242 @@
+.layout .composeField footer button.contextMeter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 7px;
+  min-height: 40px;
+  width: auto;
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  white-space: nowrap;
+}
+.layout .composeField footer .contextMeter + .send {
+  margin-left: 4px;
+}
+.layout .contextMeter svg {
+  width: 19px;
+  height: 19px;
+}
+.contextMeter[data-level="near"] svg {
+  color: #a95d08;
+}
+.contextMeter[data-level="full"] svg {
+  color: #bd422a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .contextMeter circle {
+    transition: stroke-dashoffset 0.35s ease;
+  }
+}
+.contextDialog section > strong {
+  font: 600 32px/1.2 system-ui;
+  letter-spacing: -0.04em;
+}
+.contextDialog progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #176657;
+}
+.contextDialog dl {
+  margin: 0;
+  font-size: 14px;
+}
+.contextDialog dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #8883;
+}
+.contextDialog dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.contextDialog small {
+  line-height: 1.5;
+  color: #66645d;
+}
+@media (max-width: 420px) {
+  .layout .composeField footer button.contextMeter {
+    padding: 0 3px;
+    gap: 3px;
+    min-width: 42px;
+  }
+  .layout .composeField footer .contextMeter + .send {
+    margin-left: 0;
+  }
+}
+@media (max-width: 360px) {
+  .contextMeter span {
+    display: none;
+  }
+}
+dialog.contextDialog {
+  width: min(480px, 94vw);
+  max-height: min(90dvh, 820px);
+  background: white;
+  overscroll-behavior: contain;
+}
+.contextDialog section {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.contextStats,
+.contextLegend,
+.contextAction,
+.contextHistory > div,
+.contextRows button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.contextStats strong {
+  font-size: 32px;
+  letter-spacing: -0.04em;
+}
+.contextDialog small {
+  font-size: 12px;
+}
+.contextDialog [data-kind="user"] {
+  --slice: #3477bf;
+}
+.contextDialog [data-kind="assistant"] {
+  --slice: #12806b;
+}
+.contextDialog [data-kind="tool"] {
+  --slice: #c17b22;
+}
+.contextDialog [data-kind="summary"] {
+  --slice: #8858c9;
+}
+.tokenStrip {
+  display: flex;
+  background: #8882;
+  height: 16px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.tokenStrip > * {
+  flex-basis: 0;
+  min-width: 0;
+}
+.tokenStrip button {
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--slice);
+  box-shadow: inset -1px 0 #fff6;
+}
+.contextLegend {
+  font-size: 11px;
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: 6px 12px;
+}
+.contextLegend span:before,
+.contextRows button:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--slice);
+  margin-right: 5px;
+}
+.contextRows {
+  margin: 14px 0;
+  max-height: min(26dvh, 208px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.contextRows button {
+  width: 100%;
+  padding: 8px 6px;
+  text-align: left;
+  gap: 4px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.contextRows button span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.contextRows button[aria-expanded="true"] {
+  background: var(--mist);
+  align-items: baseline;
+}
+.contextRows button[aria-expanded="true"] span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.contextAction {
+  margin: 12px 0 6px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 12px;
+}
+.contextAction button {
+  white-space: nowrap;
+  flex: none;
+  font-size: 13px;
+  min-height: 42px;
+  padding: 0 12px;
+}
+.contextHistory {
+  margin-top: 12px;
+  padding: 12px 0;
+  border-block: 1px solid var(--hairline);
+}
+.contextHistory summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.contextHistory summary span {
+  display: block;
+  margin-top: 4px;
+  color: var(--accent);
+}
+.contextHistory > div {
+  margin-top: 12px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.contextHistory strong {
+  white-space: nowrap;
+}
+.contextDialog dl {
+  margin: 10px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tokenStrip > * {
+    transition: flex-grow 0.45s ease;
+  }
+  .contextRows button[data-kind="summary"] {
+    animation: foldContext 0.4s ease-out;
+  }
+  @keyframes foldContext {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
+@media (max-width: 600px) {
+  dialog.contextDialog {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 24px 24px 0 0;
+  }
+  dialog.contextDialog section {
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  }
+}

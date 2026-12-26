@@ -1,0 +1,331 @@
+:root[data-theme] {
+  --mark: var(--accent);
+  --tint: color-mix(in srgb, var(--accent) 8%, white);
+  --ink: #242422;
+  --hairline: rgb(31 30 26 / 12%);
+  --mist: #f4f3f0;
+  --elevation: 0 2px 5px #211f1905, 0 6px 22px #211f1909;
+  accent-color: var(--accent);
+}
+[data-theme] body {
+  background: var(--mist);
+  color: var(--ink);
+}
+[data-theme] .layout,
+[data-theme] .accessScreen {
+  background: var(--welcome);
+}
+[data-theme] .layout > main {
+  background: #fcfbf9;
+}
+[data-theme] .layout > main:has(.welcome .intro) {
+  background: var(--welcome);
+}
+[data-theme] .layout > aside {
+  background: var(--mist);
+  border-color: var(--hairline);
+  color: var(--ink);
+}
+[data-theme] aside :is(.new, .selected, .new svg, .settingsOpen),
+[data-theme] .findDialog [aria-selected="true"] svg {
+  color: var(--accent);
+}
+[data-theme] aside .new {
+  background: white;
+  border-color: var(--hairline);
+}
+[data-theme] aside .selectionMark,
+[data-theme] .user > div,
+[data-theme] .findDialog [aria-selected="true"] {
+  background: var(--tint);
+}
+[data-theme] aside :is(small, p, footer) {
+  color: color-mix(in srgb, var(--ink) 72%, white);
+}
+[data-theme] .layout > aside button:not(.new):hover,
+[data-theme] .layout > main > header button:hover {
+  background: #201f190a;
+  color: var(--ink);
+}
+[data-theme] .layout > main > header .artifactTrigger {
+  background: transparent;
+  border-color: var(--hairline);
+  color: var(--ink);
+}
+[data-theme] .artifactTrigger small {
+  background: var(--tint);
+  color: var(--accent);
+}
+[data-theme] .intro h1 {
+  color: var(--ink);
+}
+[data-theme] .intro h1 em,
+[data-theme] .accountForm > svg,
+[data-theme] .projectIndex h1 em {
+  color: var(--accent);
+}
+[data-theme] .starter .starterTabs button,
+[data-theme] .starter .examples button {
+  color: var(--ink);
+  background: white;
+  border-color: var(--hairline);
+}
+[data-theme] .starter .examples button {
+  margin-block: 4px;
+}
+[data-theme] .starter .starterTabs svg,
+[data-theme] .starter .examples svg {
+  color: var(--accent);
+}
+[data-theme] .starter .starterTabs button:is(:hover, [aria-pressed="true"]) {
+  background: white;
+  box-shadow: var(--elevation);
+}
+[data-theme] .layout .composer textarea {
+  background: transparent;
+  color: var(--ink);
+}
+[data-theme] .layout .composeField textarea::placeholder {
+  color: #65616c;
+}
+[data-theme] .layout .composer .composeField button.send:enabled,
+[data-theme] .dark:not(:disabled),
+[data-theme] .settingsTabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+[data-theme] .layout .composer .composeField button.send:disabled {
+  background: var(--tint);
+  color: var(--accent);
+}
+[data-theme] .layout .composer .composeField button.send:enabled:hover {
+  background: var(--ink);
+}
+[data-theme] .webMode[aria-pressed="true"],
+[data-theme] .creationOptions .creationExit,
+[data-theme] .artifactList .siteStart {
+  background: var(--tint);
+  border-color: var(--hairline);
+  color: var(--accent);
+}
+[data-theme] :is(button, a, summary):focus-visible {
+  outline-color: var(--accent);
+}
+[data-theme] :is(.formaDialog, .findDialog) {
+  background: white;
+  color: var(--ink);
+}
+[data-theme] .settingsTabs {
+  border-color: var(--hairline);
+}
+[data-theme] .settings::backdrop {
+  background: #0a09232e;
+  backdrop-filter: blur(6px);
+}
+[data-theme] .settings > section {
+  background: transparent;
+}
+[data-theme] .appearance h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+.appearance h3 small {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.paletteGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin-bottom: 24px;
+}
+.paletteGrid button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 4px 4px 7px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.paletteGrid button[aria-pressed="true"] {
+  background: white;
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 2px 10px var(--hairline);
+}
+.paletteGrid button:hover {
+  background: var(--mist);
+}
+.palettePreview {
+  position: relative;
+  overflow: hidden;
+  height: 70px;
+  border-radius: 10px;
+  width: 100%;
+  box-shadow: inset 0 0 0 1px #1111;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 6px;
+}
+.sampleRail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 23%;
+  background: #f0efec;
+  border-right: 1px solid #0001;
+}
+.sampleRail::before {
+  content: "";
+  display: block;
+  margin: 10px auto;
+  width: 64%;
+  height: 3px;
+  border-radius: 4px;
+  background: currentColor;
+  box-shadow:
+    0 7px #cac9c6,
+    0 14px #cac9c6;
+}
+.sampleInput {
+  position: absolute;
+  left: 30%;
+  right: 7%;
+  bottom: 15%;
+  height: 28%;
+  border: 1px solid #0002;
+  border-radius: 7px;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 4px;
+}
+.sampleInput::after {
+  content: "";
+  background: currentColor;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.palettePreview svg {
+  position: relative;
+  color: var(--ink);
+  background: white;
+  border-radius: 50%;
+  padding: 3px;
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.7;
+  box-shadow: 0 1px 5px #17132130;
+}
+[data-night="true"]
+  .layout
+  > main:has(.welcome .intro)
+  > header
+  .artifactTrigger {
+  background: white;
+}
+[data-night="true"]
+  main:has(.welcome .intro)
+  > header
+  :is(.model, .tempSwitch, .mobileNew),
+[data-night="true"]
+  main:has(.welcome .intro)
+  > header
+  > button:not(.artifactTrigger),
+[data-night="true"] .intro h1,
+[data-night="true"] .accessBrand {
+  color: white;
+}
+[data-night="true"] .intro h1 em {
+  color: var(--tone-4);
+}
+[data-night="true"] .intro,
+[data-night="true"] .accessBrand {
+  --mark: var(--tone-4);
+}
+[data-night="true"]
+  .layout
+  > main:has(.welcome .intro)
+  > header
+  button:not(.artifactTrigger):hover {
+  background: #ffffff2b;
+}
+@media (min-width: 761px) and (min-height: 501px) {
+  [data-theme] .layout .composer {
+    background: white;
+    border-color: var(--hairline);
+    box-shadow: var(--elevation);
+  }
+  [data-theme] .layout .composer:focus-within {
+    border-color: var(--accent);
+    box-shadow:
+      0 0 0 3px var(--hairline),
+      var(--elevation);
+  }
+}
+@media (max-width: 760px),
+  (pointer: coarse) and (max-height: 500px) and (max-width: 960px) {
+  [data-theme] .layout > aside {
+    background: var(--mist);
+  }
+  [data-theme] .layout .composer {
+    background: transparent;
+  }
+  [data-theme] .layout .composer .composeField {
+    background: white;
+    border: 1px solid var(--hairline);
+    box-shadow: var(--elevation);
+  }
+  [data-theme] .layout .composer .composeField:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--hairline);
+  }
+  [data-theme] .layout .intro h1 {
+    font-size: clamp(34px, 10vw, 48px);
+  }
+  .paletteGrid {
+    gap: 6px;
+  }
+  .paletteGrid button {
+    font-size: 11px;
+  }
+  .palettePreview {
+    height: 62px;
+  }
+}
+@media (max-width: 510px) {
+  .paletteGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .paletteGrid button {
+    font-size: 12px;
+  }
+  .palettePreview {
+    height: 52px;
+  }
+}
+[data-theme] .settingsTabs button {
+  position: relative;
+  isolation: isolate;
+}
+[data-theme] .settingsTabs button[aria-pressed="true"] {
+  background: transparent;
+  color: white;
+}
+.settingsTabs .selectionMark {
+  background: var(--accent);
+}
+[data-theme] .settingsTabs button:focus-visible {
+  outline-offset: 2px;
+}

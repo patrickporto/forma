@@ -1,0 +1,89 @@
+.responseUI .markdown button.citationMark {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: super;
+  min-width: 1.65em;
+  height: 1.65em;
+  padding: 0 0.4em;
+  margin: 0 0.14em;
+  font: 650 11px/1 system-ui;
+  border-radius: 20px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+}
+.responseUI .markdown button.citationMark:hover {
+  background: #234940;
+  color: white;
+}
+.missingCitation {
+  font-size: 0.8em;
+  color: #a34d19;
+}
+.assistant .citationIndex {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  font-size: 13px;
+  opacity: 0.85;
+  padding: 7px 0;
+}
+.evidenceDialog section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.evidenceDialog blockquote {
+  border-left: 3px solid #66867f;
+  background: #8080800d;
+  margin: 0;
+  padding: 12px;
+  max-height: 40dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  font: 15px/1.6 system-ui;
+}
+.evidenceDialog nav,
+.evidenceDialog a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.evidenceDialog nav select {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+  padding: 8px;
+  border: 1px solid #8884;
+  border-radius: 10px;
+}
+.evidenceDialog nav button {
+  min-width: 40px;
+  height: 44px;
+}
+.evidenceDialog nav button:disabled {
+  opacity: 0.35;
+}
+.evidenceDialog a {
+  color: #16564d;
+  min-height: 44px;
+  font-weight: 600;
+}
+.evidenceDialog a svg {
+  width: 17px;
+}
+@media (max-width: 640px) {
+  .responseUI .markdown button.citationMark {
+    min-width: 24px;
+    height: 24px;
+    vertical-align: middle;
+  }
+  .evidenceDialog section {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+.thread [data-cited="true"] {
+  outline: 2px solid #51897c;
+  outline-offset: -2px;
+  border-radius: 12px;
+}

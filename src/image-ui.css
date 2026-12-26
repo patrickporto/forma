@@ -1,0 +1,874 @@
+.creationOptions .styleTrigger {
+  min-width: 0;
+  max-width: 100%;
+}
+.styleTrigger > span:nth-child(2) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.creationOptions .styleSample {
+  width: 18px;
+  flex-shrink: 0;
+  height: 18px;
+  border-radius: 5px;
+}
+.creationOptions .styleSample svg {
+  width: 100%;
+  height: 100%;
+}
+.ratioGlyph {
+  display: block;
+  border: 1.5px solid;
+  border-radius: 3px;
+  flex: none;
+}
+.visualOptions {
+  width: min(550px, 94vw);
+  max-height: 88dvh;
+}
+.visualOptions section {
+  padding: 20px;
+}
+.visualOptions header {
+  margin: 0 0 14px;
+}
+.visualOptions header button {
+  margin-left: auto;
+}
+.visualOptions h2 {
+  font-size: 18px;
+}
+.styleChoices,
+.ratioChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.ratioChoices {
+  grid-template-columns: repeat(5, 1fr);
+}
+.visualOptions :is(.styleChoices, .ratioChoices) button {
+  position: relative;
+  flex-direction: column;
+  padding: 5px 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 8px;
+  border: 1px solid #e5e2db;
+  border-radius: 15px;
+  background: white;
+  overflow: hidden;
+  min-width: 0;
+}
+.visualOptions .ratioChoices button {
+  height: 105px;
+  justify-content: flex-end;
+  padding-bottom: 14px;
+  gap: 16px;
+}
+.visualOptions button[aria-pressed="true"] {
+  border-color: #c74c20;
+  box-shadow: 0 0 0 1px #c74c20;
+  color: #ab431e;
+}
+.visualOptions button[aria-pressed="true"] > svg {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  color: white;
+  background: #cb5024;
+  border-radius: 100%;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+}
+.styleSample {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1.7;
+  border-radius: 10px;
+  background: #efede8;
+}
+.styleSample > * {
+  grid-area: 1/1;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.35s var(--settle);
+}
+.styleSample.sample0 svg {
+  width: 26px;
+  height: 26px;
+  color: #ba6336;
+}
+.styleTrigger .sample0 svg {
+  width: 15px;
+  height: 15px;
+}
+.sample1 {
+  background:
+    radial-gradient(circle at 70% 28%, #fffceb 0 7%, transparent 8%),
+    linear-gradient(#7ba9bf, #ffe5b9 60%, #79b5bf 61%, #1a495b);
+}
+.sample1 span {
+  background: linear-gradient(153deg, #98a998, #193f41 55%, #082d31);
+  clip-path: polygon(
+    0 17%,
+    25% 52%,
+    37% 40%,
+    60% 65%,
+    76% 50%,
+    100% 29%,
+    100% 85%,
+    70% 69%,
+    55% 70%,
+    37% 68%,
+    30% 77%,
+    0 85%
+  );
+}
+.sample3 svg {
+  filter: saturate(0.72) brightness(1.07);
+}
+.sample5 {
+  background: radial-gradient(
+    ellipse at 54% 58%,
+    #ffdb8c,
+    #e08558 19%,
+    #8f4940 39%,
+    #202339 76%
+  );
+}
+.sample5 span {
+  background: #131926;
+  clip-path: polygon(
+    0 30%,
+    30% 72%,
+    47% 79%,
+    48% 57%,
+    52% 58%,
+    54% 78%,
+    72% 66%,
+    100% 20%,
+    100% 100%,
+    0 100%
+  );
+}
+.visualOptions button:hover .styleSample > * {
+  transform: scale(1.08);
+}
+.pictureCard,
+.imageProgress {
+  position: relative;
+  width: min(490px, 100%);
+  max-width: 100%;
+}
+.pictureCard .photo {
+  position: relative;
+  border-radius: 19px;
+  overflow: hidden;
+  max-width: 100%;
+  background: #edebe6;
+}
+.pictureCard .photo img {
+  max-width: 100%;
+  width: min(490px, 100%);
+  max-height: 65vh;
+  object-fit: contain;
+}
+.pictureZoom {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  background: #17171388;
+  color: white;
+  border-radius: 50%;
+  padding: 9px;
+  opacity: 0;
+  transform: translateY(-5px);
+  transition: all 0.2s ease;
+}
+.photo:is(:hover, :focus-visible) .pictureZoom {
+  opacity: 1;
+  transform: none;
+}
+.pictureActions,
+.jobBar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.pictureActions {
+  margin-top: 7px;
+}
+.pictureActions :is(button, a),
+.jobBar button {
+  padding: 10px;
+  font-size: 13px;
+  border-radius: 24px;
+  line-height: 1.3;
+}
+.pictureActions button:first-child {
+  background: #f0eee8;
+  padding-inline: 14px;
+  margin-right: auto;
+}
+.pictureActions button:first-child:hover {
+  background: #e9e5db;
+}
+.pictureActions svg,
+.jobBar svg,
+.imageStudio footer svg {
+  width: 17px;
+  height: 17px;
+}
+.imageProgress {
+  aspect-ratio: 1.55;
+  min-height: 158px;
+  border-radius: 20px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #ede6df;
+  display: flex;
+  align-items: end;
+  padding: 12px;
+}
+.imageMist {
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 35% 31%, #ffc191, transparent 39%),
+    radial-gradient(ellipse at 69% 60%, #b7b6dd, transparent 38%),
+    radial-gradient(ellipse at 39% 77%, #f4a994, transparent 40%), #f0ede6;
+  animation: mistMove 8s ease-in-out infinite alternate;
+}
+@keyframes mistMove {
+  from {
+    transform: rotate(-20deg) translateX(-5%);
+  }
+  to {
+    transform: rotate(65deg) translateX(8%);
+  }
+}
+.jobBar {
+  width: 100%;
+  justify-content: space-between;
+}
+.jobBar .activity,
+.jobBar button {
+  background: #ffffffdb;
+  backdrop-filter: blur(14px);
+  border-radius: 28px;
+  color: #302d2a;
+}
+.jobBar .activity {
+  padding: 7px 13px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.jobBar svg {
+  fill: currentColor;
+  width: 14px;
+  height: 14px;
+}
+.imageStudio .surface {
+  background:
+    radial-gradient(#d9d6ce 1px, transparent 1px) 0 0/14px 14px,
+    #f5f4ef;
+  overflow: hidden;
+}
+.imageStudio .drawing[data-preview="true"] > div {
+  opacity: 0;
+}
+.imageStudio .drawing > div {
+  transition: opacity 0.14s;
+}
+.imageStudio .drawing {
+  overflow: hidden;
+}
+@media (pointer: fine) {
+  .imageStudio .drawing:hover:after {
+    content: "";
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    left: var(--x);
+    top: var(--y);
+    translate: -50% -50%;
+    width: var(--brush);
+    height: var(--brush);
+    border-radius: 50%;
+    border: 1px solid white;
+    box-shadow: 0 0 0 1px #0006;
+    background: #ff713b22;
+  }
+}
+.imageStudio .brushBar {
+  gap: 3px;
+  padding: 9px 0;
+}
+.imageStudio .brushBar button {
+  padding: 9px;
+  color: #34332e;
+}
+.imageStudio .brushBar button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.imageStudio .brushBar button[aria-pressed="true"] {
+  color: #aa3a11;
+  background: #fae8dc;
+}
+.imageStudio .imageVersions {
+  gap: 7px;
+  padding: 0 0 10px;
+}
+.imageVersions button {
+  padding: 2px;
+  border-radius: 9px;
+  border: 2px solid transparent;
+}
+.imageVersions button[aria-pressed="true"] {
+  border-color: #c04c23;
+}
+.imageVersions img {
+  width: 44px;
+  height: 37px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.editField {
+  border: 1px solid #e1ded5;
+  background: white;
+  padding: 10px;
+  border-radius: 18px;
+  flex: none;
+  box-shadow: 0 3px 14px #26211708;
+}
+.editField:focus-within {
+  border-color: #aba497;
+}
+.editField textarea {
+  height: 52px;
+  padding: 5px;
+  font-size: 15px;
+}
+.editField footer {
+  padding: 0 0 0 5px;
+  justify-content: space-between;
+}
+.editField button {
+  margin: 0;
+  font-size: 13px;
+  padding: 10px 14px;
+}
+.editField button:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 600px) {
+  .visualOptions section {
+    padding: 14px;
+  }
+  .styleChoices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ratioChoices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .creationOptions .styleTrigger {
+    max-width: calc(100% - 145px);
+  }
+  .imageStudio .brushBar button {
+    padding: 7px;
+  }
+  .editField textarea {
+    font-size: 16px;
+  }
+}
+.assistant > div:has(> .imageProgress, > .pictureCard) {
+  flex: 1;
+  min-width: 0;
+}
+.imageProgress .jobBar {
+  white-space: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  .imageMist {
+    animation: none;
+  }
+}
+.attachedPhoto {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: #f3f1ec;
+}
+.attachedPhoto button {
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.attachedPhoto img {
+  object-fit: cover;
+  border-radius: 9px;
+}
+.imageStudio .surface {
+  position: relative;
+}
+.imageStudio .surface[data-working="true"] .drawing {
+  cursor: progress;
+}
+.imageStudio .surface[data-working="true"]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    #ffffff35,
+    transparent 70%
+  );
+  animation: editSweep 2.3s linear infinite;
+}
+@keyframes editSweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+.editProgress {
+  position: absolute;
+  z-index: 1;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  background: #fffc;
+  border: 1px solid #fff;
+  border-radius: 28px;
+  box-shadow: 0 3px 20px #0002;
+  backdrop-filter: blur(15px);
+  gap: 12px;
+  padding: 5px 6px 5px 14px;
+}
+.editProgress button {
+  font-size: 12px;
+  border-radius: 24px;
+  background: white;
+}
+.editProgress .activity {
+  font-size: 13px;
+  color: #302d2a;
+}
+.imageStudio .compareButton {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 24px;
+  background: #f4f2ee;
+  gap: 5px;
+}
+.imageStudio .compareButton[aria-pressed="true"] {
+  background: #252421;
+  color: white;
+}
+.imageStudio header svg {
+  width: 16px;
+}
+.imageStudio .comparator {
+  position: absolute;
+  inset: 0;
+  cursor: ew-resize;
+}
+.imageStudio .comparator img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  position: absolute;
+  inset: 0;
+}
+.imageStudio .comparator span {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 6px #0006;
+}
+.imageStudio .comparator span::after {
+  content: "↔";
+  font-size: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  color: #222;
+  background: #fff;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 9px #0003;
+}
+.imageStudio .comparator b {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  color: white;
+  background: #15151599;
+  border-radius: 18px;
+  font-size: 12px;
+}
+.imageStudio .comparator b + b {
+  left: auto;
+  right: 10px;
+}
+.imageStudio .comparator input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.comparator:focus-within {
+  outline: 3px solid #f78c59;
+  outline-offset: -3px;
+}
+.imageStudio .drawing:has(.comparator)::after {
+  display: none;
+}
+.editField .useChat {
+  padding-inline: 6px;
+  font-size: 12px;
+}
+.editFailure {
+  color: #9b361a;
+  overflow-wrap: anywhere;
+}
+.imageStudio .editField {
+  margin-inline: auto;
+  width: min(100%, 740px);
+}
+.imageStudio .brushBar,
+.imageStudio .imageVersions {
+  width: min(100%, 740px);
+  margin-inline: auto;
+}
+.imageStudio .brushBar {
+  background: #f6f5f1;
+  border-radius: 15px;
+  margin-block: 10px;
+  padding: 5px 8px;
+}
+.imageStudio .brushBar button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #0002;
+  color: #6747c7;
+}
+.imageStudio .brushBar input[type="range"] {
+  accent-color: #7454d8;
+}
+.imageStudio .editField button.dark:not(:disabled) {
+  background: #29272e;
+}
+.imageStudio .editField button.dark:not(:disabled):hover {
+  background: #6041c4;
+}
+@container (max-width:430px) {
+  .imageStudio header small {
+    display: none;
+  }
+  .imageStudio header .imageDownload {
+    margin-left: auto;
+  }
+  .imageStudio .editField button {
+    font-size: 12px;
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .imageStudio .brushBar {
+    padding: 4px;
+    gap: 0;
+  }
+  .editField footer {
+    padding: 0;
+  }
+  .imageStudio header {
+    gap: 7px;
+  }
+}
+.imageModelTrigger {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+  background: #f5f3ef;
+  border-radius: 12px;
+}
+.imageModelTrigger span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.modelLibrary {
+  width: min(94vw, 500px);
+  max-height: min(84dvh, calc(var(--screen-height, 100dvh) - 24px));
+  padding: 0;
+}
+.modelLibrary > section {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  padding: 0;
+}
+.modelLibrary header,
+.modelLibrary footer {
+  padding: 12px 18px;
+  height: auto;
+  gap: 6px;
+  flex-shrink: 0;
+  border-bottom: 1px solid #eee;
+}
+.modelLibrary h2 {
+  font-size: 16px;
+  margin: 0 auto 0 0;
+}
+.modelLibrary footer {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.modelLibrary footer .dark {
+  margin-left: auto;
+}
+.modelList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.modelList > * {
+  flex-shrink: 0;
+}
+.modelList > button {
+  padding: 12px 14px;
+  border: 1px solid #e8e5e0;
+  justify-content: space-between;
+  text-align: left;
+}
+.modelList > button[aria-pressed="true"] {
+  border-color: #217560;
+  background: #edf8f2;
+  color: #174d41;
+}
+.modelList small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  color: #76716d;
+}
+.modelList strong {
+  margin-top: 12px;
+}
+.modelList input[type="search"] {
+  width: 100%;
+  border: 1px solid #dedbd5;
+  border-radius: 10px;
+  padding: 10px;
+}
+.modelList .adapterRow {
+  padding: 7px 2px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.adapterRow label {
+  cursor: pointer;
+}
+.adapterRow input {
+  accent-color: #217560;
+}
+.adapterRow div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0 0 28px;
+}
+.adapterRow input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+.adapterRow output {
+  font-variant-numeric: tabular-nums;
+}
+.imageStudio header {
+  flex-wrap: wrap;
+  height: auto;
+}
+dialog.modelLibrary > section {
+  padding: 0;
+  overflow: hidden;
+}
+.modelLibrary .adapterRow label {
+  display: flex;
+  align-items: center;
+  font-weight: 550;
+  gap: 10px;
+  cursor: pointer;
+}
+.modelLibrary .adapterRow input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+}
+.modelLibrary .adapterRow input[type="range"] {
+  padding: 0;
+}
+dialog.modelLibrary footer,
+dialog.modelLibrary header {
+  margin: 0;
+}
+dialog.modelLibrary footer .dark {
+  background: #222520;
+  color: white;
+  border-radius: 12px;
+  margin-left: auto;
+}
+dialog.modelLibrary .modelList > button {
+  border-radius: 13px;
+}
+dialog.modelLibrary .modelList > button span {
+  min-width: 0;
+}
+dialog.modelLibrary header button {
+  padding: 6px;
+}
+@media (max-width: 760px) {
+  dialog.modelLibrary {
+    width: 100%;
+    max-height: calc(var(--screen-height, 100dvh) - 12px);
+    padding-bottom: var(--bottom);
+  }
+  dialog.modelLibrary > section {
+    max-height: calc(var(--screen-height, 100dvh) - var(--bottom) - 12px);
+  }
+  dialog.modelLibrary header,
+  dialog.modelLibrary footer {
+    padding-block: 8px;
+  }
+  .keyboard-open dialog.formaDialog[open] {
+    bottom: calc(100dvh - var(--screen-height) - var(--screen-top, 0px));
+  }
+  .keyboard-open dialog.modelLibrary header {
+    padding-block: 0;
+  }
+}
+.routeTrigger {
+  margin-top: 8px;
+  text-align: left;
+  height: auto;
+  white-space: normal;
+}
+.routeTrigger small,
+.routeDialog small {
+  display: block;
+  color: #696671;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.routeDialog label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  cursor: pointer;
+}
+.routeDialog input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  padding: 0;
+}
+.routeDialog :is(textarea, select) {
+  box-sizing: border-box;
+  max-width: 100%;
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  padding: 10px;
+  border: 1px solid #8885;
+  background: #fff;
+  border-radius: 10px;
+  color: #252228;
+}
+.routeDialog textarea {
+  resize: vertical;
+  min-height: 62px;
+  margin-top: 9px;
+}
+.routeDialog input[type="range"] {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+}
+.routeDialog summary {
+  cursor: pointer;
+  font-weight: 550;
+  padding: 10px 0;
+  font-size: 13px;
+}
+.routeDialog .routeModel {
+  border: 1px solid #8884;
+  border-radius: 14px;
+  padding: 12px;
+}
+.routeDialog .routeAdapter {
+  padding: 10px 0;
+  border-top: 1px solid #8883;
+  margin-top: 8px;
+}
+.routeDialog [role="alert"] {
+  padding: 6px 16px;
+  color: #a22;
+}
+.routeDialog .modelList > strong {
+  margin: 6px 0 0;
+}
+@media (max-width: 760px) {
+  .routeDialog :is(textarea, select) {
+    font-size: 16px;
+  }
+}
+.pictureCard { container-type: inline-size; }
+.pictureActions :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 6px;
+}
+.pictureActions { flex-wrap: wrap; }
+@container (max-width: 290px) {
+  .pictureActions button:first-child span { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pictureActions [aria-busy="true"] svg { animation: imageRepeat 900ms linear infinite; }
+  @keyframes imageRepeat { to { transform: rotate(360deg); } }
+}
+@container (max-width: 385px) {
+  .pictureActions:has(.activityShortcut) button:first-child span { display: none; }
+}
+.pictureActions.responseControls button.activityShortcut { margin-left: auto; }

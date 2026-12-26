@@ -1,0 +1,577 @@
+.docTools {
+  flex: none;
+  min-width: 0;
+  color: #242825;
+  background: white;
+  border-bottom: 1px solid #8883;
+  font-size: 13px;
+}
+.docActions {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  padding: 5px 8px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.docTools button {
+  font: inherit;
+  font-weight: 550;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  border-radius: 9px;
+  padding: 5px 9px;
+  transition:
+    background 0.16s,
+    transform 0.16s;
+}
+.docTools button:active {
+  transform: scale(0.96);
+}
+.docTools button:disabled {
+  opacity: 0.5;
+}
+.docTools button:not(.dark):is(:hover, [aria-pressed="true"]) {
+  background: #78837e1a;
+}
+.docTools svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.docActions button:last-child {
+  margin-left: auto;
+}
+.docPanel {
+  max-height: min(42dvh, 480px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 14px;
+  background: #fafaf9;
+  border-top: 1px solid #8882;
+  overflow-wrap: anywhere;
+}
+.docPanel .docClose {
+  float: right;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 1;
+}
+.docPanel blockquote {
+  border-left: 3px solid #b1bab6;
+  padding: 3px 9px;
+  margin: 5px 40px 10px 0;
+  color: #535f59;
+  line-height: 1.5;
+}
+.docPanel textarea {
+  width: 100%;
+  display: block;
+  resize: vertical;
+  border: 1px solid #8885;
+  border-radius: 10px;
+  padding: 10px;
+  margin: 6px 0;
+  background: white;
+  color: inherit;
+  min-height: 70px;
+  font: inherit;
+}
+.docChange,
+.docNote {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid #8883;
+}
+.docChange del,
+.docChange ins,
+.docNote p {
+  display: block;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  padding: 8px;
+  border-radius: 6px;
+  margin: 4px 0;
+}
+.docChange del {
+  background: #ffebe8;
+  color: #893127;
+}
+.docChange ins {
+  background: #dff6ea;
+  color: #16553c;
+  text-decoration: none;
+}
+.docNote small {
+  display: block;
+  color: #596560;
+}
+.docNote button:has(+ p) {
+  text-align: left;
+  color: #586961;
+  border-left: 2px solid #83958b;
+}
+@media (max-width: 760px) {
+  .docActions {
+    justify-content: space-around;
+    padding: 2px;
+  }
+  .docActions button {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+    min-height: 44px;
+    padding: 3px 5px;
+  }
+  .docActions button:last-child {
+    margin: 0;
+  }
+  .docPanel textarea {
+    font-size: 16px;
+  }
+  .keyboard-open .docPanel {
+    max-height: 45dvh;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .docPanel {
+    animation: docIn 0.18s ease-out;
+  }
+  @keyframes docIn {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}
+.inlineDocumentAction {
+  display: inline-grid;
+  place-items: center;
+  min-height: 34px;
+  min-width: 34px;
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+}
+.inlineDocumentAction:hover {
+  background: #8882;
+}
+.docChange strong {
+  background: #0001;
+  border-radius: 3px;
+}
+.inlineReview .diffText {
+  font-size: 15px;
+  white-space: pre-wrap;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  padding: 6px 2px;
+}
+.docChange .diffText button,
+.docChange .diffText :is(del, ins) {
+  display: inline;
+  font: inherit;
+  padding: 1px 2px;
+  margin: 0;
+  white-space: pre-wrap;
+  min-height: 0;
+  overflow-wrap: anywhere;
+  box-decoration-break: clone;
+  border-radius: 4px;
+}
+.docChange .diffText button {
+  background: none;
+  border: 0;
+}
+.docChange .diffText button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.diffActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.diffActions small {
+  margin-left: auto;
+}
+.diffActions button {
+  min-height: 38px;
+}
+.diffActions button:first-child:not(.dark) {
+  color: #126248;
+  background: #e4f7ed;
+}
+
+.artifactHead .writingBar,
+.artifactHead .writingActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.artifactHead .writingBar {
+  color: var(--ink, #292928);
+  padding-left: 8px;
+}
+.artifactHead .writingBar > svg {
+  flex: none;
+  opacity: 0.6;
+}
+.artifactHead .writingBar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  min-width: 36px;
+  padding: 6px 9px;
+  gap: 5px;
+  font-size: 13px;
+  border-radius: 10px;
+  font-weight: 550;
+}
+.artifactHead .writingBar button:not(.dark):is(:hover, [aria-pressed="true"]) {
+  background: var(--tint, #eee);
+}
+.artifactHead .writingBar .writingName {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  max-width: max-content;
+  font-weight: 650;
+  font-size: 14px;
+}
+.artifactHead .writingBar small {
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0.67;
+  margin-right: auto;
+}
+.artifactHead .writingBar .writingSave {
+  color: white;
+  padding-inline: 14px;
+  border-radius: 20px;
+}
+.writingActions svg,
+.writingBar .picker svg {
+  width: 17px;
+  height: 17px;
+}
+.writingActions sup {
+  font-size: 11px;
+  font-weight: 700;
+}
+.artifactBody > .document:has(.writingWorkspace) {
+  padding: 0;
+  overflow: hidden;
+}
+.writingWorkspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.artifactBody .document .writingWorkspace .paper {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow: auto;
+  border: none;
+  padding: 0;
+  scroll-padding-block: 48px;
+  overscroll-behavior: contain;
+}
+.writingPage {
+  max-width: 840px;
+  margin: auto;
+  padding: clamp(38px, 6cqw, 88px) clamp(22px, 5cqw, 52px) 22vh;
+}
+.writingPage .writingTitle {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 24px;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: #222321;
+  font:
+    730 clamp(32px, 4.6cqw, 46px)/1.16 "Manrope Variable",
+    sans-serif;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+  min-height: 1.16em;
+}
+.writingPage .writingTitle::placeholder {
+  color: #989994;
+  opacity: 1;
+}
+.writingPage .writingTitle:focus {
+  outline: none;
+  caret-color: var(--accent);
+}
+.artifactBody .paper .writingPage .bn-editor {
+  padding: 0;
+  font-size: 17px;
+  line-height: 1.72;
+}
+.writingWorkspace .docTools {
+  order: 2;
+  border: 0;
+}
+.writingWorkspace .docTools:has(.docPanel) {
+  width: clamp(310px, 29cqw, 410px);
+  border-left: 1px solid #8883;
+}
+.writingWorkspace .docPanel {
+  height: 100%;
+  max-height: none;
+  padding: 18px;
+  background: #fafaf9;
+  border: 0;
+}
+.docPanel h3 {
+  font-size: 16px;
+  margin: 6px 40px 20px 0;
+  letter-spacing: -0.025em;
+}
+.docPanel h3 + .docClose {
+  margin-top: -49px;
+}
+.docPanel .reviewPrivacy {
+  line-height: 1.5;
+  color: #686963;
+  margin: 0 0 15px;
+}
+.docPanel .docNote {
+  padding: 12px;
+  background: white;
+  border: 1px solid #8883;
+  border-radius: 14px;
+}
+.docPanel .docNote small {
+  color: #686963;
+}
+.docPanel .docNote p {
+  padding: 4px 0;
+  font-size: 14px;
+}
+@container (max-width:850px) {
+  .writingWorkspace {
+    flex-direction: column;
+  }
+  .writingWorkspace .docTools:has(.docPanel) {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid #8883;
+    max-height: 48%;
+    overflow: auto;
+  }
+  .writingWorkspace .docPanel {
+    height: auto;
+    max-height: none;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  .artifactHead .writingBar small,
+  .writingBar .writingSave span,
+  .artifactHead .writingBar > svg {
+    display: none;
+  }
+  .artifactHead .writingBar .writingName {
+    max-width: none;
+  }
+  .artifactHead .writingBar .writingSave {
+    padding: 6px;
+  }
+}
+@container (max-width:560px) {
+  .artifactHead .writingBar {
+    padding: 0;
+    gap: 0;
+  }
+  .artifactHead .writingBar button {
+    min-width: 34px;
+    padding: 5px;
+  }
+  .artifactHead:has(.writingBar) > button {
+    width: 35px;
+    min-width: 35px;
+    padding: 5px;
+  }
+  .artifactHead .writingBar .picker {
+    gap: 1px;
+  }
+  .artifactHead .writingBar .picker svg {
+    width: 12px;
+  }
+  .artifactBody .paper .writingPage .bn-editor {
+    font-size: 16px;
+  }
+}
+.revisionNotice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  font-size: 13px;
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+.revisionNotice button {
+  padding: 7px 10px;
+  background: white;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.bn-mantine .bn-formatting-toolbar:has(.inlineDocumentAction) {
+  padding: 5px;
+  max-width: calc(100vw - 16px);
+  gap: 2px;
+  border: 1px solid #2024241c;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 3px 7px #1518170a,
+    0 10px 30px #15181717;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+}
+.bn-formatting-toolbar:has(.inlineDocumentAction)
+  :is(.bn-toolbar-button, .inlineDocumentAction) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 34px;
+  height: 34px;
+  gap: 6px;
+  border-radius: 9px;
+  color: #373936;
+  transition:
+    background 0.15s,
+    scale 0.15s;
+}
+.bn-formatting-toolbar .inlineDocumentAction:has(span) {
+  padding-inline: 10px;
+  background: var(--tint, #f1f1ee);
+  color: var(--ink, #292b29);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bn-formatting-toolbar .formatDivider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: #8884;
+}
+.bn-formatting-toolbar:has(.inlineDocumentAction) button[data-selected] {
+  background: #272a29;
+  color: white;
+}
+.bn-formatting-toolbar .formatSwitch {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: white;
+  box-shadow: -5px 0 6px white;
+}
+.bn-formatting-toolbar .formatSwitch:first-child {
+  left: 0;
+  right: auto;
+  box-shadow: 5px 0 6px white;
+}
+.bn-formatting-toolbar .inlineDocumentAction:hover {
+  background: #eceeea;
+}
+@media (max-width: 620px), (pointer: coarse) {
+  .bn-mantine .bn-formatting-toolbar:has(.inlineDocumentAction) {
+    max-width: 100vw;
+    padding: 4px;
+    gap: 1px;
+  }
+  .bn-formatting-toolbar .inlineDocumentAction span {
+    display: none;
+  }
+  .bn-formatting-toolbar:has(.inlineDocumentAction)
+    :is(.bn-toolbar-button, .inlineDocumentAction) {
+    min-width: 40px;
+    height: 42px;
+  }
+  .bn-formatting-toolbar .inlineDocumentAction:has(span) {
+    padding: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bn-formatting-toolbar:has(.inlineDocumentAction) button:active {
+    scale: 0.93;
+  }
+  .bn-formatting-toolbar:has(.inlineDocumentAction) {
+    animation: docIn 0.15s ease-out;
+  }
+}
+.inlineRewrite .docPanel {
+  position: fixed;
+  z-index: 1000;
+  width: min(440px, calc(100vw - 20px));
+  max-height: min(48dvh, 420px);
+  padding: 12px;
+  background: white;
+  border: 1px solid #25252521;
+  border-radius: 18px;
+  box-shadow: 0 8px 36px #1112;
+}
+.inlineRewrite .docPanel h3 {
+  display: none;
+}
+.inlineRewrite .docPanel .docClose {
+  margin: 0;
+  top: 0;
+}
+.inlineRewrite .docPanel blockquote {
+  font-size: 13px;
+  margin: 4px 40px 12px 2px;
+  max-height: 3.5em;
+  overflow: hidden;
+}
+.inlineRewrite form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+.inlineRewrite .docPanel textarea {
+  min-height: 40px;
+  max-height: 110px;
+  field-sizing: content;
+  resize: none;
+  margin: 0;
+  border: 0;
+  font-size: 16px;
+}
+.inlineRewrite form button.dark {
+  border-radius: 50%;
+  width: 36px;
+}
+.inlineRewrite form small {
+  grid-column: 1/-1;
+}
+.inlineRewrite form small:empty {
+  display: none;
+}

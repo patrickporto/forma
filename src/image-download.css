@@ -1,0 +1,126 @@
+button.imageDownload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 42px;
+}
+button.imageDownload svg:last-child,
+.pictureActions button.imageDownload svg:last-child {
+  width: 12px;
+  height: 12px;
+}
+dialog.downloadOptions {
+  position: fixed;
+  inset: auto;
+  margin: auto;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: min(320px, calc(100vw - 20px));
+  height: fit-content;
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  padding: 0;
+  border: 1px solid var(--hairline, #ddd);
+  border-radius: 20px;
+  background: var(--panel, #fff);
+  color: var(--ink);
+  box-shadow: 0 12px 44px #15152a24;
+}
+.downloadOptions::backdrop {
+  background: #10142618;
+}
+.downloadOptions section {
+  padding: 10px;
+}
+.downloadOptions header,
+.downloadOptions label,
+.downloadOptions section > :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 0 12px;
+  min-height: 44px;
+}
+.downloadOptions section > :is(button, a) {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 550;
+}
+.downloadOptions header button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+}
+.downloadOptions section > :is(button, a):is(:hover, :focus-visible),
+.downloadOptions .exportReady {
+  background: var(--tint, #8881);
+}
+.downloadOptions small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.downloadOptions svg {
+  width: 16px;
+  height: 16px;
+}
+.downloadOptions label,
+.downloadOptions p {
+  font-size: 13px;
+  border-top: 1px solid var(--hairline, #ddd);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.downloadOptions select {
+  min-width: 0;
+  max-width: 68%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-overflow: ellipsis;
+}
+.downloadOptions p {
+  padding: 12px;
+  margin-bottom: 0;
+}
+@media (max-width: 599px) {
+  dialog.downloadOptions {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .downloadOptions::backdrop {
+    background: #10142655;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .exportSpin {
+    animation: exportSpin 1s linear infinite;
+  }
+  @keyframes exportSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .downloadOptions[open] section {
+    animation: exportOpen 0.17s ease-out;
+  }
+  @keyframes exportOpen {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}

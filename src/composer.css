@@ -1,0 +1,371 @@
+.layout .composer {
+  container: compose / inline-size;
+}
+.layout .composer .composeField textarea {
+  display: block;
+  background: transparent;
+  color: inherit;
+  caret-color: var(--accent);
+  line-height: 1.5;
+  height: 54px;
+  max-height: min(28dvh, 240px);
+  padding: 3px 6px 9px;
+  scrollbar-width: thin;
+}
+.layout .composer .composeField textarea::placeholder {
+  color: color-mix(in srgb, var(--ink) 58%, white);
+  opacity: 1;
+}
+.layout .composeField footer {
+  align-items: center;
+  gap: 5px;
+}
+.layout .composeField footer > button {
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+  border-radius: 22px;
+}
+.layout .composeField footer > button.send {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.layout .composeField footer > button.send:enabled {
+  box-shadow: 0 3px 9px var(--hairline);
+}
+.layout .composeField footer.runActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.layout .composeField footer.runActions button,
+.commandQueue button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.layout .composeField footer.runActions > button:first-child {
+  margin-right: auto;
+  width: 42px;
+  padding: 0;
+  background: var(--tint);
+}
+.layout .composeField footer.runActions button.deliveryMode {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: white;
+  background: var(--accent);
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.layout .runActions .deliveryMode svg { display: block; width: 20px; height: 20px; }
+.deliveryMode[aria-disabled="true"] { opacity: .55; }
+.layout .composeField footer.runActions button:disabled {
+  opacity: 0.5;
+}
+.runActions svg,
+.commandQueue svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.layout .runActions > button:first-child svg {
+  width: 14px;
+  height: 14px;
+}
+.commandQueue {
+  --queueColor: var(--accent);
+  margin: 0 0 12px;
+  background: var(--mist);
+  border: 1px solid var(--hairline);
+  border-radius: 17px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13px;
+}
+.commandQueue[data-paused="true"] {
+  --queueColor: #945209;
+}
+.queueHead,
+.commandQueue li {
+  display: flex;
+  align-items: center;
+  padding: 0 5px;
+  gap: 3px;
+}
+.commandQueue button {
+  padding: 0;
+  width: 38px;
+  flex: none;
+  transition: background 0.15s;
+}
+.commandQueue button:is(.queueSummary, .queueText) {
+  justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
+  gap: 9px;
+  padding: 0 8px;
+}
+.commandQueue .queueSummary {
+  color: var(--queueColor);
+  min-height: 44px;
+}
+.queueSummary strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.queueSummary svg:last-child {
+  width: 14px;
+  transition: transform 0.18s;
+}
+.queueSummary[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.commandQueue b {
+  padding: 0;
+  justify-content: center;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: var(--hairline);
+}
+.commandQueue .queueToggle {
+  width: auto;
+  padding: 0 10px;
+  min-height: 34px;
+  font-size: 12px;
+  color: var(--queueColor);
+}
+.queueToggle svg {
+  width: 14px;
+  fill: currentColor;
+}
+.queueBody {
+  overflow: hidden;
+}
+.commandQueue ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  max-height: min(22dvh, 170px);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: #ffffffba;
+}
+.commandQueue li {
+  border-top: 1px solid var(--hairline);
+}
+.commandQueue .queueText {
+  font-weight: 450;
+  text-align: left;
+  font-size: 14px;
+  min-height: 42px;
+}
+.queueText span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+}
+.queueText[aria-expanded="true"] span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-block: 10px;
+}
+.commandQueue li:first-child b {
+  background: var(--queueColor);
+  color: white;
+}
+.commandQueue li:not(:first-child) b {
+  color: var(--ink);
+  background: var(--mist);
+}
+.commandQueue li > button:not(:first-child) {
+  opacity: 0.72;
+}
+@media (hover: hover) {
+  .commandQueue button:hover,
+  .layout
+    .composeField
+    footer.runActions
+    button:enabled:not(:last-child):hover {
+    background: var(--hairline);
+  }
+  .commandQueue li > button:last-child:hover {
+    color: #a23a30;
+    background: #feece7;
+  }
+}
+@media (max-width: 760px),
+  (pointer: coarse) and (max-height: 500px) and (max-width: 960px) {
+  .layout .composer .composeField textarea {
+    height: 46px;
+    padding: 10px 8px 6px;
+    max-height: min(24dvh, 170px);
+  }
+  .layout .composeField footer {
+    gap: 1px;
+  }
+  .layout .composer .commandQueue {
+    margin: 0 4px -14px;
+    padding-bottom: 16px;
+    border-radius: 19px 19px 0 0;
+    box-shadow: 0 -4px 18px #10172808;
+  }
+  .layout .composer .composeField {
+    position: relative;
+  }
+  .keyboard-open .commandQueue ol {
+    max-height: clamp(48px, calc(var(--screen-height, 100dvh) * 0.18), 104px);
+  }
+  .keyboard-open .layout .composer:has(.commandQueue) textarea {
+    max-height: 80px;
+  }
+}
+@container compose (max-width:360px) {
+  .layout .composeField footer.runActions button {
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .commandQueue .queueSummary {
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+@container compose (max-width:300px) {
+  .queueSummary > svg:first-child {
+    display: none;
+  }
+  .layout .composeField footer.runActions button {
+    padding: 0 7px;
+  }
+  .layout .composeField footer > button:not(.contextMeter) {
+    max-width: 38px;
+  }
+  .layout .composeField footer.runActions > button:not(:first-child) {
+    max-width: none;
+  }
+}
+
+/* Keep composition tools visually separate from delivery and context usage. */
+.layout .composeField footer:not(.runActions) > button:first-child,
+.layout .composeField footer:not(.runActions) > button.pill {
+  background: var(--mist);
+  border: 0;
+  color: var(--ink);
+  height: 40px;
+  justify-content: center;
+}
+.layout .composeField footer:not(.runActions) > button:first-child {
+  width: 40px;
+  padding: 0;
+}
+.layout
+  .composeField
+  footer:not(.runActions)
+  > button:is([aria-pressed="true"], .effortTrigger:not([data-level="auto"])) {
+  color: var(--accent);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.layout .composeField footer > button.send svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+}
+.layout .composeField footer > button.contextMeter[data-level="normal"] {
+  font-weight: 500;
+  gap: 5px;
+  padding-inline: 7px;
+  color: color-mix(in srgb, var(--ink) 78%, white);
+}
+@media (hover: hover) {
+  .layout
+    .composeField
+    footer:not(.runActions)
+    > button:not(.send):enabled:hover {
+    background: var(--tint);
+    color: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .layout .composeField footer > button.send:enabled {
+    animation: readyToSend 0.2s ease-out;
+  }
+  .layout .composeField footer.runActions > button {
+    animation: showAction 0.18s ease-out;
+  }
+}
+@keyframes readyToSend {
+  from {
+    scale: 0.93;
+  }
+  70% {
+    scale: 1.035;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes showAction {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+}
+@container compose (max-width:520px) {
+  .layout .composeField footer:not(.runActions) > button.pill {
+    width: 42px;
+    padding: 0;
+    margin-left: -1px;
+    border-radius: 0;
+  }
+  .layout .composeField footer:not(.runActions) > button:first-child {
+    border-radius: 24px 0 0 24px;
+  }
+  .layout .composeField footer:not(.runActions) > button.effortTrigger {
+    border-radius: 0 24px 24px 0;
+  }
+  .layout .composeField footer > button.pill span {
+    display: none;
+  }
+  .layout .composeField footer:not(.runActions) {
+    gap: 1px;
+  }
+  .layout .composeField footer > button.contextMeter[data-level="normal"] {
+    padding-inline: 4px;
+  }
+  .layout
+    .composeField
+    footer:not(.runActions)
+    > button.pill[aria-pressed="true"] {
+    border-radius: 20px;
+  }
+}

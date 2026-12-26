@@ -1,0 +1,15 @@
+node_modules/
+data/
+public/
+.env
+
+.venv-search/
+
+# Local development tools
+.opencode/goals/
+.opencode/opencode-loop/
+.code-review-graph/
+
+# Local environment
+.env.local
+.env.*.local

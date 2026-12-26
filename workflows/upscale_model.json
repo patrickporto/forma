@@ -1,0 +1,38 @@
+{
+  "8": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "$image"
+    }
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["6", 0],
+      "filename_prefix": "Forma"
+    }
+  },
+  "6": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": ["2", 0],
+      "width": "$width",
+      "height": "$height",
+      "upscale_method": "lanczos",
+      "crop": "disabled"
+    }
+  },
+  "1": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": {
+      "model_name": "$upscaler"
+    }
+  },
+  "2": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": {
+      "upscale_model": ["1", 0],
+      "image": ["8", 0]
+    }
+  }
+}

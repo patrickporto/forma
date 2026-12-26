@@ -1,0 +1,622 @@
+.findOpen kbd {
+  margin-left: auto;
+  color: #78766f;
+  background: #ffffff78;
+  border: 1px solid #dfddd6;
+  font:
+    500 11px "Manrope Variable",
+    sans-serif;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+.findDialog {
+  width: min(600px, 94vw);
+  margin: 12dvh auto auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e7e3da;
+  background: #fcfbf8;
+  color: #282723;
+  box-shadow: 0 14px 80px #22190725;
+  border-radius: 20px;
+}
+.findDialog::backdrop {
+  background: #231d173d;
+  backdrop-filter: blur(4px);
+}
+.findField {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px 10px 20px;
+  gap: 12px;
+  border-bottom: 1px solid #e7e3da;
+}
+.findField input {
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  font: inherit;
+  font-size: 16px;
+  outline: 0;
+  color: inherit;
+}
+.findField:focus-within {
+  border-color: #c0b6a9;
+}
+.findDialog [role="listbox"] {
+  max-height: min(53dvh, 455px);
+  overflow: auto;
+  padding: 10px;
+  overscroll-behavior: contain;
+}
+.findDialog [role="listbox"] > small,
+.findDialog p {
+  display: block;
+  padding: 8px 12px;
+}
+.findDialog [role="option"] {
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+}
+.findDialog [role="option"] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.findDialog [aria-selected="true"] {
+  background: #eeeae3;
+}
+.findDialog [aria-selected="true"] svg {
+  color: #d2512a;
+}
+.findDialog [role="option"] small {
+  font-size: 11px;
+}
+.offlineNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff2da;
+  color: #7e541d;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 0 0 9px;
+  font-size: 13px;
+}
+.webMode[aria-pressed="true"] {
+  background: #fbe8de;
+  border-color: #ecc5b3;
+  color: #ab421d;
+}
+.intro {
+  text-align: center;
+}
+.intro > svg {
+  height: 44px;
+  width: 44px;
+  margin: 0 auto 14px;
+}
+.intro h1 {
+  font-size: clamp(36px, 4vw, 55px);
+  line-height: 1.12;
+  letter-spacing: -0.05em;
+  margin-bottom: 30px;
+  text-wrap: balance;
+}
+.intro h1 em {
+  font-weight: 400;
+  color: #c94c24;
+}
+.starterTabs {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.starter .starterTabs button {
+  width: auto;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 550;
+  padding: 9px 14px;
+  color: #58574f;
+  border: 1px solid #e4e1d9;
+  border-radius: 24px;
+}
+.starter .starterTabs svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: #746f66;
+}
+.starterTabs button[aria-pressed="true"] {
+  background: #efede6;
+  border-color: #d8d3c9;
+}
+.starter .examples {
+  margin: 12px auto 0;
+  max-width: 560px;
+}
+.starter .examples button {
+  display: flex;
+  text-align: left;
+  width: 100%;
+  font-size: 14px;
+  padding: 12px;
+  gap: 12px;
+  line-height: 1.5;
+}
+.starter .examples svg {
+  color: #9a9387;
+}
+aside .new {
+  margin-bottom: 6px;
+}
+@media (min-width: 761px) and (min-height: 501px) {
+  .welcome:has(.intro) {
+    padding: 4vh 0 14vh;
+    position: relative;
+  }
+  .ideas.starter {
+    margin-top: 20px;
+    min-height: 42px;
+  }
+  .welcome:has(.intro) .composer {
+    border-radius: 24px;
+    box-shadow:
+      0 1px 3px #271c0c06,
+      0 8px 25px #271c0c09;
+  }
+  .composer:focus-within {
+    box-shadow:
+      0 0 0 3px #ed592d0c,
+      0 4px 16px #271c0c08;
+    border-color: #c6b8a9;
+  }
+  .composeField textarea {
+    line-height: 1.55;
+    max-height: 30dvh;
+  }
+  .composeField .send {
+    height: 40px;
+    width: 40px;
+    justify-content: center;
+  }
+  .composeField .send:enabled {
+    background: #dd5429;
+  }
+}
+@media (max-width: 760px),
+  (pointer: coarse) and (max-height: 500px) and (max-width: 960px) {
+  .intro h1 {
+    font-size: clamp(36px, 10vw, 48px);
+    margin: 0 auto;
+    max-width: 390px;
+  }
+  .intro > svg {
+    margin-bottom: 14px;
+  }
+  .starter .starterTabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 340px;
+    margin: auto;
+  }
+  .starter .starterTabs button {
+    padding: 11px 6px;
+    font-size: 13px;
+  }
+  .ideas.starter {
+    margin: 20px auto auto;
+    width: 100%;
+  }
+  .layout .composer .composeField {
+    display: block;
+    border-radius: 20px;
+    padding: 5px 8px 6px;
+  }
+  .layout .composer .composeField textarea {
+    display: block;
+    width: 100%;
+    height: 48px;
+    padding: 12px 8px 6px;
+    max-height: 24dvh;
+  }
+  .layout .composeField textarea::placeholder {
+    font-size: 16px;
+  }
+  .layout .composeField footer {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+  }
+  .layout .composeField footer > button {
+    border: 0;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .layout .composeField footer .send {
+    margin-left: auto;
+  }
+  .webMode span {
+    display: none;
+  }
+  .short-screen .composer .composeField textarea {
+    max-height: 18dvh;
+  }
+  .findDialog {
+    margin-top: max(14px, env(safe-area-inset-top));
+    width: 96vw;
+    border-radius: 17px;
+  }
+  .findField {
+    padding: 7px 6px 7px 12px;
+    gap: 6px;
+  }
+  .findField input::placeholder {
+    font-size: 13px;
+  }
+  .findDialog [role="listbox"] {
+    max-height: min(52dvh, calc(var(--screen-height, 100dvh) - 120px));
+  }
+  .accessScreen {
+    min-height: var(--screen-height, 100dvh);
+    height: 100dvh;
+    overflow: auto;
+    align-items: safe center;
+    padding: max(18px, env(safe-area-inset-top)) 18px
+      max(18px, env(safe-area-inset-bottom));
+  }
+}
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior: none;
+  }
+  .layout {
+    user-select: auto;
+  }
+  button,
+  a {
+    -webkit-touch-callout: none;
+  }
+}
+.assistant > div:has(.webSources) {
+  width: calc(100% - 42px);
+}
+.webSources {
+  margin: 2px 0 16px;
+  white-space: normal;
+}
+.webSources strong,
+.webSources small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.webSources > div {
+  display: flex;
+  overflow: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  gap: 8px;
+  padding: 10px 0 4px;
+}
+.webSources a {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  text-decoration: none;
+  scroll-snap-align: start;
+  flex: 0 0 clamp(162px, 32%, 230px);
+  background: #f1f0eb;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 12px;
+  gap: 9px;
+}
+.webSources a:hover {
+  background: #ebe9e1;
+}
+.webSources a span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.webSources small {
+  font-size: 11px;
+  justify-content: space-between;
+}
+.webSources small svg {
+  height: 14px;
+  width: 14px;
+}
+.answerTools {
+  display: flex;
+  align-items: center;
+  margin: 6px 0 0 -6px;
+}
+.answerTools button {
+  font-size: 12px;
+  gap: 5px;
+  color: #706c62;
+  padding: 6px 8px;
+}
+.answerTools button svg {
+  width: 15px;
+  height: 15px;
+}
+.thread .markdown {
+  font-size: 15px;
+  line-height: 1.72;
+}
+.thread .markdown p {
+  margin: 0 0 0.85em;
+}
+.thread .markdown p:last-child {
+  margin-bottom: 0;
+}
+.thread .markdown :is(h1, h2, h3) {
+  font:
+    650 1.18em/1.35 "Manrope Variable",
+    sans-serif;
+  letter-spacing: -0.022em;
+  text-align: left;
+  margin: 1.3em 0 0.65em;
+}
+.thread .markdown :is(h1, h2, h3):first-child {
+  margin-top: 0;
+}
+@media (max-width: 760px) {
+  .welcome:has(.starter) .intro {
+    margin: auto 0 0;
+  }
+  .welcome .ideas.starter {
+    margin: 24px auto auto;
+  }
+  .layout .composeField footer button.send {
+    width: 40px;
+    height: 40px;
+  }
+  .thread .markdown {
+    font-size: 16px;
+  }
+  .starter .examples button {
+    min-height: 44px;
+  }
+}
+.thread .composer {
+  position: relative;
+}
+.thread .jumpEnd {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -51px;
+  z-index: 1;
+  background: #fffefa;
+  border: 1px solid #dbd8d0;
+  border-radius: 50%;
+  box-shadow: 0 2px 9px #342e2415;
+  padding: 11px;
+}
+.thread .jumpEnd:hover {
+  background: #f5f2eb;
+}
+@media (min-width: 761px) and (min-height: 501px) {
+  .welcome:has(.intro):not(:has(.starter)) {
+    padding-bottom: calc(14vh + 62px);
+  }
+}
+.thread [data-item-index] {
+  display: flow-root;
+}
+.thread [data-item-index] > :is(.assistant, .user) {
+  margin-block: 10px;
+}
+@media (max-width: 760px) {
+  .thread [data-item-index] > :is(.assistant, .user) {
+    margin-block: 8px;
+  }
+}
+@media (max-width: 760px),
+  (pointer: coarse) and (max-height: 500px) and (max-width: 960px) {
+  html:has(.layout),
+  body:has(.layout) {
+    overflow: hidden;
+    overscroll-behavior: none;
+    height: 100%;
+  }
+  #root .layout {
+    position: fixed;
+    inset: var(--screen-top, 0px) 0 auto;
+    height: var(--screen-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .layout main {
+    min-height: 0;
+  }
+  .layout .composeField textarea,
+  .accountForm input,
+  dialog :is(input:not([type="range"]), textarea, select) {
+    font-size: 16px;
+  }
+  .keyboard-open {
+    --bottom: 6px;
+    --top: 0px;
+  }
+  .keyboard-open .layout .welcome:has(.composeField textarea:focus) {
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+  .keyboard-open
+    .welcome:has(.composeField textarea:focus)
+    :is(
+      .intro,
+      .tempIntro,
+      .ideas,
+      .projectIntro,
+      .projectHistory,
+      .projectContext
+    ) {
+    display: none;
+  }
+  .keyboard-open .layout .composer {
+    position: relative;
+    bottom: auto;
+    max-height: calc(var(--screen-height) - 64px);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .keyboard-open .layout .composer .composeField textarea {
+    max-height: min(108px, calc(var(--screen-height) * 0.25));
+  }
+  .keyboard-open .layout main > header {
+    height: 46px;
+  }
+  .keyboard-open .layout aside {
+    top: var(--screen-top);
+  }
+  .keyboard-open .accessScreen {
+    height: var(--screen-height);
+    min-height: 0;
+  }
+}
+.findDialog [role="option"] span {
+  min-width: 0;
+}
+.findDialog [role="option"] em {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: 400 13px/1.45 system-ui;
+  opacity: 0.75;
+  margin-top: 4px;
+}
+
+.continueRun {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: inherit;
+  background: #8882;
+}
+.stopLabel {
+  opacity: 0.7;
+  margin-right: 10px;
+}
+.answerTools {gap:2px;flex-wrap:wrap}
+.answerTools span {display:contents}
+.answerTools button {display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:inherit;opacity:.66;padding:0;transition:background .16s,opacity .16s,transform .15s;touch-action:manipulation}
+.answerTools button svg {width:17px;height:17px}
+.answerTools button:is(:hover,:focus-visible,[aria-pressed=true]) {opacity:1;background:color-mix(in srgb,currentColor 9%,transparent)}
+.answerTools button[aria-pressed=true] svg {fill:currentColor}
+@media(pointer:coarse){.answerTools button{width:40px;height:44px}}
+@media(prefers-reduced-motion:no-preference){
+.answerTools button:active{transform:scale(.86)}
+.answerTools svg{animation:actionPop .22s ease-out}
+.answerTools button:disabled:not([aria-pressed]) svg{animation:actionSpin 1s linear infinite}
+}
+@keyframes actionPop{from{opacity:.35;transform:scale(.7)}65%{transform:scale(1.1)}}
+@keyframes actionSpin{to{transform:rotate(360deg)}}
+.answerTools .ratingReasons {display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px}
+.answerTools .ratingReasons:has([aria-expanded=true]) {flex-basis:100%}
+.answerTools .ratingReasons button {width:auto;height:auto;min-height:34px;padding:6px 11px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:20px;opacity:.88;color:inherit}
+@media(prefers-reduced-motion:no-preference){.ratingReasons button{animation:actionPop .18s ease-out}}
+.answerTools button.activityShortcut {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  width:auto;min-width:38px;padding:0 9px;border-radius:14px;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.activityShortcut small {font-size:12px;font-weight:550}
+.answerTools .activityShortcut[aria-expanded=true] {background:var(--tint,#8882);opacity:1}
+.activityDetails {margin-top:10px}
+@media(max-width:420px){
+  .answerTools:has(.activityShortcut) {gap:0}
+  .answerTools:has(.activityShortcut) button:not(.activityShortcut) {width:36px}
+}
+@media(max-width:365px){
+  .answerTools button.activityShortcut{padding:0 5px;gap:3px}
+  .answerTools:has(.activityShortcut) button:not(.activityShortcut){width:32px}
+}
+.responseControls {container-type:inline-size;margin-top:6px;min-width:0}
+.responseControls .answerTools {margin:0;gap:1px}
+.responseControls .versionStrip,.responseControls .responseVersions,.responseControls button.activityShortcut {display:flex;align-items:center}
+.versionStrip {gap:10px;justify-content:space-between;margin-bottom:3px}
+.versionStrip .responseVersions {margin:0;gap:0;background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:24px}
+.versionStrip .responseVersions span{min-width:38px;text-align:center;font-weight:600}
+.versionStrip button:disabled{opacity:.33}
+.responseControls button.activityShortcut {width:auto;min-height:34px;height:auto;gap:6px;padding:7px 10px;border-radius:22px;color:var(--ink);opacity:.85;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.responseControls .activityShortcut[aria-expanded=true],.responseControls .activityShortcut:hover{background:var(--tint);color:var(--accent);opacity:1}
+.responseControls .activityShortcut small{font-variant-numeric:tabular-nums;white-space:nowrap}
+.responseControls button.activityShortcut .activityCaret {width:13px;height:13px;opacity:.8}
+.activityShortcut[aria-expanded=true] .activityCaret {rotate:180deg}
+.activityDetails {transform-origin:top center}
+.activityDetails .answerActivity[data-card=true]{width:100%;border-radius:16px;box-shadow:0 4px 18px #00000008}
+.activityDetails .answerActivity .activityTrigger[aria-expanded=true]{background:var(--mist,#fafafa)}
+.activityDetails .stepHistory li small{font-variant-numeric:tabular-nums}
+@container (min-width:520px){
+.responseControls:has(.versionStrip) .versionStrip{float:left;gap:6px;margin:0 8px 0 0}
+.responseControls .answerTools{min-height:36px}
+}
+@container (max-width:310px){
+.responseControls .answerTools:has(.activityShortcut) button:not(.activityShortcut){width:calc((100cqw - 92px)/6);min-width:30px}
+.responseControls .answerTools button.activityShortcut{padding-inline:6px;gap:4px}
+.responseControls .answerTools .activityShortcut .activityCaret{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+.responseControls button{transition:background-color .16s,opacity .18s,transform .16s}
+.responseControls button:active:not(:disabled){transform:scale(.92)}
+.activityShortcut .activityCaret{transition:rotate .24s cubic-bezier(.2,.75,.2,1)}
+.activityPulse path{transform-origin:center;transform-box:fill-box}
+.activityShortcut:is(:hover,[aria-expanded=true]) .activityPulse path{animation:barBeat .45s ease-in-out}
+.activityPulse path:nth-child(2n){animation-delay:.06s!important}
+.activityPulse path:nth-child(3){animation-delay:.12s!important}
+.activityDetails .stepHistory li{animation:stepAppear .22s ease-out backwards}
+.activityDetails .stepHistory li:nth-child(2){animation-delay:.04s}
+.activityDetails .stepHistory li:nth-child(n+3){animation-delay:.08s}
+@keyframes barBeat{45%{transform:scaleY(.4)}75%{transform:scaleY(1.12)}}
+@keyframes stepAppear{from{opacity:0;transform:translateY(4px)}}
+}
+.assistant > div:has(> .responseControls){flex:1 1 0%;min-width:0}
+.activityDetails .answerActivity .activityTrigger .swimSummary,
+.activityDetails .answerActivity .activityTrigger > small {display:none}
+.activityDetails .answerActivity[data-card=true] .activityTrigger {grid-template-columns:auto minmax(0,1fr) auto}
+.activityDetails .activityBody .stepHistory li small{font-variant-numeric:tabular-nums}
+.responseControls .activityShortcut .traceCount{display:inline-flex;align-items:center;gap:3px;padding-left:6px;border-left:1px solid var(--hairline)}
+.responseControls .activityShortcut .traceCount svg{width:13px;height:13px}
+@container(max-width:390px){
+.responseControls .answerTools:has(.traceCount) .activityShortcut{order:-1;flex:none}
+.responseControls .versionStrip:has(.traceCount){flex-wrap:wrap;gap:4px}
+.responseControls .activityShortcut:has(.traceCount) .activityCaret{display:none}
+}
+@container(max-width:390px){.responseControls .answerTools:has(.traceCount)::before{content:"";order:-1;flex-basis:100%}.responseControls .answerTools:has(.traceCount) .activityShortcut{order:-2}}
+@media (max-width:760px) {
+  .thread .assistant:has(> div > .responseUI:first-child) > svg {
+    height:calc(16px * 1.72);
+    align-self:flex-start;
+  }
+  .versionStrip .responseVersions button {display:grid;place-items:center;padding:0}
+}

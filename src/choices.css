@@ -1,0 +1,108 @@
+.assistant > div:has(.choiceCard) {
+  flex: 1;
+  max-width: min(540px, calc(100% - 36px));
+}
+.choiceCard {
+  border: 1px solid #e2dfd7;
+  background: #fffefa;
+  border-radius: 18px;
+  box-shadow: 0 4px 14px #36312206;
+  padding: 18px;
+  white-space: normal;
+}
+.choiceCard fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.choiceCard legend {
+  padding: 0;
+  font-size: 16px;
+  font-weight: 660;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.choiceCard small,
+.choiceHistory small {
+  display: block;
+  color: #736e65;
+  margin: 4px 0 13px;
+  line-height: 1.5;
+  font-size: 12px;
+}
+.choiceCard button[aria-pressed] {
+  width: 100%;
+  text-align: left;
+  line-height: 1.45;
+  margin: 6px 0;
+  padding: 10px 12px;
+  border: 1px solid #e7e4dc;
+  background: white;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+.choiceCard button[aria-pressed]:hover {
+  background: #f6f5ef;
+  border-color: #bfbcb2;
+}
+.choiceCard button[aria-pressed="true"] {
+  background: #edf4ee;
+  border-color: #71917c;
+  color: #27523b;
+}
+.choiceCard button span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  border-radius: 7px;
+  background: #f2f1ed;
+  color: #68645c;
+  font-size: 12px;
+}
+.choiceCard [aria-pressed="true"] span {
+  background: #37644b;
+  color: white;
+}
+.choiceCard fieldset > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 12px;
+}
+.choiceCard input {
+  font: inherit;
+  color: inherit;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 9px 6px;
+  border-radius: 8px;
+}
+.choiceCard .dark {
+  font-size: 13px;
+  gap: 5px;
+  padding: 9px 12px;
+}
+.choiceCard .dark:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (max-width: 600px) {
+  .choiceCard {
+    padding: 12px;
+  }
+  .choiceCard input {
+    font-size: 16px;
+  }
+  .choiceCard .dark {
+    font-size: 0;
+    gap: 0;
+    padding: 12px;
+  }
+}

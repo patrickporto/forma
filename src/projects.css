@@ -1,0 +1,314 @@
+aside {
+  overflow: auto;
+}
+aside nav {
+  min-height: 110px;
+}
+.projectsNav,
+.projectHeading,
+.projectSearch,
+.projectGrid small {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.projectsNav button:first-child {
+  flex: 1;
+}
+.projectLinks {
+  flex: none;
+}
+.projectLinks button {
+  padding: 8px 12px 8px 26px;
+  width: 100%;
+  font-size: 13px;
+}
+.projectLinks svg,
+.projectHistory svg,
+.scopeLink svg {
+  flex: none;
+  width: 16px;
+  color: #88847a;
+}
+.projectLinks span,
+.projectHistory span,
+.scopeLink span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+aside .allThreads,
+.projectIntro > button {
+  font-size: 13px;
+  color: #736e65;
+}
+.scopeLink {
+  min-width: 40px;
+  max-width: 32%;
+  font-size: 13px;
+}
+.projectForm {
+  width: min(510px, 94vw);
+}
+.projectForm label + label {
+  margin-top: 16px;
+}
+.projectForm textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid #d7d3ca;
+  border-radius: 10px;
+  padding: 12px;
+  line-height: 1.5;
+  font-weight: 450;
+  outline-color: #dd592c;
+  height: auto;
+  max-height: 30vh;
+}
+.projectForm p {
+  font-size: 12px;
+}
+.projectForm footer .deleteProject {
+  margin-right: auto;
+  color: #a23622;
+  padding: 10px;
+}
+.projectIndex,
+.projectHome {
+  width: min(970px, 91%);
+  margin: 0 auto;
+  padding: 36px 0 80px;
+}
+.projectHeading {
+  gap: 14px;
+}
+.projectHeading h1 {
+  font: normal clamp(34px, 4vw, 48px)/1.12 Georgia;
+  letter-spacing: -0.044em;
+  text-align: left;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.projectHeading button {
+  flex: none;
+}
+.projectSearch {
+  gap: 10px;
+  border: 1px solid #dedbd2;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 28px 0 22px;
+  background: white;
+  color: #858076;
+}
+.projectSearch input {
+  border: none;
+  font: inherit;
+  color: #282723;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+}
+.projectSearch:focus-within {
+  border-color: #ac9f8d;
+}
+.projectGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(265px, 100%), 1fr));
+  gap: 16px;
+}
+.projectGrid button,
+.projectContext {
+  border: 1px solid #e3e0d8;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 3px 9px #47331905;
+}
+.projectGrid button {
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  padding: 21px;
+  transition:
+    transform 0.18s,
+    border-color 0.18s;
+  min-width: 0;
+}
+.projectGrid button:hover {
+  transform: translateY(-2px);
+  border-color: #bcb7ac;
+}
+.projectGrid button > svg,
+.projectIndex section > svg {
+  color: #c7542a;
+  fill: #fce9df;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 8px;
+}
+.projectGrid strong {
+  font-size: 18px;
+  letter-spacing: -0.035em;
+}
+.projectGrid span,
+.projectGrid strong,
+.projectContext p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.projectGrid span {
+  font-weight: 450;
+  color: #736e65;
+  line-height: 1.6;
+  min-height: 3.2em;
+}
+.projectGrid small {
+  width: 100%;
+  margin-top: auto;
+  justify-content: start;
+  gap: 7px;
+  padding-top: 12px;
+}
+.projectGrid small svg {
+  width: 15px;
+}
+.projectGrid small svg:last-child,
+.projectContext button > :last-child,
+.projectHistory button svg:last-child {
+  margin-left: auto;
+}
+.projectIndex section {
+  text-align: center;
+  padding: 12vh 0;
+}
+.projectIndex section button {
+  margin: 20px auto;
+  background: #f1eee7;
+}
+main {
+  container-type: inline-size;
+}
+.projectHome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 285px;
+  gap: 26px 34px;
+  align-items: start;
+}
+.projectIntro {
+  grid-column: 1/-1;
+}
+.projectIntro > button {
+  margin: 0 0 15px -12px;
+}
+.projectIntro p {
+  line-height: 1.6;
+  font-size: 15px;
+  font-weight: 450;
+  overflow-wrap: anywhere;
+  margin-bottom: 0;
+  white-space: pre-wrap;
+}
+.projectHome .composer {
+  min-width: 0;
+  margin: 0;
+}
+.projectContext {
+  grid-area: 2/2/4/3;
+  padding: 10px;
+}
+.projectContext button,
+.projectHistory button {
+  width: 100%;
+  text-align: left;
+  padding: 13px 12px;
+}
+.projectContext p {
+  margin: 0 12px 8px;
+  line-height: 1.6;
+  font-weight: 450;
+  -webkit-line-clamp: 5;
+  white-space: pre-wrap;
+}
+.projectContext button:nth-of-type(2) {
+  border-top: 1px solid #eeece6;
+  border-radius: 0;
+}
+.projectContext svg {
+  width: 17px;
+  color: #78736b;
+}
+.projectHistory {
+  min-width: 0;
+}
+.projectHistory h3 {
+  margin: 4px 0 14px;
+  font-size: 16px;
+}
+.projectHistory small {
+  margin-left: 5px;
+}
+.projectHistory button {
+  border-top: 1px solid #e9e6df;
+  border-radius: 0;
+  padding: 18px 4px;
+}
+.projectHistory p {
+  line-height: 1.6;
+}
+@container (max-width:820px) {
+  .projectHome {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+  }
+  .projectContext {
+    order: 3;
+  }
+  .projectIndex,
+  .projectHome {
+    padding-top: 18px;
+  }
+  .projectIntro > button {
+    margin-bottom: 8px;
+  }
+}
+@media (max-width: 700px) {
+  .projectForm footer button {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .projectForm form {
+    padding: 16px;
+  }
+  .projectForm textarea,
+  .projectSearch input {
+    font-size: 16px;
+  }
+  .projectHome,
+  .projectIndex {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: 100px;
+  }
+  .projectHome > * {
+    flex-shrink: 0;
+  }
+  .projectHome .composer {
+    order: 0;
+    padding: 0;
+  }
+  .scopeLink span {
+    display: none;
+  }
+  .projectHeading .dark {
+    font-size: 13px;
+  }
+  .projectForm input {
+    min-width: 0;
+  }
+}

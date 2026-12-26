@@ -1,0 +1,595 @@
+main > article.drive {
+  width: min(1190px, 92%);
+  margin: 16px auto 0;
+  padding: 0 0 100px;
+  flex: none;
+}
+.driveHeading,
+.driveTools,
+.driveSearch,
+.driveView,
+.driveTrail,
+.driveTrail > div,
+.tileHead,
+.tileMeta,
+.driveSelection,
+.tagOptions,
+.driveToast {
+  display: flex;
+  align-items: center;
+}
+.driveHeading {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.driveHeading h1 {
+  margin: 0;
+  font-size: clamp(36px, 4vw, 50px);
+}
+.driveHeading .dark {
+  padding: 12px 18px;
+  font-size: 14px;
+}
+.drive svg,
+.tagsForm svg {
+  width: 17px;
+  height: 17px;
+}
+.driveSearch {
+  padding: 0 18px;
+  border: 1px solid #e3dfd6;
+  background: #f4f2ec;
+  border-radius: 28px;
+  gap: 14px;
+  color: #77736b;
+}
+.driveSearch:focus-within {
+  background: white;
+  box-shadow: 0 4px 15px #4027100c;
+  border-color: #c6bfb2;
+}
+.driveSearch input {
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  padding: 15px 0;
+  color: #282723;
+  font: inherit;
+  border: 0;
+  outline: none;
+}
+.driveTools,
+.driveTrail {
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 16px 0 22px;
+}
+.driveTools button,
+.tagOptions button {
+  border-radius: 20px;
+  font-size: 13px;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 1px solid #e0ddd6;
+  overflow-wrap: anywhere;
+}
+.driveTools button[aria-pressed="true"],
+.tagOptions button[aria-pressed="true"],
+.driveSelection {
+  background: #f9e8da;
+  color: #973b1c;
+  border-color: #f2d4bf;
+}
+.tagOptions button[aria-pressed="mixed"] {
+  background: #eeece6;
+}
+.driveView {
+  gap: 3px;
+  margin-left: auto;
+}
+.driveView button {
+  border: 0;
+  padding: 9px;
+}
+.driveView button[aria-pressed="true"] {
+  background: #eae7e0;
+  color: #272420;
+}
+.driveTrail {
+  gap: 0;
+  margin-left: -8px;
+}
+.driveTrail button {
+  font-weight: 650;
+  font-size: 16px;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  padding: 7px 9px;
+}
+.driveTrail > div {
+  gap: 1px;
+  min-width: 0;
+}
+.driveTrail svg {
+  opacity: 0.45;
+}
+.drive h3 {
+  font-size: 14px;
+  letter-spacing: -0.015em;
+  margin: 24px 0 12px;
+}
+.drive h3 small {
+  margin-left: 6px;
+  font-size: 12px;
+}
+.driveGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(231px, 100%), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.driveTile {
+  min-width: 0;
+  border-radius: 16px;
+  background: #f1f0ea;
+  border: 1px solid transparent;
+  padding: 6px;
+  transition:
+    background 0.17s,
+    border-color 0.17s;
+}
+.driveTile:hover {
+  background: #eae8e1;
+}
+.driveTile[data-checked="true"],
+.drive [data-over="true"] {
+  border-color: #e9a580;
+  background: #fae8dc;
+}
+.tileHead {
+  gap: 0;
+  min-width: 0;
+}
+.tileHead button,
+.tileHead a {
+  padding: 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #504e47;
+  text-decoration: none;
+}
+.tileHead .tileName {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 4px;
+  text-align: left;
+  color: #26241f;
+}
+.tileName strong,
+.tileMeta > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tileName strong {
+  font-weight: 660;
+  letter-spacing: -0.015em;
+}
+.tileHead .tileCheck svg {
+  width: 19px;
+  height: 19px;
+}
+.dt-doc .tileCheck {
+  color: #426fa7;
+}
+.dt-file .tileCheck {
+  color: #bc4f35;
+}
+.dt-image .tileCheck {
+  color: #387960;
+}
+.dt-html .tileCheck {
+  color: #765598;
+}
+.tileHead .tileCheck[aria-pressed="true"] {
+  background: #d45023;
+  color: white;
+  border-radius: 50%;
+}
+.tileCheck[aria-pressed="true"] svg {
+  fill: none;
+  color: inherit;
+}
+.tileHead .tileStar[aria-pressed="true"] svg {
+  color: #aa690d;
+  fill: #ffc663;
+}
+.dt-folder .tileHead {
+  min-height: 44px;
+}
+.drive .tilePreview {
+  display: block;
+  width: 100%;
+  height: 152px;
+  border-radius: 11px;
+  background: #fff;
+  text-decoration: none;
+  line-height: 1.65;
+  overflow: hidden;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 450;
+  padding: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #545049;
+}
+.drive .tilePreview span {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.drive .dt-html .tilePreview {
+  padding: 0;
+  background: transparent;
+}
+.drive .tilePreview .siteCover {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+}
+.drive .tilePreview .siteArtwork {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 18px;
+  gap: 10px;
+  color: white;
+}
+.siteArtwork b {
+  font-size: 19px;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.drive .siteArtwork svg:first-child {
+  position: absolute;
+  right: -34px;
+  top: -62px;
+  width: 190px;
+  height: 190px;
+  opacity: 0.14;
+  stroke-width: 0.55;
+  transform: rotate(-22deg);
+}
+.drive .siteArtwork svg:last-child {
+  flex: none;
+}
+.drive .siteCover img {
+  position: absolute;
+  inset: 0;
+  object-position: top center;
+  transform-origin: top center;
+  transition:
+    opacity 0.22s,
+    transform 0.3s;
+}
+.drive .siteCover:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #16151e16;
+  border-radius: 11px;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drive .siteCover img {
+    transition: none;
+    transform: none;
+  }
+}
+.dt-image .tilePreview {
+  padding: 0;
+}
+.tilePreview img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+.tilePreview:hover img {
+  transform: scale(1.04);
+}
+.tileMeta {
+  min-width: 0;
+  padding: 7px 4px 1px;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.tileMeta:empty {
+  display: none;
+}
+.tileMeta > * {
+  line-height: 1.4;
+  font-weight: 600;
+  font-size: 11px;
+  max-width: 100%;
+  color: #716e66;
+  padding: 4px 6px;
+}
+.tileMeta .driveTag {
+  background: #e0e9e2;
+  border-radius: 7px;
+  color: #345345;
+  display: block;
+}
+.tileMeta .driveTag:nth-child(2n + 1) {
+  background: #e7e2f1;
+  color: #60517c;
+}
+.tileMeta .driveTag:hover {
+  background: #fff;
+}
+.driveGrid.asList {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.asList .tileContent {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.asList .tileHead {
+  flex: 1;
+}
+.asList .tileMeta {
+  max-width: 46%;
+  padding: 0;
+}
+.asList .driveTile {
+  border-radius: 12px;
+}
+.driveEmpty {
+  padding: 9vh 12px;
+  text-align: center;
+}
+.driveEmpty > svg {
+  width: 56px;
+  height: 56px;
+  stroke-width: 1.35;
+  color: #c75d37;
+}
+.driveEmpty h2 {
+  font: normal 30px Georgia;
+  letter-spacing: -0.04em;
+  margin: 21px 0 10px;
+}
+.driveEmpty p {
+  line-height: 1.6;
+}
+.driveEmpty button {
+  margin: 15px auto;
+  background: #eeece6;
+}
+.driveSelection {
+  padding: 6px 10px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-radius: 18px;
+  gap: 4px;
+}
+.driveSelection strong {
+  margin-right: auto;
+  font-size: 13px;
+}
+.driveToast {
+  position: fixed;
+  z-index: 5;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  gap: 10px;
+  border-radius: 32px;
+  background: #2a2925;
+  color: white;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tagOptions {
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 30vh;
+  overflow: auto;
+  margin-top: 14px;
+}
+.formaDialog h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (hover: hover) {
+  .tileHead .tileStar[aria-pressed="false"] {
+    opacity: 0;
+  }
+  .tileHead:hover .tileStar,
+  .tileHead:focus-within .tileStar {
+    opacity: 1;
+  }
+}
+@container (max-width:620px) {
+  main > article.drive {
+    margin-top: 8px;
+  }
+  .driveHeading {
+    margin-bottom: 16px;
+  }
+  .driveHeading .dark {
+    font-size: 13px;
+    padding: 10px 13px;
+  }
+  .driveSearch input {
+    font-size: 16px;
+  }
+  .driveTools {
+    gap: 5px;
+  }
+  .driveTools button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .driveView {
+    margin-left: auto;
+  }
+  .driveGrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr));
+    gap: 9px;
+  }
+  .tileHead button,
+  .tileHead a {
+    padding: 6px;
+  }
+  .tileHead .tileStar[aria-pressed="false"] {
+    display: none;
+  }
+  .asList .tileContent {
+    display: block;
+  }
+  .asList .tileMeta {
+    max-width: 100%;
+    padding-left: 32px;
+  }
+  .driveSelection {
+    padding: 4px;
+    gap: 0;
+  }
+  .driveSelection button {
+    padding: 8px;
+  }
+  .driveSelection strong {
+    font-size: 12px;
+  }
+}
+.driveHeading .driveUpload {
+  margin-left: auto;
+  border: 1px solid #ddd9d1;
+  border-radius: 25px;
+  padding: 12px 16px;
+}
+.driveHeading button.dark {
+  margin: 0;
+}
+.driveToast {
+  max-width: 95%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.driveTile .tileName,
+.driveTile .tilePreview {
+  -webkit-user-drag: none;
+}
+@container (max-width:620px) {
+  .driveUpload span {
+    display: none;
+  }
+  .driveHeading .driveUpload {
+    padding: 10px;
+  }
+  .driveHeading {
+    gap: 6px;
+  }
+  .driveHeading h1 {
+    font-size: 32px;
+  }
+}
+.tileMeta .liveArtifact {
+  color: #286144;
+  background: #e3f1e8;
+  gap: 4px;
+}
+.tileMeta .liveArtifact svg {
+  width: 13px;
+  height: 13px;
+}
+
+.drive .dt-folder {
+  background: white;
+  border-color: var(--hairline);
+  box-shadow: 0 1px 3px #231e1606;
+  padding: 9px 8px;
+}
+.drive .dt-folder .tileHead {gap:2px}
+.drive .dt-folder .tileName {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  justify-items:start;
+  gap:4px;
+  padding:8px 4px;
+  font-size:14px;
+  line-height:1.3;
+}
+.dt-folder .tileName strong {max-width:100%}
+.dt-folder .tileName small {font-size:12px;font-weight:450;color:#696967}
+.drive .dt-folder .tileHead button {min-height:44px}
+.drive .dt-folder .tileHead button:not(.tileName){flex:none;padding:5px;min-width:32px}
+.drive .dt-folder .tileHead .tileCheck {width:44px;justify-content:center}
+.drive .dt-folder .tileCheck .folderMark {width:34px;height:30px;stroke:none;color:var(--accent)}
+.folderFace {fill:color-mix(in srgb,var(--accent) 66%,white)}
+.dt-folder .tileMeta:empty {display:none}
+.drive .dt-folder:is(:hover,:focus-within) {border-color:color-mix(in srgb,var(--accent) 30%,white)}
+.drive .dt-folder:is([data-checked=true],[data-over=true]) {background:var(--tint);border-color:var(--accent)}
+.drive .dt-folder .tileCheck[aria-pressed=true] {background:var(--accent);color:white;border-radius:12px}
+.drive .dt-folder .tileCheck[aria-pressed=true] svg {color:white;fill:none}
+.drive .asList .dt-folder {padding:3px 8px;box-shadow:none}
+.asList .dt-folder .tileCheck .folderMark {width:28px}
+@media(prefers-reduced-motion:no-preference){
+  .folderPaper,.folderFace {transition:transform .2s ease;transform-origin:bottom}
+  .dt-folder:is(:hover,:focus-within,[data-over=true]) .folderPaper {transform:translateY(-4px)}
+  .dt-folder:is(:hover,:focus-within,[data-over=true]) .folderFace {transform:scaleY(.86)}
+}
+@media(max-width:760px){
+  .driveGrid:has(.dt-folder){grid-template-columns:minmax(0,1fr)}
+  .drive .dt-folder {padding:5px 7px}
+  .drive .dt-folder .tileHead button:not(.tileName){min-width:44px}
+}
+.driveProjectFilter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  max-width: min(100%, 230px);
+  border: 1px solid var(--hairline, #e0ddd6);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.driveProjectFilter span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.driveProjectFilter svg { width: 16px; height: 16px; flex: none }
+.driveProjectFilter svg:last-of-type { width: 14px }
+.driveProjectFilter select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.driveProjectFilter:focus-within { outline: 2px solid var(--accent); outline-offset: 2px }
+.driveProjectFilter:hover { background: var(--mist) }
+.driveProjectFilter[data-active=true] { background: var(--tint); color: var(--accent); border-color: currentColor }
+@media(max-width:760px) {
+  .driveProjectFilter { padding: 8px; font-size: 12px; min-height: 40px }
+}

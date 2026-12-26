@@ -1,0 +1,337 @@
+dialog.personaEditor {
+  width: min(540px, 96vw);
+  max-height: min(810px, 92dvh);
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 24px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 24px 90px #12233325;
+}
+dialog.personaEditor[open] {
+  display: flex;
+  flex-direction: column;
+}
+.personaEditor::backdrop {
+  background: #12152655;
+  backdrop-filter: blur(5px);
+}
+.personaEditor header,
+.personaEditor footer,
+.personaIdentity,
+.personaModes,
+.personaEditor button,
+.personaBadge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.personaEditor header,
+.personaEditor footer {
+  padding: 12px 18px;
+  flex: none;
+}
+.personaEditor header {
+  border-bottom: 1px solid var(--hairline);
+}
+.personaEditor header strong {
+  margin-right: auto;
+  font-size: 18px;
+}
+.personaEditor footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--hairline);
+}
+.personaEditor button {
+  min-height: 40px;
+  justify-content: center;
+  font-size: 14px;
+}
+.personaEditor fieldset {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  border: none;
+  padding: 18px;
+  overflow: auto;
+  min-height: 0;
+}
+.personaEditor label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.personaEditor :is(textarea, input, select) {
+  min-width: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 11px;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 400;
+}
+.personaEditor textarea {
+  resize: vertical;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.personaIdentity input:last-child {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 600;
+}
+.personaModes {
+  padding: 4px;
+  background: var(--tint);
+  border-radius: 16px;
+}
+.personaModes button {
+  flex: 1;
+  border-radius: 12px;
+}
+.personaModes button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 6px #0001;
+}
+.personaBadge {
+  background: var(--tint);
+}
+.personaEditor small {
+  opacity: 0.75;
+  line-height: 1.45;
+}
+.personaBadge {
+  border-radius: 24px;
+  padding: 7px 12px;
+  max-width: 200px;
+  font-size: 13px;
+}
+.personaBadge span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.personaIntro {
+  text-align: center;
+  max-width: 560px;
+  margin: auto;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.personaMark {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--accent);
+  font: 600 11px/1 system-ui;
+}
+.personaIntro .personaMark {
+  width: 56px;
+  height: 56px;
+  font-size: 20px;
+}
+.personaIntro p {
+  white-space: pre-wrap;
+}
+@media (max-width: 760px) {
+  .personaBadge span {
+    display: none;
+  }
+  .personaBadge {
+    padding: 6px;
+  }
+  .personaEditor footer {
+    padding: 10px 6px;
+    gap: 2px;
+  }
+  .personaEditor footer button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  dialog.personaEditor {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+.drive .dt-persona .tilePreview {
+  background: var(--tint);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+}
+.drive .dt-persona .tilePreview b {
+  font-size: 32px;
+  line-height: 1.2;
+}
+.drive .dt-persona .tilePreview small {
+  color: var(--accent);
+  font-weight: 600;
+}
+.drive .dt-persona .tilePreview span {
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.mentionList,
+.personaResult {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 6px;
+  margin: 4px 0 8px;
+  max-height: min(30dvh, 240px);
+  overflow: auto;
+}
+.mentionList button,
+.personaResult {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  padding: 10px 14px;
+  text-align: left;
+  min-height: 44px;
+  border-radius: 12px;
+}
+.mentionList button span,
+.personaResult span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mentionList button[aria-selected="true"],
+.mentionList button:hover,
+.mentionChip,
+.personaResult:hover {
+  background: var(--tint);
+}
+.personaResult small,
+.mentionName {
+  display: block;
+  color: var(--accent);
+  font-size: 13px;
+}
+.mentionChip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 18px;
+  margin: 4px;
+  padding: 7px 10px;
+  max-width: 95%;
+  overflow-wrap: anywhere;
+}
+.personaEditor fieldset {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.personaEditor details {
+  border-top: 1px solid var(--hairline);
+  padding-top: 8px;
+}
+.personaEditor summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 9px 0;
+  font-size: 14px;
+}
+.personaEditor details[open] {
+  display: grid;
+  gap: 10px;
+}
+.personaEditor details > *:not(summary) {
+  margin: 5px 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.personaEditor textarea,
+.personaEditor label input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.profilePictures,
+.profileActions,
+.personaEditor .profileCheck,
+.profilePictures > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.profilePictures {
+  background: var(--tint) center/cover;
+  border-radius: 16px;
+  min-height: 100px;
+  padding: 14px;
+  justify-content: space-between;
+}
+.profilePictures label,
+.profilePictures button,
+.profileActions button {
+  cursor: pointer;
+  position: relative;
+  background: white;
+  border-radius: 14px;
+  padding: 8px 12px;
+  box-shadow: 0 1px 4px #0001;
+}
+.profilePictures label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.profilePictures img {
+  border-radius: 50%;
+  width: 76px;
+  height: 76px;
+}
+.personaEditor .profileCheck input {
+  width: 18px;
+  height: 18px;
+}
+.profileActions input,
+.profileActions textarea {
+  flex: 1;
+  min-width: 100px;
+}
+.profileActions button {
+  background: var(--tint);
+  font-size: 13px;
+}
+.profileActions button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.profileDiff > * {
+  display: block;
+  padding: 6px;
+  white-space: pre-wrap;
+}
+.profileDiff del {
+  background: #ffecec;
+}
+.profileDiff ins {
+  background: #dcfce7;
+}
+img.personaMark {
+  object-fit: cover;
+}
+.personaEditor footer {
+  flex-wrap: wrap;
+}

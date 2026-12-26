@@ -1,0 +1,137 @@
+dialog.knowledge {
+  width: min(640px, 96vw);
+  height: min(760px, 90dvh);
+  border: 1px solid var(--hairline);
+  border-radius: 22px;
+  padding: 0;
+  color: var(--ink);
+  background: white;
+}
+dialog.knowledge[open] {
+  display: flex;
+  flex-direction: column;
+}
+.knowledge::backdrop {
+  background: #16182055;
+  backdrop-filter: blur(5px);
+}
+.knowledge :is(header, footer, nav, button, .kActions, .kLink) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.knowledge header,
+.knowledge footer,
+.knowledge > .kActions {
+  padding: 12px 18px;
+  border-block: 1px solid var(--hairline);
+  margin: 0;
+}
+.knowledge header button,
+.knowledge footer button {
+  margin-left: auto;
+}
+.knowledge fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+  border: none;
+  margin: 0;
+  padding: 18px;
+  flex: 1;
+}
+.knowledge fieldset > * {
+  flex-shrink: 0;
+}
+.knowledge button {
+  padding: 9px 12px;
+  min-height: 42px;
+  border-radius: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+.knowledge button:not(.dark):is(:hover, [aria-pressed="true"]) {
+  background: var(--tint);
+}
+.knowledge svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.knowledge nav,
+.knowledge .kActions {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.knowledge label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.knowledge .kLink {
+  display: flex;
+  min-height: 40px;
+}
+.knowledge :is(input:not([type="checkbox"]), textarea, select) {
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 11px;
+  min-width: 0;
+  width: 100%;
+  color: inherit;
+  background: white;
+}
+.knowledge .kActions input {
+  flex: 1;
+}
+.knowledge input.kTitle {
+  border: 0;
+  font-size: 21px;
+  font-weight: 600;
+  padding: 4px;
+}
+.knowledge .kRow {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--hairline);
+}
+.knowledge small,
+.knowledge p {
+  display: block;
+  font-size: 13px;
+  color: #646469;
+  line-height: 1.5;
+}
+.knowledge p[role="alert"] {
+  color: #a32d22;
+  padding: 0 18px;
+}
+@media (max-width: 850px) {
+  .knowledge nav button {
+    font-size: 13px;
+    padding: 7px;
+  }
+}
+
+.drive .dt-knowledge .tilePreview {
+  background: var(--tint);
+  color: inherit;
+  padding: 0;
+}
+.knowledgeCover {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  font: 13px/1.3 system-ui, sans-serif;
+}
+.knowledgeCover strong { display: flex; align-items: center; gap: 7px; }
+.knowledgeCover small { opacity: .72; margin-bottom: 4px; }
+.knowledgeCover > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

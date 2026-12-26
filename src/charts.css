@@ -1,0 +1,280 @@
+.assistant > div:has(.plotReply) {
+  width: calc(100% - 42px);
+  flex: 1;
+}
+.plotReply {
+  white-space: normal;
+  min-width: 0;
+  container-type: inline-size;
+}
+.plotCard {
+  color: #2d2d29;
+  background: #fffefa;
+  border: 1px solid #dfded6;
+  border-radius: 19px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px #44341405;
+  font-size: 14px;
+  line-height: 1.5;
+  --pad: 20px;
+}
+.plotCard :is(button, select) {
+  font:
+    600 12px "Manrope Variable",
+    sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #65625a;
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px;
+  background: transparent;
+}
+.plotCard button:hover,
+.plotCard select:hover {
+  background: #f1efe7;
+}
+.plotCard svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.plotTop,
+.plotActions,
+.plotFoot,
+.plotInsight,
+.viewSwitch,
+.plotSelect {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.plotTop {
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--pad) var(--pad) 0;
+}
+.plotTop > button {
+  margin: -4px -5px 0 0;
+}
+.plotTitle {
+  min-width: 0;
+}
+.plotTitle h3 {
+  font:
+    665 18px/1.4 "Manrope Variable",
+    sans-serif;
+  letter-spacing: -0.035em;
+  margin: 0 0 3px;
+}
+.plotTitle small,
+.plotFoot {
+  font-size: 12px;
+  color: #736f66;
+  font-weight: 500;
+}
+.plotActions {
+  padding: 15px var(--pad);
+  gap: 5px;
+}
+.viewSwitch {
+  background: #f1f0e9;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 1px;
+}
+.viewSwitch button {
+  padding: 7px 10px;
+}
+.viewSwitch [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #29261915;
+  color: #282722;
+}
+.plotSelect {
+  min-width: 0;
+  flex: 0 1 148px;
+  position: relative;
+  gap: 0;
+}
+.plotSelect select {
+  appearance: none;
+  width: 100%;
+  justify-content: start;
+  text-overflow: ellipsis;
+  min-width: 0;
+  padding: 9px 24px 9px 10px;
+  color: #3a3935;
+}
+.plotSelect svg {
+  position: absolute;
+  right: 5px;
+  pointer-events: none;
+}
+.plotSave {
+  margin-left: auto;
+}
+.plotBox {
+  position: relative;
+  margin: 0 10px;
+  height: min(
+    clamp(245px, 44cqi, 340px),
+    clamp(206px, calc(100dvh - 510px), 340px)
+  );
+}
+.plot {
+  width: 100%;
+  height: 100%;
+  white-space: normal;
+}
+.plotBox p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.plotFoot {
+  padding: 10px var(--pad) 15px;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.plotFoot > span + span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plotFoot b {
+  font-weight: 550;
+  background: #f6efe3;
+  color: #866339;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+.plotInsight {
+  align-items: flex-start;
+  background: #f5f6ef;
+  padding: 15px var(--pad);
+  border-top: 1px solid #e5e6de;
+  line-height: 1.65;
+  font-size: 14px;
+  color: #383d34;
+}
+.plotInsight svg.lucide {
+  color: #327d77;
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+}
+.plotTable {
+  max-height: 340px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0 12px;
+  border-block: 1px solid #e8e6df;
+  scrollbar-width: thin;
+}
+.plotTable table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.plotTable th {
+  position: sticky;
+  top: 0;
+  background: #f2f1ec;
+  text-align: left;
+  white-space: nowrap;
+}
+.plotTable th button {
+  font-weight: 700;
+  color: #423f37;
+}
+.plotTable th svg.lucide {
+  height: 13px;
+  width: 13px;
+}
+.plotTable td {
+  padding: 10px;
+  white-space: normal;
+  max-width: 360px;
+  min-width: 88px;
+  border-bottom: 1px solid #efede6;
+  overflow-wrap: anywhere;
+}
+.plotTable td.numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+.plotTable tr:hover td {
+  background: #f7f6f0;
+}
+.plotDialog {
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: #fffefa;
+  width: min(1100px, 95vw);
+  max-width: 96vw;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  box-shadow: 0 15px 70px #221e172d;
+}
+.plotDialog::backdrop {
+  background: #24221c70;
+  backdrop-filter: blur(5px);
+}
+.plotDialog .plotBox {
+  height: clamp(290px, 56dvh, 690px);
+}
+.plotDialog .plotTable {
+  max-height: 60dvh;
+}
+@container (max-width:440px) {
+  .plotCard {
+    --pad: 12px;
+  }
+  .plotTitle h3 {
+    font-size: 16px;
+  }
+  .plotActions {
+    gap: 3px;
+    padding-block: 11px;
+  }
+  .plotBox {
+    margin: 0 3px;
+  }
+  .plotCard button {
+    min-height: 37px;
+    min-width: 37px;
+    padding: 6px;
+  }
+  .viewSwitch button span,
+  .plotSave span {
+    display: none;
+  }
+  .plotCard svg.lucide {
+    width: 18px;
+    height: 18px;
+  }
+  .plotInsight {
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  .plotDialog .plotCard {
+    --pad: 14px;
+  }
+  .plotDialog .viewSwitch button span,
+  .plotDialog .plotSave span {
+    display: none;
+  }
+  .plotDialog button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

@@ -1,0 +1,4 @@
+- Who is the primary user and what do they need to accomplish?
+- Which constraints and dependencies affect delivery?
+- What observable behavior will establish success?
+- How should the product handle empty states and errors?

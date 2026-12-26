@@ -1,0 +1,132 @@
+.shareDialog {
+  color: #282723;
+  background: #fcfbf8;
+  border: 1px solid #e1dfd7;
+  border-radius: 22px;
+  width: min(450px, 94vw);
+  padding: 22px;
+  box-shadow: 0 18px 80px #24211a22;
+  max-height: 90dvh;
+  overflow: auto;
+}
+.shareDialog::backdrop {
+  background: #24211a55;
+  backdrop-filter: blur(3px);
+}
+.shareDialog h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.shareDialog strong,
+.shareLine,
+.linkRow,
+.shareDialog label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shareLine,
+.shareDialog label {
+  justify-content: space-between;
+}
+.shareDialog p {
+  font-size: 13px;
+  color: #706d65;
+  line-height: 1.55;
+  margin: 6px 0 14px;
+}
+.shareDialog hr {
+  border: 0;
+  border-top: 1px solid #dedbd4;
+  margin: 21px 0;
+}
+.shareDialog label,
+.shareDialog .shareLine:first-child {
+  margin-bottom: 18px;
+}
+.shareDialog select {
+  padding: 8px;
+  background: white;
+  border: 1px solid #ddd9d0;
+  border-radius: 10px;
+}
+.linkRow {
+  border: 1px solid #dedbd4;
+  background: white;
+  border-radius: 12px;
+  margin: 10px 0 16px;
+  gap: 0;
+  padding: 3px;
+}
+.linkRow input {
+  font: inherit;
+  border: 0;
+  min-width: 0;
+  flex: 1;
+  padding: 7px;
+  color: inherit;
+}
+.shareDialog .dark {
+  margin-left: auto;
+}
+.shareDialog .revoke,
+.shareDialog [role="alert"] {
+  color: #ac3d31;
+}
+.shareDialog a {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .shareDialog {
+    padding: 16px;
+  }
+  .shareLine {
+    flex-wrap: wrap;
+  }
+}
+.shareDialog .sharedFile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #dedbd4;
+  border-radius: 12px;
+  margin: 0 0 18px;
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.4;
+  color: inherit;
+}
+.sharedFile svg {
+  flex: none;
+}
+.sharedFile span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shareLine button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+.shareDialog .linkRow :is(button, a) {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 10px;
+  color: inherit;
+  touch-action: manipulation;
+}
+.linkRow input {
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.shareDialog .copyStatus:not(:empty) {
+  margin: -8px 0 12px;
+  font-size: 13px;
+  color: #166252;
+}

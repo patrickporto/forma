@@ -1,0 +1,189 @@
+.creationPopover[popover] {
+  position: fixed;
+  inset: auto;
+  visibility: hidden;
+  padding: 0;
+  margin: 0;
+  width: min(448px, calc(100vw - 20px));
+  max-width: calc(100vw - 20px);
+  max-height: min(var(--room, 75dvh), 720px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink, #242623);
+  background: var(--surface, white);
+  border: 1px solid var(--hairline, #20202020);
+  box-shadow:
+    0 12px 45px #1518211c,
+    0 2px 6px #1518210d;
+  border-radius: 19px;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  text-align: left;
+  white-space: normal;
+}
+.creationPopover[popover]::backdrop {
+  background: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+.creationPopover.createMenu {
+  width: 234px;
+  padding: 6px;
+}
+.createMenu button {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 11px 13px;
+  font-weight: 520;
+  border-radius: 12px;
+  min-height: 44px;
+}
+.createMenu button:hover,
+.createMenu button:focus-visible {
+  background: var(--mist, #8881);
+}
+.createMenu hr {
+  border: 0;
+  border-top: 1px solid var(--hairline, #8883);
+  margin: 5px 10px;
+}
+.creationPopover svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.creationPopover .styleSample svg {
+  width: 100%;
+  height: 100%;
+}
+.creationPopover :is(header, footer) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.creationPopover :is(header, footer) button {
+  padding: 8px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.creationPopover header button:hover {
+  background: #8882;
+}
+.creationPopover h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.creationPopover.visualOptions section {
+  padding: 14px;
+}
+.creationPopover.visualOptions .styleChoices {
+  gap: 8px;
+}
+.creationPopover .modelList {
+  min-height: 0;
+}
+.creationPopover.modelLibrary > section {
+  overflow: hidden;
+}
+.creationPopover.mediaStudio:popover-open {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(540px, calc(100vw - 20px));
+}
+.creationPopover.mediaStudio header {
+  padding: 8px 10px;
+  flex-wrap: nowrap;
+  gap: 4px;
+  border-bottom: 1px solid #8882;
+}
+.creationPopover.mediaStudio header strong {
+  flex: 1;
+  font-size: 16px;
+}
+.creationPopover.mediaStudio header button {
+  padding: 8px;
+  min-width: 38px;
+}
+.creationPopover.mediaStudio nav {
+  margin: 10px 12px 0;
+  flex-wrap: nowrap;
+  overflow: auto;
+  flex: none;
+  scrollbar-width: none;
+}
+.creationPopover.mediaStudio nav button {
+  padding: 6px 9px;
+  min-height: 32px;
+  font-size: 12px;
+}
+.creationPopover.mediaStudio section {
+  min-height: 0;
+  padding: 14px 16px 18px;
+}
+.creationPopover .musicPanel form > strong {
+  color: var(--accent);
+  font-size: 12px;
+}
+.creationPopover .musicPanel form {
+  gap: 14px;
+}
+.creationPopover .musicPanel textarea {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+}
+.creationPopover .musicPanel .renderVideo {
+  width: 100%;
+  border-radius: 24px;
+}
+.creationPopover .musicPanel label {
+  min-width: 0;
+}
+.creationPopover .musicPanel form > div label {
+  flex: 1;
+}
+@media (max-width: 600px) {
+  .creationPopover[popover] :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .creationPopover.visualOptions .ratioChoices {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .creationPopover:popover-open {
+    animation: creationIn 0.15s ease-out;
+  }
+  .creationPopover button {
+    transition:
+      background 0.15s,
+      scale 0.15s;
+  }
+  .creationPopover button:active {
+    scale: 0.97;
+  }
+  @keyframes creationIn {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
+  }
+}
+.musicPanel .trackMode {
+  padding: 4px;
+  background: var(--mist, #8881);
+  border-radius: 14px;
+}
+.musicPanel .trackMode button {
+  flex: 1;
+  min-height: 34px;
+}
+.musicPanel .trackMode button[aria-pressed="true"] {
+  background: var(--surface, white);
+  box-shadow: 0 1px 5px #0002;
+}

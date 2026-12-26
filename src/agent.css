@@ -1,0 +1,78 @@
+dialog.agentPanel {
+  margin: auto;
+  width: min(680px, 96vw);
+  max-height: 88dvh;
+  border: 1px solid #8884;
+  border-radius: 22px;
+  background: var(--surface, #fff);
+  color: var(--ink, #19202a);
+  padding: 0 20px 20px;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.agentPanel::backdrop {
+  background: #13172366;
+}
+.agentPanel :is(header, nav, footer) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.agentPanel header {
+  position: sticky;
+  top: 0;
+  background: inherit;
+  padding: 12px 0;
+  justify-content: space-between;
+  z-index: 1;
+}
+.agentPanel footer {
+  justify-content: flex-end;
+}
+.agentPanel footer small {
+  margin-right: auto;
+}
+.agentPanel :is(header, nav, footer) button {
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  background: #8881;
+}
+.agentPanel nav button[aria-pressed="true"],
+.agentPanel form footer button {
+  background: var(--ink, #19202a);
+  color: white;
+}
+.agentPanel textarea {
+  width: 100%;
+  min-height: 100px;
+  border: 1px solid #8885;
+  background: transparent;
+  color: inherit;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 16px;
+  padding: 12px;
+}
+.agentPanel form {
+  display: grid;
+  gap: 10px;
+}
+.agentPanel article {
+  margin-top: 18px;
+  border-top: 1px solid #8884;
+  padding-top: 18px;
+}
+.agentPanel details {
+  white-space: pre-wrap;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.agentPanel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.agentPanel small {
+  opacity: 0.8;
+}

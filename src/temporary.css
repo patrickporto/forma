@@ -1,0 +1,140 @@
+main > header .tempSwitch {
+  margin-left: auto;
+  flex: none;
+  border-radius: 22px;
+  color: #514f49;
+  padding: 10px;
+}
+.tempSwitch > svg:first-child {
+  width: 21px;
+  height: 21px;
+}
+main > header .tempSwitch.expiry {
+  font-size: 13px;
+  font-weight: 650;
+  color: #35342f;
+  background: #eeede8;
+  padding: 9px 13px;
+  gap: 8px;
+}
+.tempSwitch.expiry svg:last-child {
+  width: 14px;
+  height: 14px;
+}
+.tempSwitch.expiry:hover {
+  background: #e6e4de;
+}
+.tempSwitch + .artifactTrigger {
+  margin-left: 8px;
+}
+.temporaryChat .tempIntro {
+  text-align: center;
+  align-self: center;
+  max-width: 465px;
+  margin: 0 auto 30px;
+}
+.tempIntro > svg {
+  width: 49px;
+  height: 49px;
+  stroke-width: 1.45;
+  margin-bottom: 18px;
+}
+.tempIntro h1 {
+  font:
+    600 clamp(24px, 3vw, 32px)/1.2 "Manrope Variable",
+    sans-serif;
+  letter-spacing: -0.045em;
+  margin: 0 0 15px;
+}
+.tempIntro p {
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 460;
+  margin: 4px 0;
+  color: #67655f;
+  text-wrap: balance;
+}
+.temporaryChat .composer {
+  background: #f2f1ed;
+  box-shadow: none;
+  border-color: #e4e2dc;
+}
+.temporaryChat .composer:focus-within {
+  border-color: #b4b1a8;
+}
+.temporaryChat .composer textarea {
+  background: transparent;
+}
+.temporaryChat .pill {
+  border-color: #dcdad3;
+}
+.tempNote {
+  order: 4;
+  margin: 6px auto 0;
+  gap: 6px;
+  font-size: 12px;
+  color: #69665f;
+  padding: 6px 10px;
+  min-height: 30px;
+}
+.tempNote svg {
+  width: 15px;
+  height: 15px;
+}
+.thread.temporaryChat {
+  padding-bottom: 8px;
+}
+@container (max-width:640px) {
+  main > header .tempSwitch.expiry {
+    gap: 5px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .tempSwitch.expiry svg:last-child {
+    display: none;
+  }
+  .tempSwitch + .artifactTrigger {
+    margin-left: 0;
+  }
+  .tempSwitch + .artifactTrigger span {
+    display: none;
+  }
+  main > header:has(.tempSwitch) .model {
+    min-width: 0;
+  }
+}
+@media (max-width: 760px) {
+  .temporaryChat .tempIntro {
+    margin: auto;
+    padding: 22px 10px;
+  }
+  .tempIntro p {
+    font-size: 14px;
+  }
+  .temporaryChat .composer {
+    background: #fcfbf8;
+  }
+  .temporaryChat .composeField {
+    background: #f1f0eb;
+    box-shadow: none;
+  }
+  .welcome.temporaryChat .composer {
+    bottom: 36px;
+  }
+  .temporaryChat .tempNote {
+    position: sticky;
+    bottom: 0;
+    background: #fcfbf8;
+  }
+  .short-screen .welcome.temporaryChat .tempIntro {
+    display: none;
+  }
+  .short-screen .welcome.temporaryChat {
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 365px) {
+  main > header .tempSwitch.expiry span {
+    display: none;
+  }
+}

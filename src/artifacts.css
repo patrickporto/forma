@@ -1,0 +1,1651 @@
+.artifactTrigger {
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid #e2ded6;
+  background: #fff;
+  box-shadow: 0 1px 3px #24191305;
+}
+.artifactTrigger[aria-expanded="true"] {
+  background: #efece5;
+}
+.artifactTrigger small {
+  font-size: 11px;
+  background: #e6e1d7;
+  border-radius: 7px;
+  padding: 2px 6px;
+  color: #514a42;
+}
+.artifacts {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex-shrink: 0;
+  width: min(392px, 43vw);
+  height: calc(100% - 20px);
+  margin: 10px 10px 10px 0;
+  border-radius: 19px;
+  border: 1px solid #e2dfd7;
+  background: #fff;
+  box-shadow: 0 5px 22px #43331908;
+  container-type: inline-size;
+}
+.artifacts.editing {
+  width: clamp(340px, var(--panelWidth), calc(100% - 390px));
+}
+.layout:has(aside) .artifacts.editing {
+  width: clamp(340px, var(--panelWidth), calc(100% - 640px));
+}
+.artifacts.expanded,
+.layout:has(aside) .artifacts.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+}
+.splitter {
+  position: absolute;
+  left: -7px;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.splitter::before {
+  content: "";
+  position: absolute;
+  top: 46%;
+  left: 5px;
+  width: 3px;
+  height: 40px;
+  border-radius: 4px;
+  background: #d1ccc2;
+}
+.splitter:hover::before,
+.splitter:focus-visible::before {
+  background: #dc5429;
+}
+.artifactHead {
+  height: 56px;
+  gap: 3px;
+  padding: 0 12px;
+  border-bottom: 1px solid #eeeae4;
+}
+.artifactHead strong,
+.artifactHead button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.artifactHead div {
+  flex: 1;
+}
+.artifactHead button {
+  color: #57534c;
+}
+.artifactList {
+  padding: 18px;
+  overflow: auto;
+}
+.artifactCreate {
+  display: flex;
+  gap: 9px;
+}
+.artifactCreate button {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  padding: 13px 11px;
+  gap: 7px;
+  background: #f7f6f2;
+  border: 1px solid #edeae2;
+}
+.artifactCreate button svg:last-child {
+  margin-left: auto;
+  width: 15px;
+}
+.artifactCreate button:hover {
+  background: #eeece6;
+}
+.artifactList h3 {
+  font-size: 13px;
+  font-weight: 650;
+  color: #766e64;
+  margin: 24px 0 9px;
+}
+.artifactEmpty {
+  text-align: center;
+  padding: 15vh 12px 0;
+}
+.artifactEmpty > svg {
+  width: 32px;
+  height: 32px;
+  color: #cd572e;
+}
+.artifactEmpty h3 {
+  margin: 16px 0 8px;
+  font: 24px Georgia;
+  color: #2c2925;
+  letter-spacing: -0.6px;
+}
+.artifactEmpty p {
+  line-height: 1.6;
+  max-width: 290px;
+  margin: auto;
+}
+.artifactLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  background: white;
+  border: 1px solid #e6e2da;
+  text-align: left;
+  padding: 13px;
+  border-radius: 14px;
+  margin: 8px 0;
+  box-shadow: 0 2px 4px #37271204;
+  white-space: normal;
+}
+.artifactLink.doc {
+  width: min(380px, 100%);
+  min-width: min(260px, 100%);
+}
+.artifactLink:hover {
+  border-color: #c7bfb2;
+  background: #fbfaf7;
+}
+.artifactLink > svg {
+  margin-left: auto;
+  color: #8d857a;
+}
+.artifactMeta {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  line-height: 1.4;
+}
+.artifactMeta strong {
+  font-size: 14px;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+  font-weight: 670;
+}
+.artifactMeta small {
+  font-size: 12px;
+}
+.artifactIcon {
+  width: 38px;
+  height: 44px;
+  background: #f9eee7;
+  border-radius: 10px;
+  color: #bc542a;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.artifactIcon svg {
+  width: 21px;
+  height: 21px;
+}
+.artifactIcon:has(.lucide-code-xml) {
+  background: #ebf1ed;
+  color: #39644e;
+}
+.artifactImages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  gap: 8px;
+}
+.artifactImages button {
+  padding: 0;
+  overflow: hidden;
+}
+.artifactImages img {
+  width: 100%;
+  aspect-ratio: 1.4;
+  object-fit: cover;
+}
+.artifactList .fileLink {
+  max-width: 100%;
+}
+.artifactBody,
+.artifactBody > section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.artifactBody > section {
+  padding: 0 16px 14px;
+  overflow: auto;
+}
+.artifactBody header {
+  height: 44px;
+  font-size: 13px;
+  color: #686258;
+  font-weight: 600;
+}
+.artifactBody header small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.artifactBody .versions {
+  flex-shrink: 0;
+  padding: 0 0 8px;
+  scrollbar-width: thin;
+}
+.artifactBody .versions strong {
+  display: none;
+}
+.artifactBody .versions button {
+  font-size: 12px;
+}
+.artifactBody .document .plainTitle > input {
+  padding: 12px 4px;
+  font-size: 21px;
+}
+.artifactBody .paper,
+.artifactBody .surface {
+  flex: 1;
+  height: auto;
+  min-height: 160px;
+}
+.artifactBody .paper .bn-editor {
+  padding-inline: 12px;
+}
+.artifactBody .surface {
+  container-type: size;
+  grid-template-columns: minmax(0, 1fr);
+}
+.artifactBody .drawing {
+  max-width: 100%;
+  min-width: 0;
+}
+.artifactBody .drawing img {
+  max-height: 100cqh;
+}
+.artifactBody footer {
+  flex-shrink: 0;
+  padding: 12px 0 0;
+  overflow: auto;
+  font-size: 12px;
+  color: #797369;
+}
+.artifactBody footer button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.artifactBody input[type="range"] {
+  min-width: 30px;
+  flex: 1;
+  accent-color: #d25a2e;
+}
+.artifactBody .webPanes {
+  min-height: 180px;
+}
+.artifactBody .webTools button {
+  padding: 8px;
+}
+.artifactBody .webTools {
+  row-gap: 6px;
+}
+.hasArtifacts main {
+  container-type: inline-size;
+}
+@container (max-width:590px) {
+  .hasArtifacts main > header {
+    padding: 0 12px;
+    gap: 3px;
+  }
+  .hasArtifacts .ideas .grid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .hasArtifacts .ideas button {
+    display: flex;
+  }
+  .hasArtifacts .ideas svg:not(.lucide) {
+    width: 26%;
+    height: 60px;
+  }
+  .hasArtifacts .ideas b {
+    flex: 1;
+  }
+  .hasArtifacts .imagePrompt span {
+    display: none;
+  }
+  .artifactBody .webPanes {
+    flex-direction: column;
+  }
+  .artifactBody .webCode,
+  .artifactBody .webPreview {
+    min-height: 0;
+  }
+}
+@media (max-width: 760px),
+  (pointer: coarse) and (max-height: 500px) and (max-width: 960px) {
+  .layout .artifacts,
+  .layout .artifacts.editing,
+  .layout:has(aside) .artifacts.editing {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: var(--top) max(0px, env(safe-area-inset-right)) var(--bottom)
+      max(0px, env(safe-area-inset-left));
+    margin: 0;
+    z-index: 5;
+    border: 0;
+    border-radius: 0;
+  }
+  .artifactHead button {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .artifactBody > section {
+    padding: 0 12px;
+  }
+  .artifactBody footer button {
+    min-height: 44px;
+  }
+  .artifactTrigger span,
+  .imagePrompt span {
+    display: none;
+  }
+  .artifactTrigger {
+    border: none;
+    background: none;
+    box-shadow: none;
+    gap: 4px;
+  }
+  .composeField:has(.imagePrompt) {
+    grid-template-columns: 42px minmax(0, 1fr) 40px 40px 44px;
+  }
+  .composeField .imagePrompt {
+    grid-column: 3;
+    border: 0;
+    padding: 0;
+  }
+  .composeField:has(.imagePrompt) .effortTrigger {
+    grid-column: 4;
+  }
+  .composeField:has(.imagePrompt) .send {
+    grid-column: 5;
+  }
+  .composeField textarea::placeholder {
+    font-size: 14px;
+  }
+  .artifactBody .webTools {
+    margin-top: 0;
+  }
+  .artifactBody .webTools button {
+    padding: 5px;
+  }
+}
+.selectedImage {
+  margin: 0 auto 6px;
+  background: #f1eee6;
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 12px;
+}
+.selectedImage img {
+  height: 28px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.artifactBody .document .plainTitle > input {
+  font-family: inherit;
+  letter-spacing: -0.035em;
+  color: inherit;
+}
+.artifactBody .document .plainTitle > input:focus {
+  outline: 0;
+  box-shadow: inset 0 -2px #d26842;
+}
+.artifactBody .versions button[aria-pressed="true"] {
+  scroll-margin: 10px;
+}
+.artifacts:not(.editing) .artifactList {
+  max-width: 850px;
+  width: 100%;
+  margin: 0 auto;
+}
+.layout {
+  overflow: hidden;
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .hasArtifacts aside {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 5;
+    box-shadow: 0 8px 30px #24191321;
+  }
+}
+.artifactBody > .webDocument {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+}
+.webDocument .pageTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 5px;
+  flex-shrink: 0;
+}
+.pageTitle input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  color: inherit;
+  text-overflow: ellipsis;
+  font:
+    680 17px "Manrope Variable",
+    sans-serif;
+  letter-spacing: -0.04em;
+  padding: 4px 0;
+  background: transparent;
+}
+.pageTitle input:focus {
+  outline: none;
+  box-shadow: 0 1px #dc5429;
+}
+.pageTitle .picker {
+  flex-shrink: 0;
+  max-width: 46%;
+  border: 0;
+  color: #766f65;
+  font-size: 12px;
+  background: #f6f5f1;
+  padding: 7px 9px;
+}
+.webDocument .webTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  padding: 6px 14px 12px;
+  margin: 0;
+  background: none;
+  gap: 4px;
+}
+.webModes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 11px;
+  background: #f2f1ed;
+  padding: 3px;
+}
+.webDocument .webTools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  height: 32px;
+  min-width: 32px;
+  color: #716d64;
+  font-size: 12px;
+  font-weight: 620;
+  border-radius: 8px;
+}
+.webDocument .webTools button svg,
+.pageTitle .picker svg {
+  width: 16px;
+  height: 16px;
+}
+.webDocument .webTools button[aria-pressed="true"] {
+  background: transparent;
+  color: #23221f;
+}
+.webDocument .webModes button .selectionMark {
+  background: white;
+  box-shadow:
+    0 1px 4px #302b2220,
+    0 0 0 1px #302b2209;
+}
+.webDocument .webActions {
+  margin-left: auto;
+  width: auto;
+  gap: 2px;
+}
+.webDocument .webActions button {
+  padding: 0;
+}
+.webDocument .webActions button[aria-pressed="true"] {
+  background: #f6e9df;
+  color: #a33b1b;
+}
+.webDocument .webPanes {
+  min-height: 0;
+  border: 0;
+  border-block: 1px solid #e6e4de;
+  border-radius: 0;
+}
+.webPanes {
+  position: relative;
+}
+.webPanes[data-mode="code"] .webPreview {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.webPreview {
+  background: #fff;
+}
+.webPreview[data-mobile="true"] {
+  background-color: #f6f5f2;
+  background-image: radial-gradient(#d7d4ce 0.8px, transparent 0.8px);
+  background-size: 12px 12px;
+}
+.webPreview[data-mobile="true"] iframe {
+  box-shadow:
+    0 0 0 1px #e5e1da,
+    0 0 16px #25211709;
+}
+.webDocument .pageMetrics {
+  position: absolute;
+  inset: auto auto 20px 16px;
+  color: #79756d;
+  font: 12px monospace;
+  pointer-events: none;
+}
+.artifactBody .webDocument footer {
+  padding: 9px 14px 9px 85px;
+  min-height: 54px;
+  gap: 6px;
+}
+.pageStatus {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.webDocument footer button {
+  padding: 10px 16px;
+}
+@container (max-width:540px) {
+  .webDocument .webModes button span:not(.selectionMark) {
+    display: none;
+  }
+  .webDocument .webTools button {
+    height: 38px;
+    min-width: 38px;
+    padding: 0 6px;
+  }
+  .webDocument .webActions button {
+    padding: 0;
+  }
+  .webDocument .webTools {
+    padding: 5px 10px 10px;
+  }
+  .webDocument .pageTitle {
+    padding: 8px 12px 4px;
+  }
+  .webDocument .pageMetrics {
+    display: none;
+  }
+  .artifactBody .webDocument footer {
+    padding: 7px 12px;
+  }
+}
+@container (max-width:360px) {
+  .webDocument .webTools button {
+    min-width: 34px;
+  }
+  .webDocument .webTools {
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 500px) {
+  .webDocument .pageTitle {
+    padding: 2px 10px;
+  }
+  .webDocument .webTools {
+    padding-block: 2px;
+  }
+  .artifactBody .webDocument footer {
+    padding-block: 2px;
+  }
+}
+
+.creationOptions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0 2px 12px;
+}
+.creationOptions button {
+  background: #f4f2ed;
+  border: 1px solid #e8e5dc;
+  border-radius: 20px;
+  padding: 8px 11px;
+  gap: 6px;
+  font-size: 13px;
+}
+.creationOptions .creationExit {
+  background: #fbece3;
+  border-color: #f4dbcb;
+  color: #a13e18;
+}
+.creationOptions button:hover {
+  filter: brightness(0.96);
+}
+.creationOptions button svg {
+  width: 16px;
+  height: 16px;
+}
+.creationOptions button svg:last-child {
+  width: 14px;
+}
+.creationOptions .picker span {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composer:has(.creationOptions) .send:not(:disabled) {
+  background: #c84a21;
+}
+@media (max-width: 760px) {
+  .creationOptions {
+    padding: 6px 0 10px;
+    gap: 4px;
+  }
+  .creationOptions button {
+    font-size: 12px;
+    min-height: 38px;
+    padding: 8px;
+    gap: 4px;
+  }
+  .creationOptions .creationExit span {
+    display: none;
+  }
+  .creationOptions .picker span {
+    max-width: 108px;
+  }
+}
+.studioBar,
+.studioBar button,
+.studioCard > div,
+.studioAsk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.studioBar {
+  padding: 0 12px 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.studioBar button,
+.studioCard button {
+  font-size: 12px;
+  border-radius: 8px;
+  padding: 7px;
+  color: #514f48;
+}
+.studioBar svg {
+  width: 15px;
+  height: 15px;
+}
+.studioBar button:nth-last-child(2) {
+  margin-left: auto;
+}
+.studioBar button[aria-pressed="true"],
+.studioAsk {
+  background: #e0f3ee;
+  color: #125849;
+}
+.studioBar button:disabled {
+  opacity: 0.33;
+}
+.studioCard,
+.pickHint {
+  position: absolute;
+  z-index: 6;
+  right: 12px;
+  top: 12px;
+  background: white;
+  color: #26251f;
+  box-shadow: 0 8px 36px #15150d22;
+  border: 1px solid #deddd7;
+  padding: 16px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+.pickHint {
+  pointer-events: none;
+  background: #164f47;
+  color: white;
+  border: 0;
+  padding: 8px 14px;
+}
+.studioCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(296px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.studioCard > * {
+  flex-shrink: 0;
+}
+.studioCard > div {
+  justify-content: space-between;
+  gap: 10px;
+}
+.webDocument .studioCard label {
+  display: block;
+  text-align: left;
+  font-size: 12px;
+  flex: 1;
+  min-width: 0;
+  color: #56574f;
+}
+.studioCard input,
+.studioCard textarea {
+  display: block;
+  border: 1px solid #deddd7;
+  border-radius: 8px;
+  width: 100%;
+  padding: 6px;
+  margin-top: 4px;
+  font: inherit;
+  background: #fafaf8;
+  resize: vertical;
+  min-height: 34px;
+}
+.studioCard textarea {
+  min-height: 68px;
+}
+.webDocument .studioCard .dark {
+  width: 100%;
+  justify-content: center;
+  color: white;
+}
+.studioCard code,
+.studioCard small {
+  font-size: 12px;
+  color: #65665f;
+}
+.studioCard ul {
+  margin: 0;
+  padding-left: 16px;
+  line-height: 1.55;
+}
+.studioCard li + li {
+  margin-top: 6px;
+}
+.studioAsk {
+  justify-content: center;
+}
+@media (max-width: 640px) {
+  .studioCard {
+    top: auto;
+    bottom: 8px;
+    max-height: 80%;
+  }
+  .studioBar {
+    padding-inline: 6px;
+  }
+  .studioBar button {
+    padding: 6px;
+  }
+}
+.artifactList .siteStart {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 12px;
+  background: #e6f2ed;
+  color: #174e41;
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 43px;
+  width: 100%;
+  padding: 10px 14px;
+  margin: 8px 0;
+}
+.siteStart svg {
+  width: 17px;
+  height: 17px;
+}
+.siteStart svg:last-child {
+  margin-left: auto;
+}
+
+/* Keep the editable name and navigation on one bar, including narrow panels. */
+.artifactHead:has(.artifactCaption:not(:empty)) {
+  min-height: 58px;
+  height: auto;
+  padding: 5px 8px;
+  gap: 2px;
+}
+.artifactHead > button {
+  flex: none;
+  width: 42px;
+  min-height: 42px;
+  justify-content: center;
+}
+.artifactCaption,
+.artifactCaption > div {
+  min-width: 0;
+  width: 100%;
+}
+.artifactCaption .plainTitle,
+.artifactCaption .pageTitle {
+  display: flex;
+  align-items: center;
+}
+.artifactCaption :is(textarea, input) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  resize: none;
+  padding: 3px 5px;
+  margin: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font:
+    680 16px/1.25 "Manrope Variable",
+    sans-serif;
+  letter-spacing: -0.025em;
+  scrollbar-width: none;
+  overflow-wrap: anywhere;
+  field-sizing: content;
+  max-height: 46px;
+}
+.artifactCaption :is(textarea, input):focus {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.artifactBody .revisionBar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  overflow: visible;
+}
+.artifactBody .revisionBar .picker {
+  min-width: 0;
+  flex: 0 1 auto;
+  border: 0;
+  background: transparent;
+  padding: 6px 4px;
+  font-size: 13px;
+  min-height: 44px;
+  gap: 5px;
+}
+.revisionBar .picker span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.revisionBar .picker svg {
+  flex: none;
+  width: 15px;
+}
+.revisionBar .dark {
+  margin-left: auto;
+}
+.artifactBody .revisionBar small {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.artifactBody .imageStudio > header {
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-height: 50px;
+}
+.artifactBody .imageStudio > header .imageDownload {
+  margin-left: auto;
+  display: inline-flex;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.artifactList .fileLink {
+  width: 100%;
+  min-height: 48px;
+}
+.artifactList .fileLink span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+.artifactList .fileLink svg {
+  flex: none;
+}
+@container (max-width: 540px) {
+  .artifactHead:has(.artifactCaption:not(:empty)) {
+    padding-inline: 4px;
+  }
+  .artifactBody .revisionBar {
+    flex-wrap: wrap;
+    padding-block: 6px;
+    row-gap: 2px;
+  }
+  .artifactBody .revisionBar small {
+    order: -1;
+    width: 100%;
+  }
+  .artifactBody .revisionBar .picker {
+    max-width: calc(100% - 136px);
+  }
+  .artifactBody .revisionBar .dark {
+    padding: 10px 14px;
+    min-height: 44px;
+  }
+  .artifactBody .paper .bn-editor {
+    padding-inline: 6px;
+  }
+  .artifactBody .paper .bn-block-content[data-content-type="heading"] {
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    font-size: clamp(1.15rem, 6cqi, 1.65rem);
+  }
+  .artifactBody
+    .paper
+    .bn-block-content[data-content-type="heading"][data-level="1"] {
+    font-size: clamp(1.5rem, 8cqi, 2.1rem);
+  }
+  .artifactBody .webDocument .webTools {
+    padding: 5px 6px;
+    overflow-x: auto;
+  }
+  .artifactBody .webDocument .webTools button {
+    min-width: clamp(34px, 10.7cqi, 44px);
+    height: 42px;
+  }
+  .artifactBody .imageStudio .compareButton {
+    min-height: 42px;
+  }
+}
+.artifactCaption textarea:focus {
+  max-height: 106px;
+}
+@container (max-width:380px) {
+  .artifactHead .artifactCaption textarea {
+    max-height: 68px;
+  }
+}
+@container (max-width:540px) {
+  .artifactBody .paper .bn-editor h1 {
+    font-size: clamp(25px, 8cqi, 34px);
+    line-height: 1.16;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .artifactBody .paper .bn-editor h2 {
+    font-size: clamp(21px, 6cqi, 26px);
+    line-height: 1.25;
+    margin: 0;
+  }
+}
+@media (max-width: 760px),
+  (pointer: coarse) and (max-height: 500px) and (max-width: 960px) {
+  /* The layout already follows visualViewport, including iOS keyboard panning. */
+  #root .layout.hasArtifacts {
+    overflow: clip;
+  }
+  .layout.hasArtifacts > main {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .layout .artifacts .artifactBody > .document {
+    overflow: clip;
+    min-height: 0;
+  }
+  .artifactBody .document .paper {
+    min-height: 0;
+    height: auto;
+    flex: 1 1 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 18px 60px;
+  }
+  .artifactBody .paper .bn-editor {
+    font-size: 16px;
+  }
+  .keyboard-open
+    .artifactBody
+    .document:has(.bn-editor:focus-within)
+    .revisionBar {
+    display: none;
+  }
+  .keyboard-open .artifacts .artifactHead {
+    min-height: 46px;
+    padding-block: 0;
+  }
+  .keyboard-open
+    .artifacts
+    .artifactBody
+    .webDocument:has(.cm-content:focus)
+    :is(.studioBar, .revisionBar) {
+    display: none;
+  }
+}
+
+@container (max-width:430px) {
+  .artifactBody .imageStudio > header small:not(:empty) {
+    display: block;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+}
+@container (max-width:340px) {
+  .artifactBody
+    .imageStudio
+    > header:has(.compareButton)
+    small:not(:empty) {
+    display: none;
+  }
+}
+
+.webExports {
+  display: contents;
+}
+.webDocument .webTools .studioToggle,
+.studioBar .compactExports {
+  display: none;
+}
+@container (max-width:540px) {
+  .artifactHead .artifactCaption .pageTitle textarea:not(:focus) {
+    height: 26px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .artifactBody .webDocument .webTools {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 4px 8px;
+    margin: 0;
+    border-bottom: 1px solid #8882;
+  }
+  .artifactBody .webDocument .webActions {
+    width: auto;
+    gap: 1px;
+  }
+  .webDocument .webTools .studioToggle {
+    display: inline-flex;
+  }
+  .webTools .studioToggle[aria-expanded="true"] {
+    background: #8882;
+  }
+  .webTools .webExports,
+  .webDocument .studioBar[data-open="false"] {
+    display: none;
+  }
+  .webDocument .studioBar {
+    padding: 3px 8px;
+    border-bottom: 1px solid #8882;
+  }
+  .studioBar .compactExports {
+    display: contents;
+  }
+  .webDocument .studioBar button {
+    min-height: 42px;
+    min-width: 40px;
+    justify-content: center;
+  }
+  .webDocument .studioBar button:disabled {
+    display: none;
+  }
+}
+
+.webPanes .quickAsk,
+.studioCard .sheetGrip {
+  display: none;
+}
+.artifacts .revisionBar button[hidden] {
+  display: none;
+}
+.webPanes button.pickHint {
+  pointer-events: auto;
+}
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  .artifacts.editing {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  .artifacts .focusPreview,
+  .webPanes .quickAsk {
+    position: absolute;
+    z-index: 8;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    right: 12px;
+    bottom: 12px;
+    background: #222e32ec;
+    color: white;
+    box-shadow: 0 2px 12px #17232530;
+  }
+  .artifacts .focusPreview {
+    top: 7px;
+    right: 92px;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+  }
+  .artifacts:has(.focusPreview) .artifactCaption {
+    padding-right: 44px;
+  }
+  .artifacts:not(:has(.shareArtifact)) .focusPreview {
+    right: 48px;
+  }
+  .artifacts:is(.immersive, .reading) .focusPreview {
+    top: calc(8px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+    background: #20262bc9;
+    color: white;
+    backdrop-filter: blur(10px);
+  }
+  .artifacts:is(.immersive, .reading)
+    :is(
+      .artifactHead,
+      .webTools,
+      .studioBar,
+      .revisionBar,
+      .quickAsk,
+      .imageStudio > header,
+      .brushBar,
+      .imageVersions,
+      .editField,
+      .pageMetrics
+    ) {
+    display: none !important;
+  }
+  .artifacts.immersive .drawing {
+    pointer-events: none;
+  }
+  .artifacts:has(.webPanes[data-mode="code"], .studioCard, .pickHint)
+    .focusPreview,
+  .keyboard-open .artifacts .focusPreview,
+  .artifacts
+    .webDocument
+    .webTools
+    :is(.webModes button:nth-child(3), .simulateDevice) {
+    display: none;
+  }
+  .artifacts .webDocument .webModes button span:not(.selectionMark) {
+    display: inline;
+    font-size: 12px;
+  }
+  .artifacts .webDocument .webModes button {
+    gap: 5px;
+    padding-inline: 9px;
+  }
+  .artifacts .revisionBar:not(:has(.dark:not([hidden]))) {
+    padding: 2px 12px max(2px, env(safe-area-inset-bottom));
+    min-height: 42px;
+  }
+  .artifacts .revisionBar .picker {
+    min-height: 40px;
+  }
+  .artifacts .webPanes:has(.studioCard) {
+    overflow: visible;
+    z-index: 12;
+  }
+  .artifacts .studioCard {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 78%;
+    border-radius: 22px 22px 0 0;
+    padding: 0 16px 16px;
+    gap: 10px;
+    overscroll-behavior: contain;
+    box-shadow: 0 -12px 40px #1112;
+  }
+  .artifacts .studioCard[data-tall="true"],
+  .keyboard-open .artifacts .studioCard {
+    max-height: 100%;
+    height: 100%;
+  }
+  .studioCard button.sheetGrip {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 30px;
+    touch-action: none;
+    padding: 0;
+  }
+  .sheetGrip:after {
+    content: "";
+    background: #aaa9;
+    border-radius: 4px;
+    width: 38px;
+    height: 4px;
+  }
+  .artifacts .studioCard :is(input, textarea) {
+    font-size: 16px;
+    min-width: 0;
+  }
+  .artifacts .studioCard textarea {
+    border: 1px solid #8885;
+    padding: 10px;
+    border-radius: 12px;
+    min-height: 66px;
+  }
+  .artifacts .studioCard button:not(.sheetGrip) {
+    min-height: 42px;
+  }
+  .artifacts:has(.studioCard) :is(.revisionBar, .studioBar) {
+    display: none;
+  }
+  .formaDialog.versionSheet {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .versionSheet .choices button {
+    min-height: 48px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .studioCard,
+    .versionSheet[open] {
+      animation: sheetEnter 0.22s ease-out;
+    }
+    .artifacts.editing .webTools {
+      animation: sheetEnter 0.16s ease-out;
+    }
+    .studioCard {
+      transition: max-height 0.2s ease;
+    }
+  }
+}
+@keyframes sheetEnter {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@media (max-width: 360px) {
+  .artifacts .webDocument .webModes button span:not(.selectionMark) {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .artifacts.editing:has(.webDocument) .artifactHead {
+    min-height: 44px;
+    height: 44px;
+  }
+  .artifacts.editing .focusPreview {
+    top: 0;
+  }
+  .artifacts .studioCard {
+    max-height: 100%;
+    width: min(420px, 100%);
+  }
+}
+
+.pdfReader[open] {
+  display: flex;
+  flex-direction: column;
+  background: #edf0f3;
+  border: 0;
+  padding: 0;
+  width: min(100vw, 980px);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  color: #232832;
+}
+.pdfReader :is(header, footer) {
+  display: flex;
+  align-items: center;
+  padding: 4px 12px;
+  background: white;
+  gap: 6px;
+}
+.pdfReader header {
+  padding-top: max(4px, env(safe-area-inset-top));
+}
+.pdfReader strong {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pdfReader footer {
+  justify-content: center;
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
+}
+.pdfReader :is(button, a) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+}
+.pdfReader > div {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+  padding: 8px;
+}
+.pdfReader canvas {
+  width: 100%;
+  height: auto;
+  background: white;
+  box-shadow: 0 3px 15px #1111;
+}
+.pdfReader button:disabled {
+  opacity: 0.35;
+}
+@media (max-width: 760px), (max-height: 500px) {
+  dialog.plotDialog {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border-radius: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  dialog.plotDialog .plotBox {
+    height: clamp(205px, 58dvh, 680px);
+  }
+  dialog.plotDialog button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .versionSheet form header {
+    touch-action: none;
+    position: relative;
+    padding-top: 18px;
+  }
+  .versionSheet form header:before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 4px;
+    background: #8886;
+    border-radius: 8px;
+  }
+}
+
+.versionControl {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.artifacts .versionControl .picker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  width: auto;
+  gap: 3px;
+  padding-inline: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 12px;
+}
+.artifacts .versionControl .picker svg {
+  width: 14px;
+  height: 14px;
+}
+.artifacts .versionControl[data-current="false"] .picker {
+  color: #91450e;
+  background: #fff2e2;
+}
+.artifactCaption .plainTitle:has(.versionControl) textarea {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  .artifacts .artifactBody .revisionBar {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 6px 12px max(6px, env(safe-area-inset-bottom));
+  }
+  .artifacts .artifactBody .revisionBar small {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .artifacts .revisionBar .dark {
+    flex: none;
+  }
+  .artifacts .quickAsk {
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .artifacts .studioToggle[aria-expanded="true"] svg {
+    rotate: 90deg;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .artifacts .studioToggle svg,
+    .artifacts .versionControl svg {
+      transition: rotate 0.26s var(--settle);
+    }
+    body:has(.versionSheet[open]) .versionControl svg {
+      rotate: 180deg;
+    }
+    .artifacts .versionControl,
+    .artifacts .revisionBar small,
+    .versionSheet .choices button {
+      animation: controlIn 0.25s var(--settle);
+    }
+    .artifacts .revisionBar,
+    .artifacts .studioBar[data-open="true"] {
+      animation: sheetEnter 0.24s var(--settle);
+    }
+    .artifacts .quickAsk,
+    .artifacts .focusPreview svg {
+      animation: popTool 0.28s var(--settle);
+    }
+    .artifacts.editing
+      :is(.artifactHead, .webTools, .studioBar, .revisionBar, .quickAsk) {
+      transition:
+        opacity 0.15s,
+        translate 0.21s var(--settle),
+        display 0.16s allow-discrete;
+    }
+    .artifacts:is(.reading, .immersive)
+      :is(.artifactHead, .webTools, .studioBar, .revisionBar, .quickAsk),
+    .artifacts .studioBar[data-open="false"] {
+      opacity: 0;
+      translate: 0 -10px;
+      pointer-events: none;
+    }
+    .artifacts:is(.reading, .immersive) :is(.revisionBar, .quickAsk) {
+      translate: 0 12px;
+    }
+    @starting-style {
+      .artifacts.editing .artifactHead {
+        opacity: 0;
+        translate: 0 -10px;
+      }
+    }
+  }
+}
+@keyframes controlIn {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+@keyframes popTool {
+  from {
+    opacity: 0;
+    scale: 0.78;
+  }
+}
+@media (max-width: 760px),
+  (pointer: coarse) and (max-height: 500px) and (max-width: 960px) {
+  .webDocument .webTools .studioToggle {
+    display: inline-flex;
+  }
+  .webDocument .studioBar[data-open="false"] {
+    display: none;
+  }
+}
+.artifacts .versionControl .picker span {
+  padding: 4px 7px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border-radius: 8px;
+}
+.artifacts .versionControl .picker svg {
+  transform: none;
+  animation: none;
+}
+.previewLink {
+  position: absolute;
+  z-index: 14;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  color: #20262b;
+  box-shadow: 0 3px 20px #1113;
+  border: 1px solid #8884;
+  border-radius: 16px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+.previewLink span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.previewLink :is(button, a) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+}
+
+.artifactHead .deleteVersion:is(:hover, :focus-visible) { color: #b0382c; }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  .artifacts:has(.deleteVersion):not(.immersive,.reading) .focusPreview { right: 92px; }
+  .artifacts:has(.deleteVersion):has(.shareArtifact):not(.immersive,.reading) .focusPreview { right: 136px; }
+}
+
+.artifacts:not(.editing) .artifactList {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 22px;
+  overscroll-behavior: contain;
+}
+.chatArtifactTools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  padding: 14px 0;
+  background: white;
+}
+.chatArtifactTools label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+}
+.chatArtifactTools label:focus-within {border-color:var(--accent)}
+.chatArtifactTools svg {width:17px;flex:none}
+.chatArtifactTools input {width:100%;min-width:0;padding:0;border:none;background:none;font:inherit;font-size:14px;outline:none}
+.chatArtifactTools .newChatArtifact {min-height:42px;justify-content:center;gap:5px;background:var(--tint);color:var(--accent);padding:0 14px;font-size:14px;border-radius:12px}
+.chatArtifactTools .newChatArtifact:only-child {flex:1}
+.artifactList > h3 {display:flex;align-items:center;gap:8px;margin:16px 4px 9px;color:var(--ink)}
+.artifactList > h3 small {font-variant-numeric:tabular-nums;opacity:.62}
+.artifactList .artifactLink {padding:10px;gap:10px;box-shadow:none;border-color:var(--hairline);transition:background .16s}
+.artifactList .artifactLink:hover {background:var(--mist)}
+.artifactList .artifactIcon {position:relative;background:var(--tint);color:var(--accent);width:54px;height:42px;overflow:hidden}
+.artifactList .artifactIcon img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.artifactList .artifactMeta strong {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.artifactList .artifactImages {grid-template-columns:repeat(auto-fill,minmax(min(104px,100%),1fr))}
+.artifactList .artifactImages button {border-radius:12px}
+.artifactList .artifactImages img {aspect-ratio:1;display:block}
+.artifactList .artifactEmpty > svg {color:var(--accent)}
+@media(max-width:760px){.chatArtifactTools input{font-size:16px}.chatArtifactTools .newChatArtifact{min-height:44px}}
+
+.deletedArtifact {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: min(100%, 398px);
+  box-sizing: border-box;
+  margin: 3px 0;
+  padding: 13px 16px;
+  background: color-mix(in srgb, var(--mist, #f4f4f5) 65%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--ink, #303039) 20%, transparent);
+  border-radius: 16px;
+  color: color-mix(in srgb, var(--ink, #303039) 81%, transparent);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.deletedArtifact strong { display:block; font-size:14px; font-weight:600; letter-spacing:-.015em }
+.deletedArtifact small { display:block; margin-top:2px; font-size:13px; color:var(--muted, #666974) }
+.deletedArtifactMark {
+  position:relative;
+  display:grid;
+  place-items:center;
+  flex:0 0 42px;
+  height:42px;
+  border-radius:12px;
+  background:color-mix(in srgb, currentColor 7%, transparent);
+}
+.deletedArtifactMark svg:last-child {
+  position:absolute;
+  bottom:-2px;
+  right:-2px;
+  box-sizing:content-box;
+  padding:3px;
+  background:var(--mist, #f4f4f5);
+  border-radius:50%;
+}

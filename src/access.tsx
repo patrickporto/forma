@@ -1,0 +1,469 @@
+import { McpSettings } from "./mcp-ui";
+import type { InstanceTab } from "./routes";
+import { LanguagePicker } from "./language-picker";
+import { tr } from "./i18n";
+import { useState } from "react";
+import { ArrowRight, ShieldCheck, LogOut } from "lucide-react";
+import { motion } from "motion/react";
+import { rise } from "./motion";
+import type { Config } from "./instance";
+import { useEffect } from "react";
+import "./access.css";
+export type Access = {
+  setup: boolean;
+  registration: boolean;
+  guests: boolean;
+  web: boolean;
+};
+export type User = { email: string; admin: boolean };
+export function AccessForm({
+  access,
+  cancel,
+}: {
+  access: Access;
+  cancel?: () => void;
+}) {
+  const [signup, register] = useState(false),
+    [busy, wait] = useState(false),
+    [error, report] = useState("");
+  const action = access.setup ? "setup" : signup ? "register" : "login";
+  const label = access.setup
+    ? tr("Create administrator")
+    : signup
+      ? tr("Create account")
+      : tr("Sign in");
+  return (
+    <motion.form
+      className="accountForm"
+      {...rise}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        const values = new FormData(e.currentTarget);
+        const password = String(values.get("password"));
+        if (action !== "login" && password !== values.get("confirm")) {
+          report(tr("Passwords must match."));
+          return;
+        }
+        wait(true);
+        report("");
+        try {
+          const response = await fetch("/auth", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action,
+              password,
+              email: values.get("email"),
+            }),
+          });
+          if (!response.ok) throw Error(await response.text());
+          location.reload();
+        } catch (e) {
+          report(e instanceof Error ? e.message : tr("Connection failed."));
+          wait(false);
+        }
+      }}
+    >
+      {access.setup && <ShieldCheck />}
+      <h2>
+        {access.setup
+          ? tr("Set up your instance")
+          : signup
+            ? tr("Create account")
+            : tr("Sign in to your account")}
+      </h2>
+      {access.setup && (
+        <p>
+          {tr(
+            "The first account manages access, models and services for Forma.",
+          )}
+        </p>
+      )}
+      {signup && cancel && (
+        <p>{tr("This guest’s history will be linked to the new account.")}</p>
+      )}
+      <label>
+        {tr("Email")}
+        <input
+          name="email"
+          type="email"
+          autoComplete="username"
+          maxLength={254}
+          required
+        />
+      </label>
+      <label>
+        {tr("Password")}
+        <input
+          name="password"
+          type="password"
+          minLength={10}
+          maxLength={256}
+          required
+          autoComplete={
+            action === "login" ? "current-password" : "new-password"
+          }
+          placeholder={tr("At least 10 characters")}
+        />
+      </label>
+      {action !== "login" && (
+        <label>
+          {tr("Confirm password")}
+          <input
+            name="confirm"
+            type="password"
+            autoComplete="new-password"
+            required
+          />
+        </label>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <button className="dark" disabled={busy}>
+        {busy ? tr("Please wait…") : label}
+        <ArrowRight />
+      </button>
+      {!access.setup && access.registration && (
+        <button
+          type="button"
+          onClick={() => {
+            register(!signup);
+            report("");
+          }}
+        >
+          {signup ? tr("I already have an account") : tr("Create account")}
+        </button>
+      )}
+      {cancel && (
+        <button type="button" onClick={cancel}>
+          {tr("Back")}
+        </button>
+      )}
+      {!cancel && <LanguagePicker />}
+    </motion.form>
+  );
+}
+export function Account({ user, access }: { user?: User; access: Access }) {
+  const [show, login] = useState(false);
+  if (show) return <AccessForm access={access} cancel={() => login(false)} />;
+  if (!user)
+    return (
+      <button className="dark" onClick={() => login(true)}>
+        {tr("Sign in")}
+        {access.registration ? " " + tr("or create an account") : ""}
+      </button>
+    );
+  return (
+    <div className="settingsLine">
+      <span>
+        {user.admin ? tr("Administrator") : tr("User")} · {user.email}
+      </span>
+      <button
+        onClick={async () => {
+          if ((await fetch("/logout", { method: "POST" })).ok) {
+            window.dispatchEvent(new Event("forma-signout"));
+            try {
+              for (const key of Object.keys(sessionStorage))
+                if (key.startsWith("forma.draft."))
+                  sessionStorage.removeItem(key);
+            } catch {}
+            location.reload();
+          }
+        }}
+      >
+        <LogOut />
+        {tr("Sign out")}
+      </button>
+    </div>
+  );
+}
+type Payload = { values: Config; configured: Record<string, boolean> };
+export function Instance({
+  saved,
+  section,
+}: {
+  section: Exclude<InstanceTab, "images">;
+  saved: (web: boolean) => void;
+}) {
+  const [snapshot, init] = useState<Payload>(),
+    [draft, change] = useState<Partial<Config>>({}),
+    [busy, wait] = useState(false),
+    [error, report] = useState(""),
+    [done, notice] = useState(false);
+  useEffect(() => {
+    fetch("/instance")
+      .then(async (r) => {
+        if (!r.ok) throw Error(tr("Access denied."));
+        init((await r.json()) as Payload);
+      })
+      .catch((e) => report(e.message));
+  }, []);
+  if (!snapshot) return <p>{error || tr("Loading…")}</p>;
+  const c = { ...snapshot.values, ...draft };
+  function set(
+    key: keyof Config,
+    value: string | boolean | number | Config["mcp"],
+  ) {
+    notice(false);
+    report("");
+    change((old) => ({ ...old, [key]: value }));
+  }
+  function toggle(
+    key: "guests" | "registration" | "vision",
+    title: string,
+    help: string,
+  ) {
+    return (
+      <div className="settingsLine">
+        <div>
+          <strong>{title}</strong>
+          <p>{help}</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          className="memorySwitch"
+          aria-label={title}
+          aria-checked={c[key]}
+          onClick={() => set(key, !c[key])}
+        >
+          <span />
+        </button>
+      </div>
+    );
+  }
+  function field(
+    key: keyof Config,
+    label: string,
+    placeholder = "",
+    password = false,
+  ) {
+    const configured = snapshot!.configured[key];
+    return (
+      <div className="instanceInput">
+        <label>
+          {label}
+          <input
+            aria-label={label}
+            type={password ? "password" : "text"}
+            autoComplete={password ? "new-password" : "off"}
+            placeholder={
+              password && configured
+                ? draft[key] === undefined
+                  ? tr("Key configured")
+                  : tr("The key will be removed")
+                : placeholder
+            }
+            value={String(c[key])}
+            onChange={(e) => set(key, e.target.value)}
+          />
+        </label>
+        {password && configured && (
+          <button type="button" onClick={() => set(key, "")}>
+            {tr("Remove key")}
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <form
+      className="instanceForm"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        wait(true);
+        report("");
+        notice(false);
+        try {
+          const r = await fetch("/instance", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(draft),
+          });
+          if (!r.ok) throw Error(await r.text());
+          const response = (await r.json()) as Payload;
+          init(response);
+          change({});
+          notice(true);
+          saved(response.values.web !== "off");
+        } catch (e) {
+          report(e instanceof Error ? e.message : tr("Could not save."));
+        } finally {
+          wait(false);
+        }
+      }}
+    >
+      <div className="instanceActions">
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : done ? (
+          <span role="status">{tr("Changes saved")}</span>
+        ) : (
+          <span>{tr("These settings apply to all users.")}</span>
+        )}
+        <button
+          type="submit"
+          className="dark"
+          disabled={busy || !Object.keys(draft).length}
+        >
+          {busy ? tr("Saving…") : tr("Save changes")}
+        </button>
+      </div>
+      <fieldset disabled={busy}>
+        {section === "access" && (
+          <>
+            {toggle(
+              "guests",
+              tr("Allow guests"),
+              tr("Use the app without an account."),
+            )}
+            {toggle(
+              "registration",
+              tr("Allow registration"),
+              tr("New accounts do not receive administrator privileges."),
+            )}
+          </>
+        )}
+        {section === "language-model" && (
+          <>
+            {field(
+              "llmUrl",
+              tr("OpenAI-compatible API URL"),
+              "http://localhost:11434/v1",
+            )}
+            {field("llmKey", tr("LLM key"), tr("Optional"), true)}
+            {field("models", tr("Available models"), "modelo-a, modelo-b")}
+            <p>
+              {tr("Separate IDs with commas. Leave blank to query /models.")}
+            </p>
+            {toggle(
+              "vision",
+              tr("Vision"),
+              tr("Send the image in context to the model."),
+            )}
+          </>
+        )}
+        {section === "comfyui" && (
+          <>
+            {field("comfyUrl", tr("ComfyUI URL"), "http://localhost:8188")}
+            {field(
+              "comfyKey",
+              tr("ComfyUI key"),
+              tr("Optional bearer token"),
+              true,
+            )}
+            {field(
+              "checkpoint",
+              tr("SDXL checkpoint"),
+              tr("Leave blank for Qwen workflows"),
+            )}
+            <p>
+              {tr(
+                "Enter the file name installed in ComfyUI. Changes apply to future jobs.",
+              )}
+            </p>
+          </>
+        )}
+        {section === "retrieval" && (
+          <>
+            <label>
+              {tr("Local retrieval")}
+              <select
+                value={c.search}
+                onChange={(e) => set("search", e.target.value)}
+              >
+                <option value="off">{tr("Disabled")}</option>
+                <option value="text">{tr("Text · SQLite FTS5")}</option>
+                <option value="hybrid">
+                  {tr("Hybrid · text and vectors")}
+                </option>
+                <option value="vector">{tr("Vector")}</option>
+              </select>
+            </label>
+            <p>
+              {tr(
+                "Retrieval includes the conversation and project documents. Recent history stays in context.",
+              )}
+            </p>
+            {["hybrid", "vector"].includes(c.search) && (
+              <>
+                {field("embeddingModel", tr("Embedding model"))}
+                {field(
+                  "embeddingUrl",
+                  tr("Embedding URL"),
+                  tr("Use LLM endpoint"),
+                )}
+                {field(
+                  "embeddingKey",
+                  tr("Embedding key"),
+                  tr("Optional"),
+                  true,
+                )}
+                <p>
+                  {tr(
+                    "Indexing sends excerpts from saved conversations and documents to the configured service.",
+                  )}
+                </p>
+              </>
+            )}
+            <label>
+              {tr("Web search")}
+              <select
+                value={c.web}
+                onChange={(e) => set("web", e.target.value)}
+              >
+                <option value="off">{tr("Disabled")}</option>
+                <option value="searxng">SearXNG</option>
+                <option value="brave">Brave Search</option>
+              </select>
+            </label>
+            {c.web === "searxng" &&
+              field("webUrl", tr("SearXNG URL"), "https://search.example.com")}
+            {c.web !== "off" && (
+              <>
+                {field(
+                  "webKey",
+                  tr("Search API key"),
+                  c.web === "brave"
+                    ? tr("Required")
+                    : tr("Optional bearer token"),
+                  true,
+                )}
+                <p>
+                  {tr(
+                    "Type /search followed by your query in chat. Only the query is sent to the search engine.",
+                  )}
+                </p>
+              </>
+            )}
+            <label>
+              {tr("Results per search")}
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={c.limit || ""}
+                required
+                onChange={(e) => set("limit", Number(e.target.value))}
+              />
+            </label>
+          </>
+        )}
+        {section === "mcp" && (
+          <McpSettings
+            servers={c.mcp}
+            configured={snapshot.configured}
+            change={(servers) => set("mcp", servers)}
+          />
+        )}
+        {section !== "access" && section !== "mcp" && (
+          <p>
+            {tr(
+              "When changing an endpoint or search engine, enter a new key if needed. The previous key will not transfer.",
+            )}
+          </p>
+        )}
+      </fieldset>
+    </form>
+  );
+}

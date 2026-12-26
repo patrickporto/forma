@@ -1,0 +1,207 @@
+.actionPopup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  width: min(244px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  border: 1px solid var(--hairline);
+  background: #fffffff7;
+  color: var(--ink);
+  border-radius: 16px;
+  box-shadow:
+    0 14px 46px #15082f26,
+    0 2px 8px #15082f0c;
+  backdrop-filter: blur(18px);
+}
+.actionPopup button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  min-height: 38px;
+  width: 100%;
+  font-size: 14px;
+  text-align: left;
+  border-radius: 10px;
+}
+.actionPopup button span {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.actionPopup button:is(:focus-visible, :hover) {
+  background: var(--tint);
+  outline: none;
+}
+.actionPopup button[data-danger="true"] {
+  color: #b0382c;
+  border-top: 1px solid var(--hairline);
+  margin-top: 4px;
+}
+.actionPopup button[data-danger="true"]:hover {
+  background: #ffefec;
+}
+@media (pointer: coarse) {
+  .actionPopup button {
+    min-height: 46px;
+  }
+  .chatline,
+  .projectGrid > button,
+  .driveTile {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+.fileFan {
+  position: relative;
+  height: 78px;
+  width: 124px;
+  margin: auto;
+  pointer-events: none;
+}
+.dropOverlay .fileFan {
+  margin: 0;
+}
+.fileFan span {
+  position: absolute;
+  inset: 6px auto auto 37px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  width: 50px;
+  height: 64px;
+  border: 1px solid var(--hairline);
+  border-radius: 9px;
+  background: white;
+  color: #b84d40;
+  box-shadow: 0 5px 14px #1910231c;
+  font: 700 11px/2.5 system-ui;
+  transform-origin: bottom;
+}
+.fileFan span:before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  right: 10px;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.3;
+  box-shadow:
+    0 7px,
+    0 14px;
+}
+.fileFan span:first-child {
+  transform: translateX(-22px) rotate(-19deg);
+}
+.fileFan span:nth-child(2) {
+  color: #2865ad;
+  z-index: 1;
+}
+.fileFan span:last-child {
+  color: #128564;
+  transform: translateX(22px) rotate(19deg);
+}
+.layout .dropOverlay {
+  background: var(--mist);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.layout .pendingFiles {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  max-height: min(26dvh, 188px);
+  overflow: auto;
+}
+.uploadRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--hairline);
+  background: white;
+  padding: 7px 8px;
+  border-radius: 15px;
+  font-size: 13px;
+  min-width: 0;
+}
+.uploadRow > div {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.uploadRow strong,
+.uploadRow small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.uploadRow small {
+  color: #666174;
+  font-size: 12px;
+}
+.uploadRow[data-error="true"] small {
+  color: #a33626;
+  white-space: normal;
+}
+.uploadRow progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--accent);
+}
+.uploadRow button {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  border: none;
+  background: var(--mist);
+}
+.fileBadge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #28589c;
+  background: #e6f0ff;
+  padding: 12px 5px;
+  border-radius: 9px;
+  text-align: center;
+  min-width: 37px;
+}
+.fileBadge[data-ext="PDF"] {
+  color: #ac4035;
+  background: #fff0ed;
+}
+.fileBadge:is([data-ext="XLSX"], [data-ext="CSV"]) {
+  color: #187353;
+  background: #e6f8ef;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .actionPopup:popover-open,
+  .fileFan {
+    animation: interactionIn 0.18s ease-out;
+  }
+  @keyframes interactionIn {
+    from {
+      opacity: 0;
+      scale: 0.97;
+      translate: 0 4px;
+    }
+  }
+  .streaming [data-sd-animate] {
+    animation: var(--sd-animation, sd-fadeIn) var(--sd-duration, 170ms) ease-out
+      var(--sd-delay, 0ms) both;
+  }
+  @keyframes sd-fadeIn {
+    from {
+      opacity: 0.15;
+      filter: blur(1.5px);
+    }
+    to {
+      opacity: 1;
+      filter: none;
+    }
+  }
+}
