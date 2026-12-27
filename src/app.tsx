@@ -8,7 +8,7 @@ import type {PersonaChoice} from "./personas";
 import {PersonaEditor} from "./persona-editor";
 import {ContactRound} from "lucide-react";
 import {ModelSelect} from "./model-select"
-import {Agents} from "./agent-ui"
+
 import {MusicStudio} from "./music-ui";
 import { VideoMessage } from "./video-studio";
 import { MediaButton, useVideoNotifications } from "./media-ui";
@@ -1307,7 +1307,7 @@ function App({
       id: v7(),
       text:
         web && !draft.trim().startsWith("/")
-          ? "/search " + draft.trim()
+          ? "/" + web + " " + draft.trim()
           : draft.trim(),
       temporary,
     };
@@ -1384,7 +1384,16 @@ function App({
   const [publicationRevision, publicationChanged] = state(0);
   const [finding, find] = state(false);
   const [webEnabled, enableWeb] = state(access?.web);
-  const [web, setWeb] = state(false);
+  const [web, setWeb] = state<false|"search"|"research">(false);
+  async function selectSearch(mode:typeof web){
+    if(mode&&!webEnabled){
+      const setup=await modal({title:tr("Web search is disabled."),message:tr("Enable web search in instance settings."),action:user?.admin?tr("Settings"):tr("Close")});
+      if(setup&&user?.admin)configureUser("retrieval");
+      return;
+    }
+    setWeb(mode);
+    area.current?.focus();
+  }
   useEffect(() => setWeb(false), [chat, creation]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -1963,8 +1972,8 @@ function App({
     const message =
       retry?.text ??
       reply ??
-      (web && !creation && draft.trim() && !draft.trim().startsWith("/search ")
-        ? "/search " + draft.trim()
+      (web && !creation && draft.trim() && !draft.trim().startsWith("/")
+        ? "/" + web + " " + draft.trim()
         : draft.trim()
           ? draft
           : tr("Summarize the attached documents."));
@@ -2499,7 +2508,7 @@ function App({
               r.role === "assistant" ? (
                 <ResponseUI text={r.body} open={openPage} />
               ) : (
-                r.body.replace(/^\/search\s+/i, "")
+                r.body.replace(/^\/(?:search|research)\s+/i, "")
               )
             ) : null}
           </CitationScope>
@@ -2998,7 +3007,7 @@ function App({
                       : tr("My account")
                     : tr("Guest ·") + " " + owner.slice(-6)}
                 </button>
-                <Agents model={model} web={!!webEnabled}/>
+
                 <button
                   className="settingsOpen"
                   aria-label={tr("Settings")}
@@ -3575,6 +3584,9 @@ function App({
                   </button>)}
                 </div>}
                 <div className="composeField">
+                  {web&&!creation&&<button className="mentionChip researchChip" onClick={()=>selectSearch(false)} aria-label={tr("Remove search mode")}>
+                    {web==="research"?tr("Deep research"):tr("Web search")} <X size={14}/>
+                  </button>}
                   {mention && <button className="mentionChip" aria-label={tr("Remove mention")} onClick={()=>{setMention(undefined);area.current?.focus()}}>@{mention.name} <X size={14}/></button>}
                   <textarea
                     aria-label={tr("Message")}
@@ -3613,7 +3625,7 @@ function App({
                       responding
                         ? tr("Steer or queue a message…")
                         : web && !creation
-                          ? tr("Search the web…")
+                          ? web==="research"?tr("What should I research?"):tr("Search the web…")
                           : creation
                             ? compact
                               ? tr("Describe the image…")
@@ -3681,15 +3693,14 @@ function App({
                           }}
                         />
                       )}
-                      {webEnabled && !creation && !mask && (
+                      {!creation && !mask && (
                         <WebMode
                           active={web}
-                          toggle={() => {
-                            setWeb(!web);
-                            area.current?.focus();
-                          }}
+                          enabled={!!webEnabled}
+                          choose={selectSearch}
                         />
                       )}
+
                       {temporary && !creation && !mask && (
                         <button
                           className="pill imagePrompt"

@@ -1,4 +1,10 @@
 {
+  "Find current information on the web.": "Busque informações atualizadas na web.",
+  "Compare sources and write a cited report.": "Compare fontes e gere um relatório com citações.",
+  "Remove search mode": "Desativar modo de pesquisa",
+  "Exit deep research": "Sair da pesquisa profunda",
+  "Search mode": "Modo de pesquisa",
+  "What should I research?": "O que devo pesquisar?",
   "Filter by project": "Filtrar por projeto",
   "Lower the threshold to include more objects in the next search.": "Reduza o limite para incluir mais objetos na próxima busca.",
   "Confidence": "Confiança",

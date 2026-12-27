@@ -13,3 +13,6 @@ public/
 # Local environment
 .env.local
 .env.*.local
+
+# Deploy local do Forma
+/deploy.sh

@@ -1,3 +1,4 @@
+import {CreationPopover,useCreationPopover} from "./creation-popover";
 import { AnswerActivity } from "./answer-activity-ui";
 import { dismissDialog } from "./dialog-motion";
 import { tr } from "./i18n";
@@ -8,6 +9,7 @@ import {
   MessageSquare,
   FileText,
   CornerDownLeft,
+  SlidersHorizontal, BookOpenCheck, Check,
   X,
   Globe,
   CodeXml,
@@ -360,26 +362,31 @@ export function Starters({
     </div>
   );
 }
-export function WebMode({
-  active,
-  toggle,
-}: {
-  active: boolean;
-  toggle: () => void;
+type SearchMode = false | "search" | "research";
+export function WebMode({active,enabled,choose}:{
+  active:SearchMode;
+  enabled:boolean;
+  choose:(mode:SearchMode)=>void;
 }) {
-  return (
-    <button
-      type="button"
-      title={tr("Search the web")}
-      aria-label={tr("Search the web")}
-      aria-pressed={active}
-      className="webMode pill"
-      onClick={toggle}
-    >
-      <Globe />
-      <span>Web</span>
+  const pop=useCreationPopover();
+  const options=[
+    ["search",Globe,tr("Web search"),tr("Find current information on the web.")],
+    ["research",BookOpenCheck,tr("Deep research"),tr("Compare sources and write a cited report.")],
+  ] as const;
+  return <>
+    <button type="button" className="modePicker pill" title={tr("Tools")} aria-label={tr("Tools")} aria-haspopup="dialog" aria-expanded={!!pop.anchor} data-active={!!active} onClick={e=>pop.toggle(e.currentTarget)}>
+      <SlidersHorizontal/><span>{tr("Tools")}</span>
     </button>
-  );
+    <CreationPopover {...pop} label={tr("Tools")} className="searchTools">
+      {options.map(([mode,Icon,title,hint])=>
+        <button key={mode} type="button" aria-pressed={active===mode} onClick={()=>{pop.hide();choose(active===mode?false:mode)}}>
+          <Icon/><span>{title}<small>{hint}</small></span>
+          {active===mode&&<Check/>}
+        </button>
+      )}
+      {!enabled&&<p>{tr("Enable web search in instance settings.")}</p>}
+    </CreationPopover>
+  </>;
 }
 
 type WebSource = { url: string; title: string; snippet: string };

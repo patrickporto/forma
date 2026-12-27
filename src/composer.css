@@ -290,7 +290,7 @@
 .layout
   .composeField
   footer:not(.runActions)
-  > button:is([aria-pressed="true"], .effortTrigger:not([data-level="auto"])) {
+  > button:is([aria-pressed="true"], .modePicker[data-active="true"], .effortTrigger:not([data-level="auto"])) {
   color: var(--accent);
   background: var(--tint);
   box-shadow: inset 0 0 0 1px var(--hairline);
@@ -368,4 +368,19 @@
     > button.pill[aria-pressed="true"] {
     border-radius: 20px;
   }
+}
+.composeField button.researchChip{color:var(--accent);background:var(--tint)}
+.composeField button.researchChip{font-size:13px;font-weight:550;min-height:34px;gap:10px;padding:6px 12px}
+.creationPopover.searchTools{width:min(336px,calc(100vw - 24px));padding:6px}
+.searchTools button{display:flex;align-items:center;gap:13px;width:100%;border-radius:14px;padding:13px;text-align:left;color:inherit;font:600 14px/1.35 system-ui;transition:background .15s}
+.searchTools button svg{width:20px;height:20px;flex:none;stroke-width:1.8}
+.searchTools button span{flex:1;white-space:normal}
+.searchTools small,.searchTools p{display:block;font:400 12.5px/1.45 system-ui;color:color-mix(in srgb,var(--ink) 72%,transparent);margin:3px 0 0}
+.searchTools p{margin:4px 12px;padding:10px 0 4px;border-top:1px solid var(--hairline)}
+.searchTools button:is(:hover,:focus-visible){background:var(--mist)}
+.searchTools button[aria-pressed=true]{color:var(--accent);background:var(--tint)}
+@media(prefers-reduced-motion:no-preference){
+.searchTools:popover-open button,.composeField button.researchChip{animation:modeEnter .18s ease-out backwards}
+.searchTools button:nth-child(2){animation-delay:35ms}
+@keyframes modeEnter{from{opacity:0;transform:translateY(4px)}}
 }
