@@ -55,6 +55,11 @@ test("deleting messages preserves artifacts, deleting versions respects ownershi
       assert.equal(card.name,"Landscape");
       assert.deepEqual(card.imageEvents,[base,child,branch]);
       assert.equal(drive("a").filter(e=>e.kind==="image").length,2);
+      db.run("update events set task=? where id=?",[JSON.stringify({op:"edit_image",imageId:base}),child]);
+      assert.ok(remove("image",base).ok);
+      assert.deepEqual(drive("a")[0].imageEvents,[child,branch]);
+      assert.equal(drive("a")[0].name,"Landscape");
+      assert.equal(JSON.parse(one("select task from events where id=?",child).task).detached,1);
       assert.ok(mutateDrive("a",{action:"delete",ids:[branch]}).ok);
       assert.equal(drive("a").filter(e=>e.kind==="image").length,1);
       assert.equal(one("select status from events where id=?",branch).status,"artifact_deleted");

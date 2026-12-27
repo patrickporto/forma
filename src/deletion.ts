@@ -101,21 +101,34 @@ export function deleteItem(
         index(chat, next.id, next.body, next.title);
       return { ok: true, version: next.version };
     }
-    if (
-      one(
-        `select 1 from events where chat=? and (parent=? or (role='assistant' and json_valid(task) and (
-      json_extract(task,'$.maskId')=? or json_extract(task,'$.composite.foreground')=? or
-      exists(select 1 from json_each(task,'$.references') where value=?))))`,
-        chat,
-        id,
-        id,
-        id,
-        id,
-      )
-    )
-      return conflict(
-        tr("This image is used by another edit. Delete that edit first."),
+    // History links can move, but a recipe must never silently use a different input.
+    const anchor = one(
+      `select coalesce(e.parent, root.image) as image from events e
+       left join events root on root.chat=e.chat and root.id=json_extract(e.task,'$.variationRoot')
+       where e.chat=? and e.image=? and e.role='assistant'`, chat, id,
+    )?.image ?? one(
+      `select image from events where chat=? and image is not null and image<>?
+       and json_extract(task,'$.variationRoot') in (select id from events where chat=? and image=?)
+       order by rowid limit 1`, chat, id, chat, id,
+    )?.image ?? one(
+      "select image from events where chat=? and parent=? and image is not null order by rowid limit 1",
+      chat, id,
+    )?.image ?? null;
+    if (anchor)
+      db.run(
+        `insert or ignore into drive_items(owner,id,chat,parent,name,tags,starred)
+         select owner,?,chat,parent,name,tags,starred from drive_items where owner=? and id=?`,
+        [anchor, owner, id],
       );
+    db.run(
+      `update events set task=json_object('detached',1,'variationRoot',json_extract(task,'$.variationRoot'))
+       where chat=? and role='assistant' and json_valid(task) and (
+         json_extract(task,'$.imageId')=? or json_extract(task,'$.maskId')=? or
+         json_extract(task,'$.composite.foreground')=? or
+         exists(select 1 from json_each(task,'$.references') where value=?))`,
+      [chat, id, id, id, id],
+    );
+    db.run("update events set parent=nullif(?,image) where chat=? and parent=?", [anchor, chat, id]);
     const rows = all(
       "select id,role from events where image=? and chat=?",
       id,

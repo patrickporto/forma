@@ -2195,7 +2195,7 @@ function App({
       title: message ? tr("Delete message?") : picture ? tr("Delete image?") :
         tr("Delete version") + " " + revision?.version + "?",
       message: message ? tr("This permanently removes the message and its variations from the conversation. Artifacts stay in your library.") :
-        picture ? tr("This permanently deletes the image from this chat and the library.") :
+        picture ? tr("This permanently deletes the image from this chat and the library. Later edits keep their images, but those that depend on this version lose regeneration and editable layers.") :
         tr("This permanently deletes this version and its comments. Other versions are kept."),
       action: tr("Delete"), danger: true,
     }))) return;
@@ -4018,7 +4018,7 @@ function App({
                   removeVersion={id=>deleteItem("image",id)}
                   temporary={!!temporary}
                   key={canvas.id}
-                  row={canvas}
+                  row={rows.find(r => r.id === canvas.id) ?? canvas}
                   rows={rows}
                   open={async (r) => {
                     if (image === canvas.image && r?.parent === canvas.image) {

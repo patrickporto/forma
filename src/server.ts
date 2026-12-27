@@ -1243,7 +1243,9 @@ const app = new Elysia({
           image,
         );
         if (!original) return missing();
-        task = JSON.parse(original.task);
+        const recipe = JSON.parse(original.task);
+        if (recipe.detached) return missing();
+        task = recipe;
         delete task.executedModel;
         delete task.renderMs;
         if (parsed.data.variation) task.variationRoot ??= original.id;
@@ -1634,7 +1636,7 @@ const app = new Elysia({
         progress: streams.get(c.id)?.activity.snapshot(),
       })),
       events: all(
-        "select e.id,e.chat,e.role,s.name speaker,s.persona speakerId,s.version speakerVersion,case when e.status='artifact' then coalesce(r.title,json_extract(e.task,'$.prompt'),'') else e.body end as body,e.image,e.parent,e.status,case when e.role='assistant' and json_valid(e.task) then json_extract(e.task,'$.variationRoot') end as variationRoot,(select question from response_versions where event=e.id) as variantGroup,(select status from video_jobs where event=e.id and owner=c.owner) as mediaState,(select progress from video_jobs where event=e.id and owner=c.owner) as mediaProgress,(select id from video_jobs where event=e.id and owner=c.owner and kind='video') as video,(select id from video_jobs where event=e.id and owner=c.owner and kind='music') as music,v.rating,v.reason as ratingReason,case when e.role='assistant' and e.image is not null then e.task end as recipe,case when e.role='user' then e.task end as delivery,r.doc,r.version,(json_extract(r.blocks,'$[0].props.language')='html') as html,t.summary,t.sources,t.activity from events e left join speakers s on s.event=e.id left join response_ratings v on v.event=e.id join chats c on c.id=e.chat left join revisions r on r.event=e.id left join traces t on t.event=e.id where c.owner=? and (c.expires is null or (c.id=? and c.expires>?)) order by e.rowid",
+        "select e.id,e.chat,e.role,s.name speaker,s.persona speakerId,s.version speakerVersion,case when e.status='artifact' then coalesce(r.title,json_extract(e.task,'$.prompt'),'') else e.body end as body,e.image,e.parent,e.status,case when e.role='assistant' and json_valid(e.task) then json_extract(e.task,'$.variationRoot') end as variationRoot,(select question from response_versions where event=e.id) as variantGroup,(select status from video_jobs where event=e.id and owner=c.owner) as mediaState,(select progress from video_jobs where event=e.id and owner=c.owner) as mediaProgress,(select id from video_jobs where event=e.id and owner=c.owner and kind='video') as video,(select id from video_jobs where event=e.id and owner=c.owner and kind='music') as music,v.rating,v.reason as ratingReason,case when e.role='assistant' and e.image is not null and coalesce(json_extract(e.task,'$.detached'),0)=0 then e.task end as recipe,case when e.role='user' then e.task end as delivery,r.doc,r.version,(json_extract(r.blocks,'$[0].props.language')='html') as html,t.summary,t.sources,t.activity from events e left join speakers s on s.event=e.id left join response_ratings v on v.event=e.id join chats c on c.id=e.chat left join revisions r on r.event=e.id left join traces t on t.event=e.id where c.owner=? and (c.expires is null or (c.id=? and c.expires>?)) order by e.rowid",
         owner,
         temporary,
         now,
