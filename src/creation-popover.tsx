@@ -71,6 +71,22 @@ export function CreationPopover({
         });
       });
     const stop = autoUpdate(anchor, panel, reposition);
+    // iOS can shrink the scroll area after it has already focused the field.
+    const revealField = () => {
+      const field = document.activeElement;
+      if (!panel.contains(field) || !(field instanceof HTMLElement) ||
+          !field.matches("input, textarea, select")) return;
+      const scroller = field.closest("section") ?? panel;
+      const bounds = scroller.getBoundingClientRect();
+      const box = field.getBoundingClientRect();
+      if (box.bottom > bounds.bottom && box.height <= bounds.height)
+        scroller.scrollTop += box.bottom - bounds.bottom + 10;
+      else if (box.top < bounds.top || box.top >= bounds.bottom)
+        scroller.scrollTop += box.top - bounds.top - 10;
+    };
+    const resize = new ResizeObserver(revealField);
+    resize.observe(panel);
+    panel.addEventListener("focusin", revealField);
     const outside = (event: PointerEvent) => {
       const path = event.composedPath();
       if (
@@ -96,6 +112,8 @@ export function CreationPopover({
     window.addEventListener("keydown", escape, true);
     return () => {
       stop();
+      resize.disconnect();
+      panel.removeEventListener("focusin", revealField);
       document.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("keydown", escape, true);
       if (panel.matches(":popover-open")) panel.hidePopover();

@@ -187,3 +187,26 @@
   background: var(--surface, white);
   box-shadow: 0 1px 5px #0002;
 }
+
+/* Let creation forms cover the composer while the software keyboard is up. */
+.keyboard-open .creationPopover[popover]:is(.mediaStudio, .visualOptions, .modelLibrary) {
+  top: calc(var(--screen-top, 0px) + 8px) !important;
+  left: 50% !important;
+  transform: translateX(-50%);
+  max-height: calc(var(--screen-height, 100dvh) - 16px);
+  box-sizing: border-box;
+}
+.keyboard-open .creationPopover.mediaStudio header {
+  flex: none;
+  min-height: 0;
+  height: auto;
+  padding: 2px 8px;
+}
+.keyboard-open .creationPopover.mediaStudio header button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.keyboard-open .creationPopover.mediaStudio section {
+  padding-block: 10px;
+  scroll-padding-block: 10px;
+}
