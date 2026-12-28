@@ -363,7 +363,7 @@ function TextEditor({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: title.trim() || (todo?tr("Untitled task list"):deck?tr("Untitled presentation"):board?tr("Untitled whiteboard"):sheet?tr("Untitled spreadsheet"):tr("Untitled document")),
+          title: title.trim() || (todo?tr("Untitled list"):deck?tr("Untitled presentation"):board?tr("Untitled whiteboard"):sheet?tr("Untitled spreadsheet"):tr("Untitled document")),
           blocks: blocks(),
           chat: entry.chat,
           library: entry.library,
@@ -406,6 +406,7 @@ function TextEditor({
   const heading = useRef<HTMLTextAreaElement>(null);
   const [actions, setActions] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
+    if((sheet||todo||deck)&&compact)return;
     const field = heading.current;
     if (!field) return;
     const fit = () => {
@@ -416,7 +417,7 @@ function TextEditor({
     const observer = new ResizeObserver(fit);
     observer.observe(field.parentElement!);
     return () => observer.disconnect();
-  }, [title]);
+  }, [title,compact,!!sheet,!!todo,!!deck]);
   const showSave = !entry.doc || modified || entry.version !== base;
   return (
     <>
@@ -425,13 +426,14 @@ function TextEditor({
         createPortal(
           <div className="writingBar">{live.badge}
             {todo?<ListChecks size={18}/>:deck?<GalleryHorizontal size={18}/>:board?<Presentation size={18}/>:sheet?<SheetIcon size={18}/>:<FileText size={18} />}
+            {(sheet||todo||deck)&&compact?<textarea className={deck?"mobileArtifactName deckMobileName":todo?"mobileArtifactName todoMobileName":"mobileArtifactName sheetMobileName"} rows={1} ref={heading} aria-label={tr("Title")} value={title} placeholder={tr(deck?"Untitled presentation":todo?"Untitled list":"Untitled spreadsheet")} maxLength={180} onFocus={e=>e.target.select()} onBlur={e=>e.target.scrollLeft=0} onChange={e=>{set(e.target.value.replace(/[\r\n]/g," "));modify()}} onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.blur()}}}/>:
             <button
               className="writingName"
               onClick={() => heading.current?.select()}
               title={title}
             >
-              {title || (todo?tr("Untitled task list"):deck?tr("Untitled presentation"):board?tr("Untitled whiteboard"):sheet?tr("Untitled spreadsheet"):tr("Untitled document"))}
-            </button>
+              {title || (todo?tr("Untitled list"):deck?tr("Untitled presentation"):board?tr("Untitled whiteboard"):sheet?tr("Untitled spreadsheet"):tr("Untitled document"))}
+            </button>}
             <small role="status">
               {busy
                 ? tr("Saving…")
@@ -487,7 +489,7 @@ function TextEditor({
           </div>,
           titleHost,
         )}
-      {todo?<TodoEditor rows={todo} title={title} heading={heading} rename={v=>{set(v);modify()}} change={v=>{setTodo(v);modify()}}/>:deck ? <DeckEditor deck={deck} doc={draftKey&&entry.version===base?entry.doc:undefined} title={title} rename={value=>{set(value);modify()}} change={value=>{setDeck(value);modify()}} heading={heading}/> : board ? <BoardEditor status={valid=>{boardStatus(valid);if(!valid)modify()}} board={board} model={model} doc={draftKey&&entry.version===base?entry.doc:undefined} title={title} rename={value=>{set(value);modify()}} change={value=>{setBoard(value);modify()}} heading={heading}/> : sheet ? <SheetEditor rows={sheet} heading={heading} title={title} rename={value=>{set(value);modify()}} change={value=>{setSheet(value);modify()}}/> : project ? (
+      {todo?<TodoEditor compact={compact} rows={todo} title={title} heading={heading} rename={v=>{set(v);modify()}} change={v=>{setTodo(v);modify()}}/>:deck ? <DeckEditor compact={compact} deck={deck} doc={draftKey&&entry.version===base?entry.doc:undefined} title={title} rename={value=>{set(value);modify()}} change={value=>{setDeck(value);modify()}} heading={heading}/> : board ? <BoardEditor status={valid=>{boardStatus(valid);if(!valid)modify()}} board={board} model={model} doc={draftKey&&entry.version===base?entry.doc:undefined} title={title} rename={value=>{set(value);modify()}} change={value=>{setBoard(value);modify()}} heading={heading}/> : sheet ? <SheetEditor model={model} compact={compact} rows={sheet} heading={heading} title={title} rename={value=>{set(value);modify()}} change={value=>{setSheet(value);modify()}}/> : project ? (
         <ProjectEditor
           model={model}
           doc={entry.doc}

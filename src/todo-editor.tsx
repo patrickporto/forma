@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useRef, useState, type RefObject } from "react";
 import {
   DragDropContext,
@@ -7,6 +8,8 @@ import {
 } from "@hello-pangea/dnd";
 import {
   List,
+  SlidersHorizontal,
+  ArrowUp,
   ArrowLeft,
   ArrowRight,
   ListChecks,
@@ -90,6 +93,7 @@ export function TodoEditor({
   rename,
   heading,
   readOnly = false,
+  compact = false,
 }: {
   rows: Task[];
   change: (rows: Task[]) => void;
@@ -97,10 +101,21 @@ export function TodoEditor({
   rename?: (v: string) => void;
   heading?: RefObject<HTMLTextAreaElement | null>;
   readOnly?: boolean;
+  compact?: boolean;
 }) {
+  const [panel, setPanel] = useState<"search" | "filter" | null>(null);
+  const [entryMode, mode] = useState(() =>
+    rows.some((r) => r.section) &&
+    rows.every((r) => !r.section || r.checkable === false)
+      ? "text"
+      : "check",
+  );
+  const [adding, compose] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [bulk, choose] = useState<string[] | null>(null);
+  const viewKey = "forma.list.view." + rows[0].id;
   const [board, layout] = useState(
-      () => localStorage.getItem("forma.tasks.view") === "board",
+      () => localStorage.getItem(viewKey) === "board",
     ),
     [selected, select] = useState(""),
     [query, search] = useState(""),
@@ -118,13 +133,17 @@ export function TodoEditor({
     today = iso(),
     finished = tasks.filter((x) => x.done).length;
   const target = sections.find((s) => s.id === group) ?? sections[0];
-  const completed = t("Completed", "Concluídas");
+  const completed = t("Completed", "Concluídos");
+  const count = tasks.filter((x) => x.checkable !== false).length;
+  const defaultId = sections.find((s) => s.ungrouped)?.id;
+  const sectionTitle = (s: { id: string; title: string }) =>
+    s.id === defaultId ? t("Unsectioned", "Sem seção") : s.title;
   function commit(next: Task[]) {
     if (readOnly) return;
     if (!todoSchema.safeParse(next).success) {
       warn(
         t(
-          "Check the field length and task limits.",
+          "Check the field length and item limits.",
           "Verifique o tamanho dos campos e os limites da lista.",
         ),
       );
@@ -158,6 +177,7 @@ export function TodoEditor({
         [
           x.title,
           x.description,
+          ...(x.properties ?? []).map((p) => p.name + " " + p.value),
           ...x.labels.map((y) => "#" + y),
           "@" + x.assignee,
           ...x.checks.map((c) => c.text),
@@ -191,6 +211,7 @@ export function TodoEditor({
     const x = tasks.find((r) => r.id === draggableId);
     if (!x) return;
     const dest = d.droppableId;
+    if (dest === done && x.checkable === false) return;
     if (dest === source.droppableId) order("manual");
     const next = rows.filter((r) => r !== x),
       before = visible(dest).filter((r) => r !== x)[d.index];
@@ -204,6 +225,8 @@ export function TodoEditor({
     commit(next);
   }
   function addSection() {
+    compose(false);
+    setPanel(null);
     const s = task(t("New section", "Nova seção"));
     commit([...rows, s]);
     options(s.id);
@@ -214,10 +237,11 @@ export function TodoEditor({
       field?.select();
     });
   }
-  const edit = t("Task details", "Detalhes da tarefa"),
+  const edit = t("Item details", "Detalhes do item"),
     remove = t("Delete", "Excluir"),
-    add = t("Add task", "Adicionar tarefa");
+    add = t("Add item", "Adicionar item");
   function checkbox(x: Task) {
+    if (x.checkable === false) return null;
     return (
       <button
         type="button"
@@ -225,7 +249,11 @@ export function TodoEditor({
         role="checkbox"
         aria-checked={x.done}
         disabled={readOnly}
-        aria-label={x.done ? t("Reopen", "Reabrir") : completed}
+        aria-label={
+          (x.done ? t("Reopen", "Reabrir") : t("Complete", "Concluir")) +
+          " · " +
+          x.title
+        }
         onClick={() => toggle(x)}
       >
         {x.done && <Check />}
@@ -235,8 +263,14 @@ export function TodoEditor({
   return (
     <div
       className="todoRoot"
+      data-panel={panel}
+      data-adding={adding}
+      data-bulk={!!bulk}
+      data-read={readOnly}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
+          setPanel(null);
+          compose(false);
           choose(null);
           select("");
           options("");
@@ -244,13 +278,13 @@ export function TodoEditor({
       }}
     >
       <div className="todoTop">
-        {rename && (
+        {rename && !compact && (
           <textarea
             ref={heading}
             rows={1}
             value={title}
             aria-label={t("List title", "Título da lista")}
-            placeholder={t("Untitled task list", "Lista de tarefas sem título")}
+            placeholder={t("Untitled list", "Lista sem título")}
             onChange={(e) => rename(e.target.value.replace(/\n/g, " "))}
             maxLength={180}
           />
@@ -259,28 +293,91 @@ export function TodoEditor({
           <div className="todoSwitch">
             {[false, true].map((b) => (
               <button
+                aria-label={b ? "Kanban" : t("List", "Lista")}
                 key={String(b)}
                 aria-pressed={b === board}
                 onClick={() => {
                   layout(b);
-                  localStorage.setItem(
-                    "forma.tasks.view",
-                    b ? "board" : "list",
-                  );
+                  localStorage.setItem(viewKey, b ? "board" : "list");
                 }}
               >
                 {b ? <Columns3 /> : <List />}
-                {b ? "Kanban" : t("List", "Lista")}
+                <span>{b ? "Kanban" : t("List", "Lista")}</span>
               </button>
             ))}
           </div>
           <span className="todoProgress">
-            <progress value={finished} max={tasks.length || 1} />
-            {finished}/{tasks.length}
+            {count > 0 ? (
+              <>
+                {" "}
+                <svg
+                  className="todoRing"
+                  viewBox="0 0 22 22"
+                  aria-hidden="true"
+                  fill="none"
+                  strokeWidth="3"
+                >
+                  <circle
+                    cx="11"
+                    cy="11"
+                    r="9"
+                    stroke="currentColor"
+                    opacity=".14"
+                  />
+                  <circle
+                    cx="11"
+                    cy="11"
+                    r="9"
+                    stroke="currentColor"
+                    pathLength="100"
+                    strokeDasharray={(100 * finished) / (count || 1) + " 100"}
+                  />
+                </svg>
+                <progress value={finished} max={count || 1} />
+                {finished}/{count}
+              </>
+            ) : (
+              <>
+                {tasks.length} {tasks.length === 1 ? "item" : t("items", "itens")}
+              </>
+            )}{" "}
           </span>
+          <button
+            className="todoMobile"
+            title={t("Search", "Buscar")}
+            aria-pressed={panel === "search"}
+            data-applied={!!query}
+            onClick={() => {
+              if (panel === "search") {
+                setPanel(null);
+                search("");
+              } else {
+                flushSync(() => {
+                  setPanel("search");
+                  compose(false);
+                });
+                searchRef.current?.focus();
+              }
+            }}
+          >
+            {panel === "search" ? <X /> : <Search />}
+          </button>
+          <button
+            className="todoMobile"
+            title={t("Filter and sort", "Filtrar e ordenar")}
+            aria-pressed={panel === "filter"}
+            data-applied={filter !== "all" || sort !== "manual"}
+            onClick={() => {
+              compose(false);
+              setPanel(panel === "filter" ? null : "filter");
+            }}
+          >
+            <SlidersHorizontal />
+          </button>
           <label className="todoSearch">
             <Search />
             <input
+              ref={searchRef}
               type="search"
               placeholder={t(
                 "Search, #label, @name",
@@ -296,11 +393,11 @@ export function TodoEditor({
             onChange={(e) => show(e.target.value)}
           >
             {Object.entries({
-              all: t("All tasks", "Todas"),
-              active: t("Open", "Abertas"),
+              all: t("All items", "Todos"),
+              active: t("Open", "Abertos"),
               today: t("Today", "Hoje"),
-              late: t("Overdue", "Atrasadas"),
-              soon: t("Upcoming", "Próximas"),
+              late: t("Overdue", "Atrasados"),
+              soon: t("Upcoming", "Próximos"),
               high: t("High priority", "Alta prioridade"),
               done: completed,
             }).map(([k, v]) => (
@@ -320,18 +417,25 @@ export function TodoEditor({
           </select>
           {!readOnly && (
             <button
-              title={t("Select tasks", "Selecionar tarefas")}
+              className="todoMulti"
+              title={t("Select items", "Selecionar itens")}
               aria-pressed={!!bulk}
               onClick={() => {
                 select("");
+                setPanel(null);
+                compose(false);
                 choose(bulk ? null : []);
               }}
             >
               <ListChecks />
+              <span className="todoSelectLabel">
+                {t("Select", "Selecionar")}
+              </span>
             </button>
           )}
           {!readOnly && (
             <button
+              className="todoUndo"
               title={t("Undo", "Desfazer")}
               disabled={!undo || undo.after !== rows}
               onClick={() => {
@@ -344,6 +448,17 @@ export function TodoEditor({
               <Undo2 />
             </button>
           )}
+          <button
+            className="todoMobile todoReset"
+            onClick={() => {
+              search("");
+              order("manual");
+              show("all");
+              setPanel(null);
+            }}
+          >
+            {t("Reset", "Limpar")}
+          </button>
         </div>
         {bulk && (
           <div className="todoBatch">
@@ -356,7 +471,7 @@ export function TodoEditor({
                 )
               }
             >
-              {t("Select all", "Selecionar todas")} ({bulk.length})
+              {t("Select all", "Selecionar todos")} ({bulk.length})
             </button>
             <button
               disabled={!bulk.length}
@@ -378,7 +493,7 @@ export function TodoEditor({
               </option>
               {sections.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.title}
+                  {sectionTitle(s)}
                 </option>
               ))}
             </select>
@@ -407,95 +522,168 @@ export function TodoEditor({
             </button>
           </div>
         )}
-        {!readOnly && !bulk && (
-          <form
-            className="todoQuick"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = addRef.current!;
-              if (!f.value.trim()) return;
-              const next = [...rows, quick(f.value, target.id)];
-              commit(next);
-              if (todoSchema.safeParse(next).success) {
-                f.value = "";
-                search("");
-                show("all");
-                fold(closed.filter((v) => v !== target.id));
-                f.focus();
-              }
-            }}
-          >
-            <Plus />
-            <input
-              ref={addRef}
-              maxLength={300}
-              aria-label={add}
-              placeholder={t(
-                "Add a task · tomorrow 10:00 p1 #work @Alex",
-                "Adicionar tarefa · amanhã 10:00 p1 #trabalho @Alex",
-              )}
-            />
-            <select
-              aria-label={t("Section", "Seção")}
-              value={target.id}
-              onChange={(e) => groupBy(e.target.value)}
-            >
-              {sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-            </select>
-            <button aria-label={add}>
-              <Plus />
-            </button>
-          </form>
-        )}
         {error && <span role="alert">{error}</span>}
       </div>
-      <div className="todoWork">
+      {!readOnly && !bulk && (
+        <form
+          className="todoQuick"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = addRef.current!;
+            if (!f.value.trim()) return;
+            const item =
+              entryMode === "smart"
+                ? quick(f.value, target.id)
+                : task(f.value.trim(), target.id);
+            if (entryMode === "text") item.checkable = false;
+            const next = [...rows, item];
+            commit(next);
+            if (todoSchema.safeParse(next).success) {
+              f.value = "";
+              search("");
+              show("all");
+              fold(closed.filter((v) => v !== target.id));
+              f.focus();
+              requestAnimationFrame(() =>
+                document
+                  .getElementById("task-" + next[next.length - 1].id)
+                  ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+              );
+            }
+          }}
+        >
+          <button
+            className="todoMobile todoDismiss"
+            type="button"
+            title={t("Close", "Fechar")}
+            onClick={() => {
+              compose(false);
+              addRef.current?.blur();
+            }}
+          >
+            <X />
+          </button>
+          <Plus />
+          <input
+            ref={addRef}
+            enterKeyHint="done"
+            onFocus={() => {
+              compose(true);
+              setPanel(null);
+            }}
+            maxLength={300}
+            aria-label={add}
+            placeholder={
+              entryMode === "smart"
+                ? t(
+                    "Tomorrow 10:00 p1 #work @Alex",
+                    "Amanhã 10:00 p1 #trabalho @Alex",
+                  )
+                : add
+            }
+          />
+          <div className="listEntryOptions">
+            <select
+              aria-label={t("Entry type", "Tipo de item")}
+              value={entryMode}
+              onChange={(e) => mode(e.target.value)}
+            >
+              <option value="check">{t("Checkbox", "Marcável")}</option>
+              <option value="text">{t("Text", "Texto")}</option>
+              <option value="smart">
+                {t("Smart task", "Tarefa inteligente")}
+              </option>
+            </select>
+            {sections.length > 1 && (
+              <select
+                aria-label={t("Section", "Seção")}
+                value={target.id}
+                onChange={(e) => groupBy(e.target.value)}
+              >
+                {sections.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {sectionTitle(s)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <button
+            className="todoSubmit"
+            aria-label={add}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => {
+              if (!addRef.current?.value) addRef.current?.focus();
+            }}
+          >
+            {adding ? <ArrowUp /> : <Plus />}
+          </button>
+        </form>
+      )}
+      <div
+        className="todoWork"
+        onPointerDown={() => {
+          if (adding) compose(false);
+        }}
+      >
         <DragDropContext onDragEnd={drop}>
           <div className={board ? "todoGroups kanban" : "todoGroups"}>
             {[...sections, { id: done, title: completed }].map((s) => {
               const items = visible(s.id),
                 end = s.id === done;
+              const flat =
+                s.id === defaultId && sections.length === 1 && !board;
+              if (
+                !items.length &&
+                ((end && (!board || !count)) ||
+                  (s.id === defaultId && sections.length > 1 && !board))
+              )
+                return null;
+              if (!items.length && (query.trim() || filter !== "all"))
+                return null;
               return (
                 <div key={s.id} className="todoGroup">
-                  <div className="todoGroupTop">
-                    <button
-                      aria-expanded={!closed.includes(s.id)}
-                      onClick={() =>
-                        fold(
-                          closed.includes(s.id)
-                            ? closed.filter((k) => k !== s.id)
-                            : [...closed, s.id],
-                        )
-                      }
-                    >
-                      <ChevronDown />
-                      {s.title}
-                      <small>{items.length}</small>
-                    </button>
-                    {!readOnly && !end && (
-                      <>
-                        <button
-                          title={add}
-                          onClick={() => {
-                            groupBy(s.id);
-                            addRef.current?.focus();
-                          }}
-                        >
-                          <Plus />
-                        </button>
-                        <button
-                          title={t("Section options", "Opções da seção")}
-                          onClick={() => options(menu === s.id ? "" : s.id)}
-                        >
-                          <MoreHorizontal />
-                        </button>
-                      </>
-                    )}
-                  </div>
+                  {!flat && (
+                    <div className="todoGroupTop">
+                      <button
+                        aria-expanded={!closed.includes(s.id)}
+                        onClick={() =>
+                          fold(
+                            closed.includes(s.id)
+                              ? closed.filter((k) => k !== s.id)
+                              : [...closed, s.id],
+                          )
+                        }
+                      >
+                        <ChevronDown />
+                        {sectionTitle(s)}
+                        <small>{items.length}</small>
+                      </button>
+                      {!readOnly && !end && !bulk && (
+                        <>
+                          <button
+                            title={add}
+                            onClick={() => {
+                              setPanel(null);
+                              compose(true);
+                              groupBy(s.id);
+                              addRef.current?.focus();
+                            }}
+                          >
+                            <Plus />
+                          </button>
+                          {s.id !== defaultId && (
+                            <button
+                              title={t("Section options", "Opções da seção")}
+                              onClick={() => options(menu === s.id ? "" : s.id)}
+                            >
+                              <MoreHorizontal />
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
                   {menu === s.id && (
                     <form
                       className="todoRename"
@@ -518,7 +706,7 @@ export function TodoEditor({
                       <input
                         name="name"
                         id={s.id}
-                        defaultValue={s.title}
+                        defaultValue={sectionTitle(s)}
                         maxLength={300}
                         required
                       />
@@ -556,7 +744,7 @@ export function TodoEditor({
                       </button>
                     </form>
                   )}
-                  {!closed.includes(s.id) && (
+                  {(flat || !closed.includes(s.id)) && (
                     <Droppable droppableId={s.id} isDropDisabled={readOnly}>
                       {(provided, state) => (
                         <div
@@ -575,6 +763,7 @@ export function TodoEditor({
                             >
                               {(p, snap) => (
                                 <div
+                                  id={"task-" + x.id}
                                   ref={p.innerRef}
                                   {...p.draggableProps}
                                   data-priority={x.priority}
@@ -623,6 +812,11 @@ export function TodoEditor({
                                   >
                                     <span>{x.title}</span>
                                     <small>
+                                      {x.properties?.map((p, i) => (
+                                        <span key={i}>
+                                          {p.name} · {p.value}
+                                        </span>
+                                      ))}
                                       {x.due && (
                                         <span
                                           data-late={!x.done && x.due < today}
@@ -678,7 +872,7 @@ export function TodoEditor({
                           ))}
                           {provided.placeholder}
                           {!items.length && !state.isDraggingOver && (
-                            <small>{t("No tasks", "Sem tarefas")}</small>
+                            <small>{t("No items", "Sem itens")}</small>
                           )}
                         </div>
                       )}
@@ -687,7 +881,25 @@ export function TodoEditor({
                 </div>
               );
             })}
-            {!readOnly && (
+            {(query.trim() || filter !== "all") &&
+              ![...sections, { id: done }].some(
+                (s) => visible(s.id).length > 0,
+              ) && (
+                <div className="todoNone">
+                  <Search />
+                  {t("No matching items", "Nenhum item encontrado")}
+                  <button
+                    onClick={() => {
+                      search("");
+                      show("all");
+                      setPanel(null);
+                    }}
+                  >
+                    {t("Clear filters", "Limpar filtros")}
+                  </button>
+                </div>
+              )}
+            {!readOnly && !bulk && !query.trim() && filter === "all" && (
               <button className="todoNew" onClick={addSection}>
                 <Plus />
                 {t("Add section", "Adicionar seção")}
@@ -713,7 +925,7 @@ export function TodoEditor({
             </div>
             <fieldset disabled={readOnly}>
               <textarea
-                aria-label={t("Task", "Tarefa")}
+                aria-label={t("Item", "Item")}
                 defaultValue={active.title}
                 key={active.title}
                 maxLength={300}
@@ -730,79 +942,200 @@ export function TodoEditor({
                 onChange={(e) => patch(active, { description: e.target.value })}
               />
               <label>
-                {t("Section", "Seção")}
-                <select
-                  value={active.section!}
-                  onChange={(e) => patch(active, { section: e.target.value })}
-                >
-                  {sections.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t("Priority", "Prioridade")}
-                <select
-                  value={active.priority}
-                  onChange={(e) =>
-                    patch(active, { priority: Number(e.target.value) })
-                  }
-                >
-                  {[1, 2, 3, 4].map((n) => (
-                    <option key={n} value={n}>
-                      P{n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t("Due date", "Prazo")}
+                {t("Show checkbox", "Mostrar caixa de seleção")}
                 <input
-                  type="date"
-                  value={active.due ?? ""}
+                  type="checkbox"
+                  checked={active.checkable !== false}
                   onChange={(e) =>
                     patch(active, {
-                      due: e.target.value || null,
-                      anchor: undefined,
+                      checkable: e.target.checked,
+                      done: false,
+                      completed: null,
                     })
                   }
                 />
               </label>
-              <label>
-                {t("Time", "Hora")}
-                <input
-                  type="time"
-                  value={active.time ?? ""}
-                  onChange={(e) =>
-                    patch(active, { time: e.target.value || null })
-                  }
-                />
-              </label>
-              <label>
-                {t("Repeat", "Repetir")}
-                <select
-                  value={active.repeat}
-                  onChange={(e) =>
-                    patch(active, { repeat: e.target.value as Task["repeat"] })
-                  }
+              {sections.length > 1 && (
+                <>
+                  {" "}
+                  <label>
+                    {t("Section", "Seção")}
+                    <select
+                      value={active.section!}
+                      onChange={(e) =>
+                        patch(active, { section: e.target.value })
+                      }
+                    >
+                      {sections.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {sectionTitle(s)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+              {active.properties?.map((field, i) => (
+                <div className="itemField" key={i}>
+                  <input
+                    aria-label={t("Property name", "Nome do campo")}
+                    maxLength={60}
+                    defaultValue={field.name}
+                    key={field.name}
+                    onBlur={(e) => {
+                      const name = e.target.value.trim();
+                      if (!name) e.target.value = field.name;
+                      else if (name !== field.name)
+                        patch(active, {
+                          properties: active.properties!.map((p) =>
+                            p === field ? { ...p, name } : p,
+                          ),
+                        });
+                    }}
+                  />
+                  <input
+                    aria-label={field.name}
+                    maxLength={300}
+                    value={field.value}
+                    onChange={(e) =>
+                      patch(active, {
+                        properties: active.properties!.map((p) =>
+                          p === field ? { ...p, value: e.target.value } : p,
+                        ),
+                      })
+                    }
+                  />
+                  {!readOnly && (
+                    <button
+                      aria-label={remove}
+                      onClick={() =>
+                        patch(active, {
+                          properties: active.properties!.filter(
+                            (p) => p !== field,
+                          ),
+                        })
+                      }
+                    >
+                      <X />
+                    </button>
+                  )}
+                </div>
+              ))}
+              {!readOnly && (active.properties?.length ?? 0) < 20 && (
+                <form
+                  className="itemField"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    const data = new FormData(form);
+                    const name = String(data.get("property")).trim();
+                    if (!name) return;
+                    patch(active, {
+                      properties: [
+                        ...(active.properties ?? []),
+                        { name, value: String(data.get("value")) },
+                      ],
+                    });
+                    form.reset();
+                  }}
                 >
-                  {Object.entries(labels).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t("Assignee", "Responsável")}
-                <input
-                  value={active.assignee}
-                  maxLength={100}
-                  onChange={(e) => patch(active, { assignee: e.target.value })}
-                />
-              </label>
+                  <input
+                    name="property"
+                    required
+                    maxLength={60}
+                    placeholder={t("Field name", "Campo")}
+                    aria-label={t("Field name", "Campo")}
+                  />
+                  <input
+                    name="value"
+                    maxLength={300}
+                    placeholder={t("Value", "Valor")}
+                    aria-label={t("Value", "Valor")}
+                  />
+                  <button aria-label={t("Add field", "Adicionar campo")}>
+                    <Plus />
+                  </button>
+                </form>
+              )}
+              <details
+                className="itemSchedule"
+                open={
+                  !!(
+                    active.due ||
+                    active.assignee ||
+                    active.priority !== 4 ||
+                    active.time ||
+                    active.repeat !== "none"
+                  )
+                }
+              >
+                <summary>{t("Planning", "Planejamento")}</summary>
+                <label>
+                  {t("Priority", "Prioridade")}
+                  <select
+                    value={active.priority}
+                    onChange={(e) =>
+                      patch(active, { priority: Number(e.target.value) })
+                    }
+                  >
+                    {[1, 2, 3, 4].map((n) => (
+                      <option key={n} value={n}>
+                        P{n}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("Due date", "Prazo")}
+                  <input
+                    type="date"
+                    value={active.due ?? ""}
+                    onChange={(e) =>
+                      patch(active, {
+                        due: e.target.value || null,
+                        anchor: undefined,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  {t("Time", "Hora")}
+                  <input
+                    type="time"
+                    value={active.time ?? ""}
+                    onChange={(e) =>
+                      patch(active, { time: e.target.value || null })
+                    }
+                  />
+                </label>
+                <label>
+                  {t("Repeat", "Repetir")}
+                  <select
+                    value={active.repeat}
+                    onChange={(e) =>
+                      patch(active, {
+                        repeat: e.target.value as Task["repeat"],
+                      })
+                    }
+                  >
+                    {Object.entries(labels).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("Assignee", "Responsável")}
+                  <input
+                    value={active.assignee}
+                    maxLength={100}
+                    onChange={(e) =>
+                      patch(active, { assignee: e.target.value })
+                    }
+                  />
+                </label>
+              </details>
               <label>
                 {t("Labels", "Etiquetas")}
                 <input
@@ -819,7 +1152,7 @@ export function TodoEditor({
                   }}
                 />
               </label>
-              <b>{t("Subtasks", "Subtarefas")}</b>
+              <b>{t("Checklist", "Checklist")}</b>
               {active.checks.map((c, i) => (
                 <div key={i}>
                   <input
@@ -865,7 +1198,7 @@ export function TodoEditor({
                 >
                   <input
                     maxLength={300}
-                    placeholder={t("Add subtask", "Nova subtarefa")}
+                    placeholder={t("Add checklist item", "Novo item")}
                   />
                   <button>
                     <Plus />

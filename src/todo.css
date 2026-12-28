@@ -404,104 +404,6 @@
     }
   }
 }
-@container (max-width:760px) {
-  .todoDetails {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    border: 0;
-  }
-  .todoTop {
-    padding: 10px 12px;
-    gap: 8px;
-  }
-  .todoGroups {
-    padding: 6px 12px 36px;
-  }
-  .todoRoot:has(.todoDetails) .todoTop {
-    display: none;
-  }
-  .todoBar {
-    gap: 4px;
-  }
-  .todoBar select {
-    max-width: 30%;
-    padding: 4px;
-  }
-  .todoSearch {
-    flex: 1;
-    min-width: 70px;
-  }
-  .todoSearch input {
-    width: 100%;
-  }
-  .todoRoot :is(textarea, input, select):focus {
-    font-size: 16px;
-  }
-  .todoProgress {
-    margin-left: auto;
-    margin-right: 0;
-  }
-  .todoQuick > svg {
-    display: none;
-  }
-  .todoQuick {
-    padding: 5px;
-  }
-  .todoGrip {
-    width: 29px;
-  }
-  .todoGroupTop button {
-    min-height: 40px;
-  }
-  .todoSummary {
-    min-height: 40px;
-  }
-}
-@container (max-width:530px) {
-  .todoProgress {
-    flex: 1;
-    justify-content: flex-end;
-  }
-  .todoQuick select {
-    max-width: 24%;
-  }
-  .todoRoot .todoQuick input {
-    font-size: 16px;
-  }
-  .todoTop > textarea {
-    font-size: 20px;
-  }
-  .todoRoot .todoBar button {
-    padding-inline: 6px;
-  }
-  .todoBar .todoSearch {
-    flex: 1 1 75px;
-    order: 2;
-  }
-  .todoBar > select {
-    order: 3;
-    width: 29%;
-  }
-  .todoProgress progress {
-    width: 36px;
-  }
-  .todoBar:before {
-    content: "";
-    flex-basis: 100%;
-    order: 1;
-  }
-  .todoBar:has(.todoSearch:focus-within) select {
-    display: none;
-  }
-  .todoWork:has(.todoDetails) .todoGroups {
-    visibility: hidden;
-  }
-  .todoQuick input {
-    text-overflow: ellipsis;
-  }
-}
-
 .todoBatch {
   display: flex;
   gap: 5px;
@@ -534,4 +436,491 @@
 }
 .todoRoot .todoGroupTop > button:first-child {
   white-space: normal;
+}
+.todoRoot .todoMobile,
+.todoSelectLabel {
+  display: none;
+}
+.todoQuick {
+  margin: 10px 24px;
+}
+.todoNone {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: var(--dim);
+  padding: 32px 8px;
+}
+.todoNone button {
+  color: var(--tone);
+  background: var(--soft);
+}
+.todoRoot .todoCheck {
+  position: relative;
+}
+.todoCheck:after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+.todoGroupTop button:first-child svg {
+  transition: transform 0.16s ease;
+}
+.todoGroupTop small {
+  font-size: 12px;
+  min-width: 20px;
+  line-height: 20px;
+  text-align: center;
+  border-radius: 7px;
+  background: #0000000a;
+}
+.todoRoot .todoGroupTop button:first-child {
+  letter-spacing: -0.02em;
+}
+.artifactBody > .document:has(.todoRoot) {
+  padding: 0;
+  overflow: hidden;
+}
+.artifacts.editing:has(.todoMobileName):not(.immersive) .focusPreview {
+  top: auto;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  right: max(8px, env(safe-area-inset-right));
+  width: 42px;
+  height: 44px;
+}
+.artifacts.editing.immersive:has(.todoMobileName) .focusPreview {
+  top: auto;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  right: 8px;
+}
+.artifacts.editing:has(.todoMobileName):has(.todoDetails, .todoBatch)
+  .focusPreview {
+  display: none;
+}
+.artifacts.editing:has(.todoMobileName) .todoQuick {
+  margin-right: 54px;
+}
+@container (max-width:760px) {
+  .todoRoot .todoMobile {
+    display: inline-flex;
+  }
+  .todoRoot .todoTop {
+    padding: 7px 12px;
+    gap: 6px;
+    max-height: 55%;
+    overflow: auto;
+  }
+  .todoBar {
+    gap: 3px;
+    font-size: 13px;
+  }
+  .todoSwitch {
+    padding: 3px;
+    border-radius: 12px;
+  }
+  .todoRoot .todoSwitch button {
+    min-height: 35px;
+    padding: 5px 10px;
+    gap: 5px;
+    border-radius: 9px;
+  }
+  .todoProgress {
+    flex: 1;
+    justify-content: flex-end;
+    margin: 0;
+    min-width: max-content;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 550;
+  }
+  .todoProgress progress {
+    width: 38px;
+  }
+  .todoRoot .todoBar > button {
+    min-width: 40px;
+    min-height: 42px;
+    justify-content: center;
+    position: relative;
+  }
+  .todoBar > button > svg {
+    width: 18px;
+    height: 18px;
+  }
+  .todoBar > button[data-applied="true"]:after {
+    content: "";
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    background: var(--tone);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .todoRoot
+    .todoBar
+    :is(select, .todoSearch, .todoMulti, .todoReset, .todoUndo:disabled) {
+    display: none;
+  }
+  .todoRoot[data-panel="search"] .todoBar .todoSearch {
+    display: flex;
+    order: 5;
+    flex: 1 0 100%;
+    padding: 2px 10px;
+    min-height: 42px;
+  }
+  .todoSearch input {
+    width: 100%;
+    font-size: 16px;
+  }
+  .todoRoot[data-panel="filter"] .todoBar:before {
+    content: "";
+    flex-basis: 100%;
+    order: 4;
+  }
+  .todoRoot[data-panel="filter"] .todoBar :is(select, .todoMulti, .todoReset) {
+    display: inline-flex;
+    order: 5;
+    background: var(--soft);
+    min-height: 40px;
+    flex: 1 1 30%;
+    max-width: 50%;
+    justify-content: center;
+    font-size: 13px;
+    padding: 5px;
+  }
+  .todoRoot[data-panel="filter"] .todoBar .todoReset {
+    flex: 0 0 auto;
+    color: var(--tone);
+    padding-inline: 8px;
+  }
+  .todoRoot[data-panel="filter"] .todoBar .todoMulti {
+    flex: 0 0 40px;
+  }
+  .todoRoot .todoQuick {
+    order: 3;
+    margin: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    padding: 4px 5px 4px 12px;
+    min-height: 48px;
+    flex: none;
+    gap: 5px;
+    border-radius: 17px;
+    box-shadow: 0 2px 12px #21271c0a;
+  }
+  .todoRoot .todoQuick > svg,
+  .todoRoot .todoQuick .todoDismiss,
+  .todoQuick select {
+    display: none;
+  }
+  .todoRoot .todoQuick input {
+    font-size: 16px;
+    width: 0;
+    min-height: 38px;
+    padding: 4px;
+  }
+  .todoRoot .todoQuick .todoSubmit {
+    width: 39px;
+    min-height: 39px;
+    flex: none;
+    border-radius: 13px;
+  }
+  .todoQuick .todoSubmit svg {
+    width: 20px;
+    height: 20px;
+  }
+  .todoRoot[data-adding="true"] .todoQuick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40px;
+    gap: 4px;
+  }
+  .todoRoot[data-adding="true"] .todoQuick input {
+    grid-area: 1/1;
+    width: 100%;
+  }
+  .todoRoot[data-adding="true"] .todoQuick select {
+    grid-area: 2/1;
+    display: block;
+    max-width: 100%;
+    width: max-content;
+    min-height: 34px;
+    padding: 4px 8px;
+    font-size: 16px;
+    background: var(--soft);
+  }
+  .todoRoot[data-adding="true"] .todoQuick .todoDismiss {
+    display: inline-flex;
+    grid-area: 1/2;
+    background: transparent;
+    color: var(--dim);
+    justify-content: center;
+  }
+  .todoRoot[data-adding="true"] .todoQuick .todoSubmit {
+    grid-area: 2/2;
+  }
+  .todoGroups {
+    padding: 4px 14px 22px;
+  }
+  .todoGroup {
+    margin: 0 auto 6px;
+  }
+  .todoGroupTop {
+    gap: 0;
+    padding: 3px 0;
+  }
+  .todoRoot .todoGroupTop button {
+    min-width: 40px;
+    min-height: 42px;
+    justify-content: center;
+    color: var(--dim);
+  }
+  .todoRoot .todoGroupTop button:first-child {
+    justify-content: flex-start;
+    font-size: 15px;
+    color: #242622;
+    padding-left: 0;
+    gap: 7px;
+  }
+  .todoRoot .todoGroupTop button:first-child svg {
+    color: var(--dim);
+  }
+  .todoCard {
+    align-items: center;
+    gap: 7px;
+    padding: 0 1px 0 6px;
+    min-height: 46px;
+  }
+  .todoRoot .todoCard .todoCheck {
+    margin: 0 0 0 2px;
+    width: 21px;
+    height: 21px;
+  }
+  .todoRoot .todoCard .todoSummary {
+    padding: 10px 4px;
+    min-height: 46px;
+    justify-content: center;
+    font-size: 15px;
+  }
+  .todoCard .todoGrip {
+    order: 3;
+    height: 44px;
+    width: 32px;
+    color: #b8bcb8;
+  }
+  .todoRoot[data-bulk="true"] .todoGrip {
+    display: none;
+  }
+  .todoRoot .todoCard > input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+  .todoGroups.kanban {
+    padding: 12px;
+    gap: 10px;
+    scroll-padding-inline: 12px;
+  }
+  .kanban .todoGroup {
+    flex-basis: min(335px, 86cqw);
+    scroll-snap-align: start;
+  }
+  .kanban .todoCard {
+    padding: 3px 0 3px 7px;
+  }
+  .todoBatch {
+    display: grid;
+    grid-template-columns: 1fr 1fr 42px;
+    gap: 4px;
+  }
+  .todoRoot .todoBatch :is(select, input, button) {
+    font-size: 13px;
+    justify-content: center;
+    min-height: 40px;
+    max-width: 100%;
+  }
+  .todoBatch button:last-child {
+    grid-area: 1/3;
+  }
+  .todoBatch button:nth-last-child(2) {
+    grid-area: 2/3;
+  }
+  .todoRoot:has(.todoDetails) :is(.todoTop, .todoQuick) {
+    display: none;
+  }
+  .todoWork:has(.todoDetails) .todoGroups {
+    visibility: hidden;
+  }
+  .todoDetails {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border: none;
+    padding: 0 16px calc(28px + env(safe-area-inset-bottom));
+  }
+  .todoDetails > div:first-child {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: white;
+    border-bottom: 1px solid var(--line);
+    min-height: 52px;
+    gap: 10px;
+  }
+  .todoRoot .todoDetails :is(input, textarea, select),
+  .todoRoot .todoRename input {
+    font-size: 16px;
+  }
+  .todoRoot .todoDetails button:not(.todoCheck) {
+    min-height: 42px;
+    min-width: 40px;
+    justify-content: center;
+  }
+  .todoRoot .todoDetails label :is(input, select) {
+    min-height: 42px;
+  }
+}
+@container (max-width:410px) {
+  .todoProgress progress {
+    display: none;
+  }
+  .todoRoot .todoSwitch button {
+    padding-inline: 7px;
+  }
+  .todoRoot:has(.todoUndo:enabled) .todoSwitch button svg {
+    display: none;
+  }
+}
+@container (max-width:350px) {
+  .todoRoot .todoSwitch button span {
+    display: none;
+  }
+  .todoRoot .todoSwitch button svg,
+  .todoRoot:has(.todoUndo:enabled) .todoSwitch button svg {
+    display: block;
+  }
+  .todoRoot .todoSwitch button {
+    width: 36px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .todoRoot button:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  .todoBar .todoSearch,
+  .todoBatch,
+  .todoRename {
+    animation: todoReveal 0.15s ease-out;
+  }
+  @keyframes todoReveal {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+}
+
+.todoRing {
+  display: none;
+}
+@container (max-width:410px) {
+  .todoRoot .todoProgress .todoRing {
+    display: block;
+    width: 19px;
+    height: 19px;
+    transform: rotate(-90deg);
+    color: var(--tone);
+  }
+  .todoProgress {
+    padding-inline: 4px;
+    margin-right: 4px;
+  }
+}
+@container (max-width:350px) {
+  .todoRoot .todoProgress .todoRing {
+    display: none;
+  }
+}
+@container (max-width:760px) {
+  .todoRoot .todoBar > button.todoMobile:not(.todoReset) {
+    width: 40px;
+    flex-shrink: 0;
+  }
+  .todoRoot .todoBar > button.todoUndo {
+    width: 40px;
+  }
+  .todoRoot .todoBar > button.todoReset {
+    min-width: 0;
+  }
+  .todoRoot[data-panel="filter"] .todoBar select {
+    width: 0;
+    flex: 1;
+  }
+  .todoRoot[data-panel="filter"] .todoBar .todoMulti {
+    flex: none;
+    width: 40px;
+  }
+  .todoRoot[data-panel="filter"] .todoBar .todoReset {
+    width: auto;
+  }
+  .todoRoot[data-adding="true"] .todoQuick:focus-within {
+    margin-right: 12px;
+  }
+  .todoRoot[data-adding="true"] .todoQuick:focus-within select {
+    width: 100%;
+  }
+  .keyboard-open .todoRoot[data-adding="true"] .todoTop {
+    display: none;
+  }
+  .todoBatch input[type="date"] {
+    width: 100%;
+  }
+}
+.artifacts:has(.todoMobileName):has(.todoQuick:focus-within) .focusPreview {
+  display: none;
+}
+.listEntryOptions {
+  display: flex;
+  min-width: 0;
+  gap: 5px;
+  max-width: 48%;
+}
+.todoRoot .listEntryOptions select {
+  max-width: 100%;
+  min-width: 0;
+}
+.todoDetails .itemField input {
+  flex: 1;
+  min-width: 0;
+}
+.todoDetails .itemField input:nth-child(2) {
+  flex: 1.4;
+}
+.todoRoot .todoDetails label input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--tone);
+}
+.itemSchedule summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+.itemSchedule label {
+  margin-bottom: 8px;
+}
+@container (max-width:760px) {
+  .todoRoot .todoQuick .listEntryOptions {
+    display: none;
+  }
+  .todoRoot[data-adding="true"] .todoQuick .listEntryOptions {
+    display: flex;
+    grid-area: 2/1;
+    max-width: 100%;
+  }
+  .todoRoot[data-adding="true"] .todoQuick .listEntryOptions select {
+    flex: 1;
+    width: 0;
+  }
 }

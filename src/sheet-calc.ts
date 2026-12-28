@@ -1,7 +1,7 @@
 import { HyperFormula } from "hyperformula";
 import { type Rows, maxRows, maxCols } from "./sheet";
 import { ptPT } from "hyperformula/i18n/languages";
-const aliases = new Map(
+export const aliases = new Map(
   Object.entries(ptPT.functions).map(([key, value]) => [
     value.toUpperCase(),
     key,

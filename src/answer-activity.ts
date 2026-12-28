@@ -26,6 +26,7 @@ export type ActivityLog = {
   waiting?: boolean;
   tools?: {
     name: string;
+    memories?: { id: string; updated: number }[];
     start: number;
     duration?: number;
     job?: { status: string; progress?: number; seed?: number; model?: string; renderMs?: number };

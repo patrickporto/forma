@@ -48,11 +48,6 @@
   letter-spacing: -0.04em;
   max-height: 78px;
 }
-.sheetFormula b {
-  width: 44px;
-  border-right: 1px solid var(--hairline);
-  font: 600 13px monospace;
-}
 .sheetFormula svg,
 .sheetFoot {
   color: var(--muted);
@@ -144,4 +139,297 @@
   border: 0;
   box-shadow: none;
   border-radius: 0;
+}
+.sheetEditor .sheetFormula .sheetAddress {
+  justify-content: center;
+  min-width: 48px;
+  min-height: 36px;
+  padding: 0 7px;
+  background: color-mix(in srgb, var(--accent, #20755f) 8%, white);
+  color: var(--accent, #20755f);
+  border-radius: 9px;
+  font:
+    600 13px ui-monospace,
+    monospace;
+}
+.artifacts.editing:has(.mobileArtifactName) .artifactHead .artifactCaption {
+  padding-right: 0;
+}
+.artifacts.editing:has(.mobileArtifactName)
+  .artifactHead:has(.artifactCaption) {
+  min-height: 52px;
+  gap: 0;
+  padding: 4px;
+}
+.artifacts .artifactHead:has(.mobileArtifactName) > button {
+  width: 40px;
+  min-width: 40px;
+  min-height: 42px;
+}
+.artifactHead .writingBar:has(.mobileArtifactName) {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  gap: 3px;
+}
+.artifactHead .writingBar .mobileArtifactName {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  max-height: 42px;
+  field-sizing: fixed;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+  padding: 11px 5px;
+}
+.artifactHead .writingBar .mobileArtifactName:focus {
+  outline: none;
+  background: var(--tint, #f4f5f4);
+  text-overflow: clip;
+}
+.artifactHead .writingBar:has(.mobileArtifactName) .picker {
+  border: 0;
+  background: var(--tint, #f4f5f4);
+  font-size: 12px;
+  min-width: 40px;
+}
+.artifacts.editing:has(.sheetMobileName):not(.immersive) .focusPreview {
+  top: auto;
+  right: max(4px, env(safe-area-inset-right));
+  bottom: max(3px, env(safe-area-inset-bottom));
+  height: 42px;
+  width: 42px;
+}
+.artifacts.editing.immersive:has(.sheetMobileName) .focusPreview {
+  top: 2px;
+  right: 4px;
+  height: 38px;
+  width: 38px;
+}
+.artifacts.immersive:has(.sheetMobileName) .sheetFormula {
+  padding-right: 48px;
+}
+.sheetEditor[data-mobile="true"] .sheetFormula {
+  gap: 6px;
+  padding: 3px 8px;
+  min-height: 45px;
+  flex: none;
+  background: white;
+}
+.sheetEditor[data-mobile="true"] .sheetFoot {
+  padding: 3px 5px max(3px, env(safe-area-inset-bottom));
+  gap: 1px;
+  flex: none;
+}
+.artifacts:not(.immersive):has(.sheetMobileName) .sheetFoot {
+  padding-right: 48px;
+}
+.sheetEditor[data-mobile="true"] .sheetFoot button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  min-width: 40px;
+  gap: 3px;
+  padding: 0 7px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.sheetEditor[data-mobile="true"] .sheetFoot svg {
+  width: 17px;
+  height: 17px;
+}
+.sheetEditor[data-mobile="true"] .sheetFoot small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.sheetEditor[data-mobile="true"]
+  .sheetFrame
+  :is(.dsg-cell-header, .dsg-cell-gutter) {
+  background: #f7f8f7;
+  color: #666c69;
+  font: 500 12px system-ui;
+  justify-content: center;
+}
+.sheetEditor[data-mobile="true"]
+  .sheetFrame
+  :is(.dsg-cell-header-active, .dsg-cell-gutter-active) {
+  background: color-mix(in srgb, var(--accent, #20755f) 12%, white);
+  color: var(--accent, #20755f);
+}
+.sheetEditor[data-mobile="true"] .sheetValue {
+  font-size: 13px;
+  padding: 0 7px;
+}
+.sheetEditor[data-mobile="true"] .sheetFrame .dsg-container {
+  overscroll-behavior: contain;
+}
+.keyboard-open .sheetEditor[data-mobile="true"] .sheetFoot {
+  display: none;
+}
+@media (max-width: 375px) {
+  .sheetEditor .sheetFoot small {
+    display: none;
+  }
+  .sheetEditor[data-mobile="true"] .sheetFoot button {
+    padding-inline: 5px;
+  }
+}
+.sheetFormula {
+  position: relative;
+  z-index: 5;
+  background: white;
+}
+.sheetFormula:focus-within {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.fxBar,
+.fxRow {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.fxBar {
+  flex: 1;
+}
+.fxBar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 38px;
+  padding: 6px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.fxBar button:is([aria-expanded="true"], [aria-selected="true"], :hover),
+.fxCurrent {
+  background: color-mix(in srgb, var(--accent) 10%, white);
+  color: var(--accent);
+}
+.fxBar button svg {
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+.fxField {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.sheetEditor .sheetFormula .fxField :is(textarea, div) {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  max-height: 100px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  scrollbar-width: none;
+  resize: none;
+  border: 0;
+  padding: 6px 2px;
+  margin: 0;
+  outline: none;
+  box-shadow: none;
+  font:
+    16px/22px ui-monospace,
+    monospace;
+  letter-spacing: 0;
+  tab-size: 4;
+  background: transparent;
+}
+.sheetEditor .sheetFormula .fxField textarea {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  color: transparent;
+  caret-color: #252536;
+  user-select: text;
+}
+.fxField textarea::placeholder {
+  color: var(--muted);
+}
+.fx-ref {
+  color: #1762c3;
+}
+.fx-num {
+  color: #a34e0d;
+}
+.fx-string {
+  color: #097451;
+}
+.fx-fn,
+.fxSignature b {
+  color: #7940ac;
+}
+.fxPanel {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 6px;
+  width: min(470px, calc(100% - 12px));
+  background: white;
+  color: #272734;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  box-shadow: 0 8px 30px #1e14301c;
+  max-height: min(290px, 36dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 14px/1.5 system-ui;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.fxPanel code,
+.fxSignature {
+  font:
+    14px/1.6 ui-monospace,
+    monospace;
+}
+.fxPanel code {
+  display: block;
+  color: #586173;
+}
+.fxCurrent {
+  border-radius: 4px;
+  font-weight: 700;
+}
+.fxPanel [role="listbox"] {
+  margin-top: 6px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 4px;
+}
+.fxPanel [role="option"] {
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: ui-monospace, monospace;
+}
+.fxPanel small {
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fxRow strong,
+.fxRow small {
+  flex: 1;
+}
+.sheetEditor .sheetFormula .fxPanel input {
+  font: 16px system-ui;
+}
+.fxPanel .fxRow button:last-child {
+  color: var(--accent);
+}
+@media (forced-colors: active) {
+  .fxField div {
+    visibility: hidden;
+  }
+  .sheetEditor .sheetFormula .fxField textarea {
+    color: CanvasText;
+  }
 }

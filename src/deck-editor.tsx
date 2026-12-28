@@ -10,6 +10,7 @@ export type DeckProps = {
 };
 export function DeckEditor(
   props: DeckProps & {
+    compact?: boolean;
     heading: RefObject<HTMLTextAreaElement | null>;
     rename: (s: string) => void;
   },
@@ -18,16 +19,18 @@ export function DeckEditor(
   latest.current = props;
   return (
     <div className="deckEditor">
-      <textarea
-        ref={props.heading}
-        className="deckName"
-        value={props.title}
-        rows={1}
-        maxLength={180}
-        placeholder={tr("Untitled presentation")}
-        aria-label={tr("Presentation")}
-        onChange={(e) => props.rename(e.target.value.replaceAll("\n", ""))}
-      />
+      {!props.compact && (
+        <textarea
+          ref={props.heading}
+          className="deckName"
+          value={props.title}
+          rows={1}
+          maxLength={180}
+          placeholder={tr("Untitled presentation")}
+          aria-label={tr("Presentation")}
+          onChange={(e) => props.rename(e.target.value.replaceAll("\n", ""))}
+        />
+      )}
       <iframe
         title={tr("Presentation")}
         allow="fullscreen; clipboard-write"

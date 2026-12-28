@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import { Rnd } from "react-rnd";
 import { v7 } from "uuid";
 import {
+  Ellipsis,
   Plus,
   Copy,
   Trash2,
@@ -310,6 +311,7 @@ async function post(url: string, body: object) {
   return r.json();
 }
 function Editor(props: DeckProps) {
+  const [more, setMore] = useState(false);
   const [deck, display] = useState(props.deck),
     [id, choose] = useState(deck.slides[0].id),
     [selected, pick] = useState(""),
@@ -628,7 +630,7 @@ function Editor(props: DeckProps) {
           {msg}
         </div>
       )}
-      <div className="editor">
+      <div className="editor" data-more={more}>
         <header>
           {btn(
             title,
@@ -679,62 +681,78 @@ function Editor(props: DeckProps) {
               e.target.value = "";
             }}
           />
-          {btn(t("Shape", "Forma"), <Square />, () =>
-            add({
-              type: "shape",
-              role: "extra",
-              id: v7(),
-              x: 350,
-              y: 170,
-              w: 180,
-              h: 160,
-            }),
-          )}
-          {btn(
-            "Layout",
-            <LayoutTemplate />,
-            () => toggle("layout"),
-            panel === "layout",
-          )}
-          {btn(
-            t("Theme", "Tema"),
-            <>
-              <Palette />
-              <span>{t("Theme", "Tema")}</span>
-            </>,
-            () => toggle("theme"),
-            panel === "theme",
-          )}
-          {btn(
-            t("Comments", "Comentários"),
-            <MessageSquare />,
-            () => toggle("comments"),
-            panel === "comments",
-          )}
-          {props.doc &&
-            btn(
-              t("Share editing", "Compartilhar edição"),
-              <Users />,
-              () =>
-                parent.document
-                  .querySelector<HTMLButtonElement>(".shareArtifact")
-                  ?.click(),
-              !!token,
+          <button
+            className="moreTools"
+            aria-label={t("More tools", "Mais ferramentas")}
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+          >
+            <Ellipsis />
+          </button>
+          <div
+            className="extraTools"
+            onClick={(e) => {
+              if ((e.target as Element).closest("button")) setMore(false);
+            }}
+          >
+            {btn(t("Shape", "Forma"), <Square />, () =>
+              add({
+                type: "shape",
+                role: "extra",
+                id: v7(),
+                x: 350,
+                y: 170,
+                w: 180,
+                h: 160,
+              }),
             )}
-          {btn(
-            t("Export", "Exportar"),
-            <Download />,
-            () => toggle("export"),
-            panel === "export",
-          )}
+            {btn(
+              "Layout",
+              <LayoutTemplate />,
+              () => toggle("layout"),
+              panel === "layout",
+            )}
+            {btn(
+              t("Theme", "Tema"),
+              <>
+                <Palette />
+                <span>{t("Theme", "Tema")}</span>
+              </>,
+              () => toggle("theme"),
+              panel === "theme",
+            )}
+            {btn(
+              t("Comments", "Comentários"),
+              <MessageSquare />,
+              () => toggle("comments"),
+              panel === "comments",
+            )}
+            {props.doc &&
+              btn(
+                t("Share editing", "Compartilhar edição"),
+                <Users />,
+                () =>
+                  parent.document
+                    .querySelector<HTMLButtonElement>(".shareArtifact")
+                    ?.click(),
+                !!token,
+              )}
+            {btn(
+              t("Export", "Exportar"),
+              <Download />,
+              () => toggle("export"),
+              panel === "export",
+            )}
+          </div>
         </header>
         <button
           className="present"
+          aria-label={t("Present", "Apresentar")}
           disabled={slides.every((s) => s.hidden)}
           onClick={() => play(true)}
         >
           <MonitorPlay />
-          {t("Present", "Apresentar")}
+          <span>{t("Present", "Apresentar")}</span>
         </button>
         <div className="workspace">
           <aside>

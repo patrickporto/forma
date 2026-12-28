@@ -18,6 +18,7 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     async fetch(req) {
       if(req.url.endsWith("/models"))return Response.json({data:[{id:"test"}]});
       const b = (await req.json()) as any;
+      if(b.messages?.[0]?.content?.startsWith?.("You are a spreadsheet assistant"))return Response.json({id:"formula",created:1,model:"test",choices:[{index:0,message:{role:"assistant",content:"=SUM(A2:A5)"},finish_reason:"stop"}]});
       if(!b.stream && ["outline","save_whiteboard"].includes(b.tool_choice?.function?.name)){
         const name=b.tool_choice.function.name;
         const args=name==="outline"?{title:"Launch plan",sections:[{heading:"First steps",points:["<one>","two"]}]}:{title:"Launch",action:"update",nodes:[{type:"note",id:"idea",text:"Refined idea",x:10,y:10}]};
@@ -119,7 +120,7 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
                 function: {
                   name: generate,
                   arguments: JSON.stringify(
-                    generate==="save_tasks"?{action:"create",title:"Tasks",tasks:[{title:"Review plans",priority:1}]}:generate==="save_presentation"?{title:"Launch",action:context.includes("Atualize a apresentação")?"update":"create",theme:"Forest",slides:[{title:"Launch",body:"Example",notes:"private note"},{title:"Next",body:"Step 2"}]}:generate==="save_whiteboard"?{title:"Launch",action:context.includes("Atualize o quadro")?"update":"create",nodes:[{type:"note",id:"idea",text:"First idea",x:20,y:20}]}:generate==="save_spreadsheet" ? {action:context.includes("Atualize a planilha")?"update":"create",title:"Expenses",rows:[["Cost","Tax"],[100,"=A2*0.1"]]} : generate === "ask_user" ? {questions:[{id:"tone",type:"single",title:"Mood?",options:[{label:"Soft"},{label:"Bright"}]}]} : generate === "save_persona"
+                    generate==="save_tasks"?{action:"create",title:"Tasks",items:[{content:"Review plans",priority:1}]}:generate==="save_presentation"?{title:"Launch",action:context.includes("Atualize a apresentação")?"update":"create",theme:"Forest",slides:[{title:"Launch",body:"Example",notes:"private note"},{title:"Next",body:"Step 2"}]}:generate==="save_whiteboard"?{title:"Launch",action:context.includes("Atualize o quadro")?"update":"create",nodes:[{type:"note",id:"idea",text:"First idea",x:20,y:20}]}:generate==="save_spreadsheet" ? {action:context.includes("Atualize a planilha")?"update":"create",title:"Expenses",rows:[["Cost","Tax"],[100,"=A2*0.1"]]} : generate === "ask_user" ? {questions:[{id:"tone",type:"single",title:"Mood?",options:[{label:"Soft"},{label:"Bright"}]}]} : generate === "save_persona"
                       ? { name: "Ada", mode: "expert", identity: "Math tutor" }
                       : {
                           prompt: "forest",
@@ -315,6 +316,7 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect(await (await b("web/repository/"+destination.doc)).json()).toEqual({repo:""});
     const completion=await a("web/assist",{task:"complete",model:"test",file:"src/App.tsx",prefix:"const x=",suffix:";",language:"en",context:"",instruction:"",selection:""});
     expect(await completion.json()).toEqual({text:"Plano de escrita"});
+    expect(await (await a("sheet/assist",{model:"test",task:"edit",language:"en",address:"A6",formula:"",headers:{A:"Cost"},rowCount:6,instruction:"Sum costs"})).json()).toEqual({text:"=SUM(A2:A5)"});
     const exported = await a("docs/export", {format:"docx",blocks:libraryDraft.blocks});
     expect(exported.ok).toBe(true);
     expect(new Uint8Array(await exported.arrayBuffer()).slice(0,2)).toEqual(new Uint8Array([80,75]));
@@ -611,6 +613,11 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect(system).toContain("Lívia");
     expect(system).toContain("Prefiro respostas breves");
     const rated = (await work(a)).events.at(-1);
+    const recall=JSON.parse(rated.activity).tools.find((c:any)=>c.name==="memory_lookup");
+    expect(recall.memories).toHaveLength(2);
+    expect(recall.memories).toContainEqual(expect.objectContaining({id:(await memory(a)).items[0].id}));
+    expect(JSON.stringify(recall)).not.toContain("Lívia");
+    expect(JSON.stringify(recall)).not.toContain("Prefiro respostas breves");
     const ratingPath = "responses/" + rated.id + "/rating";
     expect((await b(ratingPath, { rating: -1 })).status).toBe(404);
     expect(

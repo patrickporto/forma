@@ -54,3 +54,21 @@
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
+.artifacts.editing:has(.deckMobileName):has(.focusPreview)
+  .artifactHead
+  .artifactCaption {
+  padding-right: 44px;
+}
+.artifacts.editing:has(.deckMobileName):not(.immersive) .focusPreview {
+  top: 4px;
+  right: 84px;
+}
+.artifacts.editing:has(.deckMobileName):not(.immersive):not(
+    :has(.shareArtifact)
+  )
+  .focusPreview {
+  right: 44px;
+}
+.artifacts.immersive:has(.deckEditor) .deckEditor {
+  padding-top: calc(54px + env(safe-area-inset-top));
+}

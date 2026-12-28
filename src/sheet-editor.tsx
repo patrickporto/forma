@@ -1,3 +1,5 @@
+import { FormulaEditor } from "./formula-editor";
+import { withValue } from "./formula";
 import {
   createContext,
   useContext,
@@ -12,9 +14,10 @@ import {
   keyColumn,
   createTextColumn,
   type CellProps,
+  type DataSheetGridRef,
 } from "react-datasheet-grid";
 import "react-datasheet-grid/dist/style.css";
-import { Plus, Sheet, FunctionSquare, Undo2, Redo2 } from "lucide-react";
+import { Plus, Sheet, Undo2, Redo2 } from "lucide-react";
 import { showError } from "./dialog";
 import { tr } from "./i18n";
 import { columnLabel, maxCols, maxRows, type Rows } from "./sheet";
@@ -47,14 +50,18 @@ function Cell(
 type Row = Record<string, string | null>;
 export function SheetEditor({
   rows,
+  model,
   readOnly = false,
+  compact,
   change,
   title,
   rename,
   heading,
 }: {
+  model?: string;
   rows: Rows;
   readOnly?: boolean;
+  compact?: boolean;
   change: (r: Rows) => void;
   title: string;
   rename: (t: string) => void;
@@ -62,6 +69,9 @@ export function SheetEditor({
 }) {
   const [cell, select] = useState({ col: 0, row: 0 });
   const [height, resize] = useState(400);
+  const [narrow, setNarrow] = useState(false);
+  const mobile = compact ?? narrow;
+  const gridRef = useRef<DataSheetGridRef>(null);
   const frame = useRef<HTMLDivElement>(null);
   const [undo, back] = useState<Rows[]>([]),
     [redo, forward] = useState<Rows[]>([]);
@@ -87,17 +97,18 @@ export function SheetEditor({
       Array.from({ length: count }, (_, i) => ({
         ...keyColumn<Row>(String(i), { ...textColumn, component: Cell }),
         title: columnLabel(i),
-        minWidth: 128,
+        minWidth: mobile ? 110 : 128,
         disabled: readOnly,
         cellClassName: ({ rowIndex }: { rowIndex: number }) =>
           rowIndex === 0 ? "sheetFirst" : "",
       })),
-    [count, readOnly],
+    [count, readOnly, mobile],
   );
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(([e]) =>
-      resize(Math.max(120, e.contentRect.height)),
-    );
+    const observer = new ResizeObserver(([e]) => {
+      setNarrow(e.contentRect.width <= 760);
+      resize(Math.max(60, e.contentRect.height));
+    });
     observer.observe(frame.current!);
     return () => observer.disconnect();
   }, []);
@@ -122,78 +133,99 @@ export function SheetEditor({
   }, [n, count, cell]);
   const address = columnLabel(cell.col) + (cell.row + 1);
   const raw = String(rows[cell.row]?.[cell.col] ?? "");
+  const controls = (
+    <>
+      {" "}
+      <button
+        disabled={!undo.length}
+        aria-label={tr("Undo")}
+        onClick={() => {
+          forward([...redo, rows]);
+          change(undo.at(-1)!);
+          back(undo.slice(0, -1));
+        }}
+      >
+        <Undo2 />
+      </button>
+      <button
+        disabled={!redo.length}
+        aria-label={tr("Redo")}
+        onClick={() => {
+          back([...undo, rows]);
+          change(redo.at(-1)!);
+          forward(redo.slice(0, -1));
+        }}
+      >
+        <Redo2 />
+      </button>
+    </>
+  );
+  function revealCell() {
+    const viewport =
+      frame.current?.querySelector<HTMLElement>(".dsg-container");
+    if (!viewport) return;
+    const gutter =
+      viewport.querySelector<HTMLElement>(".dsg-cell-gutter")?.offsetWidth ??
+      40;
+    const width =
+      viewport.querySelector<HTMLElement>(
+        ".dsg-cell-header:not(.dsg-cell-gutter)",
+      )?.offsetWidth || (mobile ? 110 : 128);
+    const x = cell.col * width,
+      y = cell.row * 38;
+    viewport.scrollLeft = Math.max(
+      x + width + gutter - viewport.clientWidth + 1,
+      Math.min(x, viewport.scrollLeft),
+    );
+    viewport.scrollTop = Math.max(
+      y + 38 + (mobile ? 29 : 34) - viewport.clientHeight + 1,
+      Math.min(y, viewport.scrollTop),
+    );
+  }
   return (
-    <section className="sheetEditor">
-      <div className="sheetHeading">
-        <Sheet />
-        <textarea
-          ref={heading}
-          rows={1}
-          aria-label={tr("Spreadsheet")}
-          placeholder={tr("Untitled spreadsheet")}
-          value={title}
-          maxLength={180}
-          onChange={(e) => rename(e.target.value.replaceAll("\n", ""))}
-        />
-        <button
-          disabled={!undo.length}
-          aria-label={tr("Undo")}
-          onClick={() => {
-            forward([...redo, rows]);
-            change(undo.at(-1)!);
-            back(undo.slice(0, -1));
-          }}
-        >
-          <Undo2 />
-        </button>
-        <button
-          disabled={!redo.length}
-          aria-label={tr("Redo")}
-          onClick={() => {
-            back([...undo, rows]);
-            change(redo.at(-1)!);
-            forward(redo.slice(0, -1));
-          }}
-        >
-          <Redo2 />
-        </button>
-      </div>
+    <section className="sheetEditor" data-mobile={mobile}>
+      {!mobile && (
+        <div className="sheetHeading">
+          <Sheet />
+          <textarea
+            ref={heading}
+            rows={1}
+            aria-label={tr("Spreadsheet")}
+            placeholder={tr("Untitled spreadsheet")}
+            value={title}
+            maxLength={180}
+            onChange={(e) => rename(e.target.value.replaceAll("\n", ""))}
+          />
+          {controls}
+        </div>
+      )}
       <div className="sheetFormula">
-        <b>{address}</b>
-        <FunctionSquare />
-        <input
+        <button
+          type="button"
+          className="sheetAddress"
+          title={tr("Show active cell")}
+          aria-label={tr("Show active cell") + " " + address}
+          onClick={() => {
+            gridRef.current?.setActiveCell({ ...cell });
+            revealCell();
+          }}
+        >
+          {address}
+        </button>
+        <FormulaEditor
           key={address + ":" + raw}
-          aria-label={tr("Value or formula")}
-          defaultValue={raw}
-          readOnly={readOnly}
-          maxLength={8000}
-          spellCheck={false}
-          placeholder={tr("Value or formula")}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") e.currentTarget.value = raw;
-            if (["Enter", "Escape"].includes(e.key)) e.currentTarget.blur();
-          }}
-          onBlur={(e) => {
-            if (raw === e.target.value) return;
-            const next = Array.from(
-              { length: Math.max(rows.length, cell.row + 1) },
-              (_, i) => rows[i] ?? [],
-            );
-            const row = [...next[cell.row]];
-            while (row.length <= cell.col) row.push(null);
-            row[cell.col] = e.target.value;
-            next[cell.row] = row;
-            commit(next);
-          }}
+          {...{ model, rows, cell, address, raw, readOnly, revealCell }}
+          commit={(v) => commit(withValue(rows, cell, v))}
         />
       </div>
       <div ref={frame} className="sheetFrame">
         <Values.Provider value={values}>
           <DynamicDataSheetGrid<Row>
+            ref={gridRef}
             value={grid}
             height={height}
             rowHeight={38}
-            headerRowHeight={34}
+            headerRowHeight={mobile ? 29 : 34}
             lockRows
             disableContextMenu
             addRowsComponent={false}
@@ -220,7 +252,9 @@ export function SheetEditor({
         className="sheetFoot"
         style={readOnly ? { display: "none" } : undefined}
       >
+        {mobile && controls}
         <button
+          aria-label={tr("Add rows")}
           disabled={n >= maxRows}
           onClick={() =>
             commit([
@@ -233,9 +267,10 @@ export function SheetEditor({
           }
         >
           <Plus />
-          {tr("Add rows")}
+          {mobile ? tr("Rows") : tr("Add rows")}
         </button>
         <button
+          aria-label={tr("Add column")}
           disabled={count >= maxCols}
           onClick={() =>
             commit([
@@ -245,7 +280,7 @@ export function SheetEditor({
           }
         >
           <Plus />
-          {tr("Add column")}
+          {mobile ? tr("Column") : tr("Add column")}
         </button>
         <small>
           {n} × {count}

@@ -144,7 +144,7 @@ export function revision(
   const sheet=readSheet(blocks as import("@blocknote/core").Block[]);
   const board=readBoard(blocks as import("@blocknote/core").Block[]);
   const deck=readDeck(blocks as import("@blocknote/core").Block[]);
-  const body=todo?todo.filter(t=>t.section).map(t=>(t.done?"☑ ":"☐ ")+t.title).join("\n")+"\n"+todo.map(t=>[t.description,t.assignee,...t.labels,...t.checks.map(c=>c.text)].join(" ")).join("\n"):deck?deck.slides.flatMap(s=>s.items.map(i=>i.text)).filter(Boolean).join("\n"):board?board.elements.map(e=>e.text||e.name).filter(Boolean).join("\n"):sheet?sheet.map(row=>row.join("\t")).join("\n"):text;
+  const body=todo?todo.filter(t=>t.section).map(t=>(t.checkable===false?"":t.done?"☑ ":"☐ ")+t.title+(t.properties??[]).map(p=>" · "+p.name+" "+p.value).join("")).join("\n")+"\n"+todo.map(t=>[t.description,t.assignee,...t.labels,...t.checks.map(c=>c.text)].join(" ")).join("\n"):deck?deck.slides.flatMap(s=>s.items.map(i=>i.text)).filter(Boolean).join("\n"):board?board.elements.map(e=>e.text||e.name).filter(Boolean).join("\n"):sheet?sheet.map(row=>row.join("\t")).join("\n"):text;
   db.run(
     "insert into revisions(id,doc,chat,title,body,version,event,blocks) values(?,?,?,?,?,?,?,?)",
     [id, doc, chat, title, body, version, event, JSON.stringify(blocks)],

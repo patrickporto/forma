@@ -13,6 +13,16 @@ const repeat = z.enum([
 ]);
 const fields = z.object({
   title: name,
+  checkable: z.boolean().optional(),
+  properties: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(60),
+        value: z.string().max(300),
+      }),
+    )
+    .max(20)
+    .optional(),
   description: z.string().max(8000),
   priority: z.number().int().min(1).max(4),
   assignee: z.string().max(100),
@@ -26,6 +36,7 @@ const fields = z.object({
   done: z.boolean(),
 });
 const row = fields.extend({
+  ungrouped: z.literal(true).optional(),
   id: z.string().uuid(),
   section: z.string().uuid().nullable(),
   checks: z.array(z.object({ text: name, done: z.boolean() })).max(100),
@@ -49,6 +60,11 @@ export const todoSchema = z
     const sections = new Set(rows.filter((x) => !x.section).map((x) => x.id));
     return (
       sections.size > 0 &&
+      rows.filter((r) => r.ungrouped).length <= 1 &&
+      rows.every(
+        (r) =>
+          (!r.ungrouped || !r.section) && (r.checkable !== false || !r.done),
+      ) &&
       new Set(rows.map((x) => x.id)).size === rows.length &&
       rows.every((x) => !x.section || sections.has(x.section)) &&
       JSON.stringify(rows).length < 1800000
@@ -72,8 +88,54 @@ export function task(title: string, section: string | null = null): Task {
     completed: null,
   };
 }
+function rootSection(): Task {
+  return { ...task("Ungrouped"), ungrouped: true };
+}
+export function listContext(rows: Task[]) {
+  const root = rows.find((r) => r.ungrouped)?.id;
+  return {
+    sections: rows
+      .filter((r) => !r.section && !r.ungrouped)
+      .map(({ id, title }) => ({ id, name: title })),
+    items: rows
+      .filter((r) => r.section)
+      .map(
+        ({
+          id,
+          title,
+          section,
+          description,
+          checkable,
+          done,
+          properties,
+          labels,
+          checks,
+          due,
+          priority,
+          time,
+          assignee,
+          repeat,
+        }) => ({
+          id,
+          content: title,
+          sectionId: section === root ? null : section,
+          description: description || undefined,
+          checkable: checkable !== false,
+          done,
+          properties,
+          labels: labels.length ? labels : undefined,
+          checks: checks.length ? checks : undefined,
+          due: due ?? undefined,
+          time: time ?? undefined,
+          priority: priority === 4 ? undefined : priority,
+          assignee: assignee || undefined,
+          repeat: repeat === "none" ? undefined : repeat,
+        }),
+      ),
+  };
+}
 export function todoBlock(
-  rows: Task[] = [task("To do"), task("In progress")],
+  rows: Task[] = [rootSection()],
   id: string = v7(),
 ): Block {
   return {
@@ -93,7 +155,7 @@ export function todoBlock(
 export function readTodo(blocks?: Block[]) {
   const b = blocks?.[0];
   if (b?.type !== "codeBlock" || b.props.language !== "forma-todo") return;
-  if (blocks?.length !== 1) throw Error("Invalid task list");
+  if (blocks?.length !== 1) throw Error("Invalid list");
   return todoSchema.parse(
     JSON.parse(
       b.content.map((s) => (s.type === "text" ? s.text : "")).join(""),
@@ -125,6 +187,7 @@ export function nextDue(t: Task, today = iso()) {
   return iso(d);
 }
 export function complete(t: Task, done: boolean): Task {
+  if (t.checkable === false) return t;
   if (done && t.repeat !== "none")
     return {
       ...t,
@@ -170,44 +233,80 @@ export function quick(text: string, section: string) {
   if ((t.time || t.repeat !== "none") && !t.due) t.due = iso();
   return t;
 }
-export const todoInput = z.object({
+export const listInput = z.object({
   title: name,
   action: z.enum(["create", "update"]),
-  sections: z.array(name).optional(),
-  tasks: z
+  sections: z.array(name).max(500).optional(),
+  items: z
     .array(
-      fields.partial().extend({
-        title: name,
-        id: z.string().uuid().optional(),
-        section: name.optional(),
-        subtasks: z.array(name).optional(),
-      }),
+      fields
+        .omit({ title: true })
+        .partial()
+        .extend({
+          content: name.optional(),
+          id: z.string().uuid().optional(),
+          section: name.optional(),
+          sectionId: z.string().uuid().nullable().optional(),
+          checklist: z.array(name).max(100).optional(),
+        }),
     )
     .max(500),
 });
-export function composeTasks(
-  input: z.infer<typeof todoInput>,
+export function composeList(
+  input: z.infer<typeof listInput>,
   previous: Task[] = [],
 ) {
   const rows = previous.slice();
   function section(label: string) {
-    const found = rows.find((t) => !t.section && t.title === label);
+    const found = rows.find(
+      (t) => !t.section && !t.ungrouped && t.title === label,
+    );
     if (found) return found;
     const s = task(label);
     rows.push(s);
     return s;
   }
   input.sections?.forEach(section);
-  const first =
-    rows.find((t) => !t.section) ?? section(input.tasks[0]?.section || "To do");
-  for (const spec of input.tasks) {
-    const { id, section: group, subtasks, ...patch } = spec;
+  function root() {
+    const found = rows.find((r) => r.ungrouped);
+    if (found) return found;
+    const r = rootSection();
+    rows.unshift(r);
+    return r;
+  }
+  if (!rows.length && !input.items.length) root();
+  for (const spec of input.items) {
+    const {
+      id,
+      section: group,
+      sectionId,
+      content,
+      checklist,
+      ...patch
+    } = spec;
     const old = rows.find((t) => t.id === id && t.section);
-    if (id && !old) throw Error("Unknown task");
-    const item = { ...(old ?? task(spec.title, first.id)), ...patch };
-    if (group) item.section = section(group).id;
-    if (subtasks)
-      item.checks = subtasks.map(
+    if (id && !old) throw Error("Unknown item");
+    const title = content ?? old?.title;
+    if (!title) throw Error("Missing item content");
+    const destination =
+      sectionId === null
+        ? root().id
+        : (sectionId ??
+          (group ? section(group).id : (old?.section ?? root().id)));
+    if (!rows.some((r) => !r.section && r.id === destination))
+      throw Error("Unknown section");
+    const item = {
+      ...(old ?? task(title, destination)),
+      ...patch,
+      title,
+      section: destination,
+    };
+    if (item.checkable === false) {
+      item.done = false;
+      item.completed = null;
+    }
+    if (checklist)
+      item.checks = checklist.map(
         (text) =>
           old?.checks.find((c) => c.text === text) ?? { text, done: false },
       );
@@ -224,7 +323,7 @@ export function composeTasks(
 export function requestsTodo(text: string) {
   const s = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   return (
-    /^(?:(?:please|por favor|pode|can you|voce pode)\s+)*(?:crie|criar|cria|monte|faca|organize|gere|atualize|quero|create|make|build|update|prepare|add|adicione)\b[^.!?\n]{0,120}\b(?:lista de (?:tarefas|afazeres|pendencias)|tarefas|to[ -]?do(?: list)?|task list|kanban|checklist)\b/.test(
+    /^(?:(?:please|por favor|pode|can you|voce pode)\s+)*(?:crie|criar|cria|monte|faca|organize|gere|atualize|quero|create|make|build|update|prepare|add|adicione)\b[^.!?\n]{0,120}\b(?:lista de (?:tarefas|afazeres|pendencias|compras|supermercado|mercado|convidados|viagem|leituras?|livros|filmes|desejos|itens|ideias|materiais|presentes|referencias|contatos)|tarefas|to[ -]?do(?: list)?|(?:shopping|grocery|guest|packing|reading|book|wish|bucket|editable|interactive|task) list|wishlist|lista (?:editavel|interativa)|kanban|checklist)\b/.test(
       s,
     ) &&
     !/(?:site|website|app|aplicativo|documento|planilha|spreadsheet|tutorial|whiteboard|quadro branco)\b/.test(

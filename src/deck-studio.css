@@ -513,3 +513,153 @@ nav span {
   border: 1px solid #ddd;
   background: white;
 }
+.extraTools {
+  display: contents;
+}
+.moreTools {
+  display: none;
+}
+@media screen and (max-width: 650px) {
+  .editor {
+    position: relative;
+    background: white;
+    grid-template: 50px minmax(0, 1fr) / minmax(0, 1fr) 52px;
+  }
+  .editor[data-more="true"] {
+    grid-template-rows: 96px minmax(0, 1fr);
+  }
+  header {
+    padding: 3px 4px;
+    overflow: visible;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    height: 50px;
+  }
+  header i,
+  .present span {
+    display: none;
+  }
+  header button,
+  .bar button {
+    height: 42px;
+    padding: 0;
+  }
+  header button {
+    width: 100%;
+  }
+  .moreTools {
+    display: flex;
+  }
+  .moreTools[aria-expanded="true"] {
+    color: var(--focus);
+    background: #f2edf8;
+  }
+  .present,
+  .present:hover {
+    height: 40px;
+    width: 44px;
+    align-self: start;
+    margin: 5px 4px;
+    padding: 0;
+    border-radius: 13px;
+  }
+  .extraTools {
+    display: none;
+  }
+  .editor[data-more="true"] .extraTools {
+    position: absolute;
+    inset: 50px 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    border-top: 1px solid var(--line);
+    padding: 2px 5px;
+  }
+  .extraTools button {
+    max-width: 62px;
+  }
+  .workspace {
+    background: #f5f5f7;
+  }
+  main {
+    background: transparent;
+  }
+  .bar {
+    order: 1;
+    min-height: 44px;
+    gap: 1px;
+  }
+  .bar button {
+    width: 42px;
+  }
+  .bar > span {
+    color: #605c66;
+    font-weight: 600;
+    margin-right: 12px;
+  }
+  .notes {
+    order: 2;
+    margin: 0;
+    padding: 4px 6px;
+  }
+  .stage {
+    margin-top: 8px;
+  }
+  aside {
+    order: 1;
+    flex-basis: 74px;
+    align-items: center;
+    background: white;
+    border-top: 1px solid var(--line);
+    scroll-snap-type: x proximity;
+    scroll-padding: 8px;
+    padding: 4px 8px;
+    gap: 4px;
+  }
+  .thumb {
+    scroll-snap-align: start;
+    flex-basis: 106px;
+    height: 62px;
+    padding: 5px 6px 5px 0;
+    gap: 2px;
+  }
+  .thumb > span {
+    width: 17px;
+    font-weight: 600;
+  }
+  .workspace:has(section) aside {
+    display: none;
+  }
+  .workspace:has(section) :is(.bar, .notes) {
+    display: none;
+  }
+  section {
+    background: white;
+  }
+}
+@media screen and (max-width: 650px) and (max-height: 480px) {
+  .workspace {
+    flex-direction: column;
+  }
+  aside,
+  .notes,
+  .workspace:has(section) main {
+    display: none;
+  }
+  section {
+    width: 100%;
+    max-height: 100%;
+    flex: 1;
+  }
+  .bar {
+    min-height: 42px;
+  }
+}
+@media screen and (max-width: 650px) and (max-height: 480px) {
+  .notes:focus-within {
+    display: flex;
+  }
+  .workspace:has(.notes:focus-within) .bar {
+    display: none;
+  }
+}

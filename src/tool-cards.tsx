@@ -1,3 +1,4 @@
+import {MemoryActivity} from "./memory-activity";
 import {
   CheckCircle2,
   AlertCircle,
@@ -33,7 +34,7 @@ export function toolTitle(name: string) {
     case "save_persona": return tr("Persona");
     case "save_presentation": return tr("Presentation");
     case "save_whiteboard": return tr("Whiteboard");
-    case "save_tasks":return tr("Task list");
+    case "save_tasks":return tr("List");
     case "save_spreadsheet": return tr("Spreadsheet");
     case "save_document":
       return tr("Document");
@@ -95,7 +96,7 @@ export function ToolCall({
       : queued
         ? Clock3
         : CheckCircle2;
-  const count = result.sources?.length ?? result.matches;
+  const count = call.memories?.length ?? result.sources?.length ?? result.matches;
   return (
     <li className="traceCall" data-running={running}>
       {icon}
@@ -126,6 +127,7 @@ export function ToolCall({
         </summary>
         {open && (
           <div className="traceDetails">
+            {call.name==="memory_lookup" && <MemoryActivity refs={call.memories}/>}
             {job?.model && <><small>{tr("Image model")}</small><code>{job.model}</code></>}
             {job?.seed != null && <small>{tr("Seed")} · {job.seed}</small>}
             {job?.renderMs != null && <small>{tr("Rendering")} · {(job.renderMs / 1000).toFixed(1)} s</small>}

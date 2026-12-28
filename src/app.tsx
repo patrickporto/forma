@@ -1,5 +1,5 @@
 import {ListChecks} from "lucide-react";
-import {task as newTask,todoBlock} from "./todo";
+import {todoBlock} from "./todo";
 import {Collaboration} from "./live";
 import {GalleryHorizontal} from "lucide-react";
 import {deckBlock} from "./deck";
@@ -1851,7 +1851,7 @@ function App({
     try {
       if (!r) {
         await ensure();
-        edit([{ title: "", version: 0, chat, blocks:kind==="todo"?[todoBlock([newTask(tr("To do")),newTask(tr("In progress"))])]:kind==="slides"?[deckBlock()]:kind==="whiteboard"?[boardBlock()]:kind==="sheet"?[sheetBlock()]:undefined }]);
+        edit([{ title: "", version: 0, chat, blocks:kind==="todo"?[todoBlock()]:kind==="slides"?[deckBlock()]:kind==="whiteboard"?[boardBlock()]:kind==="sheet"?[sheetBlock()]:undefined }]);
         versionSet(0);
         return;
       }
@@ -2463,7 +2463,7 @@ function App({
               <span className="artifactMeta">
                 <strong>{r.body.replace(/ · v\d+$/, "")}</strong>
                 <small>
-                  {r.todo?tr("Task list"):r.slides?tr("Presentation"):r.whiteboard?tr("Whiteboard"):r.sheet ? tr("Spreadsheet") : r.html ? tr("Website") : tr("Document")} {tr("· Version")}{" "}
+                  {r.todo?tr("List"):r.slides?tr("Presentation"):r.whiteboard?tr("Whiteboard"):r.sheet ? tr("Spreadsheet") : r.html ? tr("Website") : tr("Document")} {tr("· Version")}{" "}
                   {r.version}
                 </small>
               </span>
@@ -3269,7 +3269,7 @@ function App({
                   library: { project: driveProject, parent: driveFolder },
                   version: 0,
                   title: source ? tr("Website") : "",
-                  blocks: kind==="todo"?[todoBlock([newTask(tr("To do")),newTask(tr("In progress"))])]:kind==="slides"?[deckBlock()]:kind==="whiteboard"?[boardBlock()]:kind==="sheet"?[sheetBlock()]:source ? [pageBlock(source)] : undefined,
+                  blocks: kind==="todo"?[todoBlock()]:kind==="slides"?[deckBlock()]:kind==="whiteboard"?[boardBlock()]:kind==="sheet"?[sheetBlock()]:source ? [pageBlock(source)] : undefined,
                 }]);
                 versionSet(0);
               }}
@@ -4185,7 +4185,7 @@ function App({
                     <button className="newChatArtifact" onClick={(e)=>openActions(e,[
                       {id:"slides",label:tr("Presentation"),run:()=>showDocument(undefined,"slides")},
                       {id:"whiteboard",label:tr("Whiteboard"),run:()=>showDocument(undefined,"whiteboard")},
-                      {id:"todo",label:tr("Task list"),run:()=>showDocument(undefined,"todo")},
+                      {id:"todo",label:tr("List"),run:()=>showDocument(undefined,"todo")},
                       {id:"sheet",label:tr("Spreadsheet"),run:()=>showDocument(undefined,"sheet")},
                       {id:"document",label:tr("New document"),run:()=>showDocument()},
                       {id:"site",label:tr("Create website with AI"),run:()=>{
@@ -4224,7 +4224,7 @@ function App({
                           <span className="artifactMeta">
                             <strong>{r.body.replace(/ · v\d+$/, "")}</strong>
                             <small>
-                              {r.todo?tr("Task list"):r.slides?tr("Presentation"):r.whiteboard?tr("Whiteboard"):r.sheet ? tr("Spreadsheet") : r.html ? tr("Website") : tr("Document")} ·{" "}
+                              {r.todo?tr("List"):r.slides?tr("Presentation"):r.whiteboard?tr("Whiteboard"):r.sheet ? tr("Spreadsheet") : r.html ? tr("Website") : tr("Document")} ·{" "}
                               {tr("Version")} {r.version}
                               {(documentId || docs[0].doc) === r.doc
                                 ? " " + tr("· In context")

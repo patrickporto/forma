@@ -4,7 +4,10 @@ import {
   quick,
   todoBlock,
   readTodo,
-  composeTasks,
+  composeList,
+  listContext,
+  listInput,
+  complete,
   nextDue,
   requestsTodo,
   todoSchema,
@@ -26,11 +29,11 @@ test("quick entry, chat routing and revision preservation", () => {
     time: "15:00",
   });
   const rows = readTodo([todoBlock([s, a])])!;
-  const updated = composeTasks(
+  const updated = composeList(
     {
       title: "Demo",
       action: "update",
-      tasks: [{ id: a.id, title: "Checked", section: "Test" }],
+      items: [{ id: a.id, content: "Checked", section: "Test" }],
     },
     rows,
   );
@@ -58,4 +61,69 @@ test("repeating dates retain month-end anchor and skip weekends", () => {
   expect(
     nextDue({ ...a, repeat: "weekdays", due: "2027-01-01" }, "2027-01-02"),
   ).toBe("2027-01-04");
+});
+test("plain lists have no required section or workflow and retain custom properties", () => {
+  expect(listContext(readTodo([todoBlock()])!)).toEqual({
+    sections: [],
+    items: [],
+  });
+  const original = composeList(
+    listInput.parse({
+      action: "create",
+      title: "Reading",
+      items: [
+        {
+          content: "Tomorrow 10:00",
+          checkable: false,
+          properties: [{ name: "Author", value: "Alex" }],
+        },
+        { content: "Read chapter", section: "Books" },
+      ],
+    }),
+  );
+  const data = listContext(readTodo([todoBlock(original)])!);
+  expect(data.sections.map((x) => x.name)).toEqual(["Books"]);
+  expect(data.items[0]).toMatchObject({
+    content: "Tomorrow 10:00",
+    sectionId: null,
+    checkable: false,
+  });
+  expect(
+    complete(
+      original.find((r) => r.id === data.items[0].id)!,
+      true,
+    ).done,
+  ).toBe(false);
+  const moved = composeList(
+    {
+      title: "Reading",
+      action: "update",
+      items: [
+        { id: data.items[0].id, sectionId: data.sections[0].id },
+        { id: data.items[1].id, sectionId: null },
+      ],
+    },
+    original,
+  );
+  expect(listContext(moved).items[0]).toMatchObject({
+    ...data.items[0],
+    sectionId: data.sections[0].id,
+  });
+  expect(listContext(moved).items[1].sectionId).toBeNull();
+  expect(() =>
+    composeList({ action: "create", title: "Empty", items: [{}] }),
+  ).toThrow();
+});
+test("recognizes practical lists without hijacking ordinary questions", () => {
+  for (const prompt of [
+    "Crie uma lista de supermercado",
+    "Crie uma lista de livros",
+    "Make a packing list",
+  ])
+    expect(requestsTodo(prompt)).toBe(true);
+  for (const prompt of [
+    "Quais livros você recomenda?",
+    "Crie uma planilha com a lista de compras",
+  ])
+    expect(requestsTodo(prompt)).toBe(false);
 });
