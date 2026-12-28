@@ -15,66 +15,243 @@
     <link rel="apple-touch-icon" href="/icons/180.png" />
     <link rel="icon" type="image/png" href="/icons/32.png" />
     <title>Forma · Local studio</title>
+    <link rel="modulepreload" href="/assets/app.js" />
     <style>
       body {
         margin: 0;
         background: #fcfbf8;
       }
       .boot {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
         display: grid;
-        min-height: 100dvh;
-        place-content: center;
-        justify-items: center;
-        gap: 14px;
-        font: 500 15px system-ui;
-        color: #605c56;
+        place-items: center;
+        box-sizing: border-box;
+        overflow: auto;
+        padding: max(24px, env(safe-area-inset-top)) 22px
+          max(24px, env(safe-area-inset-bottom));
+        background: #fcfbf8;
+        color: #292626;
+        font:
+          400 14px/1.55 system-ui,
+          sans-serif;
         text-align: center;
-        padding: 0 20px;
+        user-select: none;
+        --brand: var(--accent, #74265f);
       }
-      .boot img {
-        width: 72px;
-        height: 72px;
+      .boot .bootContent {
+        width: min(100%, 320px);
+        padding-top: 46px;
       }
+      .boot .signature {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font:
+          650 36px/1.1 system-ui,
+          sans-serif;
+        letter-spacing: -1.9px;
+      }
+      .boot svg {
+        width: 36px;
+        height: 36px;
+        fill: var(--brand);
+      }
+      .boot path {
+        animation: formaFold 2s ease-in-out infinite;
+      }
+      .boot path:nth-child(2) {
+        animation-delay: 120ms;
+      }
+      .boot path:first-child {
+        animation-delay: 240ms;
+      }
+      .boot .track {
+        height: 3px;
+        width: 144px;
+        margin: 26px auto 0;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #eae6e6;
+      }
+      .boot .track::after {
+        content: "";
+        display: block;
+        height: 100%;
+        width: 42%;
+        border-radius: inherit;
+        background: var(--brand);
+        animation: formaGlide 1.55s ease-in-out infinite alternate;
+      }
+      .boot p {
+        color: #696365;
+        margin: 16px auto 0;
+        min-height: 44px;
+        text-wrap: balance;
+      }
+      .boot button[hidden] { display: none !important; }
       .boot button {
-        font: inherit;
-        padding: 12px 18px;
-        border: 1px solid #d8d5cb;
-        border-radius: 30px;
-        background: white;
-        color: inherit;
+        min-height: 44px;
+        padding: 10px 20px;
+        border: 0;
+        border-radius: 24px;
+        background: var(--brand);
+        color: #fff;
+        font: 600 14px system-ui;
+        cursor: pointer;
+      }
+      .boot button:focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 4px;
+      }
+      .boot button:active {
+        transform: scale(0.97);
+      }
+      .boot[data-failed] .track {
+        visibility: hidden;
+      }
+      .boot[data-failed] path {
+        animation: none;
+      }
+      .boot[data-ready] {
+        pointer-events: none;
+        animation: formaExit 180ms ease-out forwards;
+      }
+      @keyframes formaGlide {
+        to {
+          transform: translateX(138%);
+        }
+      }
+      @keyframes formaFold {
+        0%,
+        60%,
+        100% {
+          transform: translateY(0);
+        }
+        30% {
+          transform: translateY(-1.3px);
+          opacity: 0.55;
+        }
+      }
+      @keyframes formaExit {
+        to {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot path,
+        .boot .track::after,
+        .boot[data-ready] {
+          animation: none;
+        }
+        .boot .track::after {
+          width: 100%;
+          opacity: 0.5;
+        }
       }
     </style>
-    <link rel="stylesheet" href="/assets/katex.css" />
-    <link rel="stylesheet" href="/assets/app.css" />
   </head>
   <body>
-    <div id="root">
-      <div class="boot" role="status">
-        <img alt="Forma" src="/icons/192.png" /><span
-          >Opening your workspace…</span
-        ><button hidden onclick="location.reload()">Try again</button>
+    <div id="root" inert></div>
+    <div class="boot">
+      <div class="bootContent">
+        <div class="signature">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              d="M3 15V12C3 5.9 7.9 1 14 1H30C30 5.97 25.97 10 21 10H13C8.45 10 5.35 11.8 3 15Z"
+            />
+            <path
+              d="M3 25V23C3 16.92 7.92 12 14 12H25C25 16.97 20.97 21 16 21H12C8.04 21 5.23 22.42 3 25Z"
+            />
+            <path d="M3 31C3 26.58 6.58 23 11 23H14C14 27.42 10.42 31 6 31Z" />
+          </svg>
+          Forma
+        </div>
+        <div class="track" aria-hidden="true"></div>
+        <p role="status" aria-live="polite"></p>
+        <button type="button" hidden onclick="location.reload()">
+          Try again
+        </button>
+        <noscript>Enable JavaScript to open Forma.</noscript>
       </div>
     </div>
     <script>
-      const portuguese = /(?:^|;\s*)forma_language=pt-BR(?:;|$)/.test(
-        document.cookie,
-      );
-      if (portuguese) {
-        document.documentElement.lang = "pt-BR";
-        document.title = "Forma · Estúdio local";
-        document.querySelector(".boot span").textContent =
-          "Abrindo seu espaço…";
-        document.querySelector(".boot button").textContent = "Tentar novamente";
-      }
-      function retryBoot() {
+      (() => {
+        const pt = /(?:^|;\s*)forma_language=pt-BR(?:;|$)/.test(
+          document.cookie,
+        );
         const boot = document.querySelector(".boot");
-        if (!boot) return;
-        boot.querySelector("span").textContent = portuguese
-          ? "Não foi possível conectar ao Forma."
-          : "Could not connect to Forma.";
-        boot.querySelector("button").hidden = false;
-        addEventListener("online", () => location.reload(), { once: true });
-      }
+        const root = document.getElementById("root");
+        const message = boot.querySelector("p");
+        const retry = boot.querySelector("button");
+        if (pt) {
+          document.documentElement.lang = "pt-BR";
+          document.title = "Forma · Estúdio local";
+          retry.textContent = "Tentar novamente";
+        }
+        let styled = false;
+        const opening = setTimeout(() => {
+          message.textContent = pt
+            ? "Abrindo seu espaço…"
+            : "Opening your workspace…";
+        }, 1200);
+        const slow = setTimeout(() => {
+          message.textContent = pt
+            ? "A abertura está demorando mais que o habitual."
+            : "This is taking longer than usual.";
+          retry.hidden = false;
+        }, 10000);
+        function stopTimers() {
+          clearTimeout(opening);
+          clearTimeout(slow);
+        }
+        function reconnect() {
+          location.reload();
+        }
+        window.retryBoot = () => {
+          if (boot.hasAttribute("data-ready")) return;
+          stopTimers();
+          boot.dataset.failed = "";
+          message.textContent = navigator.onLine
+            ? pt
+              ? "Não foi possível abrir o Forma."
+              : "Could not open Forma."
+            : pt
+              ? "Sem conexão. Vamos tentar de novo quando a rede voltar."
+              : "You're offline. We'll retry when you reconnect.";
+          retry.hidden = false;
+          addEventListener("online", reconnect, { once: true });
+        };
+        function ready() {
+          if (!styled || !root.firstElementChild) return;
+          observer.disconnect();
+          stopTimers();
+          removeEventListener("online", reconnect);
+          root.removeAttribute("inert");
+          boot.dataset.ready = "";
+          boot.setAttribute("aria-hidden", "true");
+          if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+            boot.remove();
+          else setTimeout(() => boot.remove(), 200);
+        }
+        const observer = new MutationObserver(ready);
+        observer.observe(root, { childList: true });
+        for (const name of ["app", "katex"]) {
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = "/assets/" + name + ".css";
+          if (name === "app") {
+            link.onload = () => {
+              styled = true;
+              ready();
+            };
+            link.onerror = window.retryBoot;
+          }
+          document.head.append(link);
+        }
+      })();
     </script>
     <script type="module" src="/assets/app.js" onerror="retryBoot()"></script>
   </body>

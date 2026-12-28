@@ -26,6 +26,7 @@ try {
   p.setDefaultTimeout(4500);
   const password = crypto.randomUUID();
   async function submit(page: typeof p, email: string) {
+    await page.locator("[name=email]").waitFor();
     if (await page.locator("[name=name]").count()) await page.fill("[name=name]", "Test User");
     await page.fill("[name=email]", email);
     await page.fill("[name=password]", password);
@@ -37,7 +38,23 @@ try {
   await p
     .context()
     .addCookies([{ name: "forma_language", value: "pt-BR", url: base }]);
+  const loading = await browser.newPage();
+  loading.setDefaultTimeout(4500);
+  await loading.setViewportSize({width: 375,height: 667});
+  await loading.emulateMedia({reducedMotion:"reduce"});
+  let release!:()=>void;
+  const delay = new Promise<void>(resolve=>{release=resolve});
+  await loading.route("**/session",async route=>{await delay;await route.abort()});
+  await loading.goto(base,{waitUntil:"commit"});
+  await loading.getByText("Abrindo seu espaço…").waitFor();
+  assert(await loading.locator(".boot button").isHidden());
+  assert.equal(await loading.locator(".boot path").first().evaluate(el=>getComputedStyle(el).animationName),"none");
+  await loading.screenshot({path:"/tmp/forma-boot.png"});
+  release();
+  await loading.getByRole("button",{name:"Tentar novamente"}).waitFor();
+  await loading.close();
   await p.goto(base);
+  await p.locator(".boot").waitFor({state:"detached"});
   assert.equal((await p.request.get(base + "workspace")).status(), 401);
   await submit(p, "admin@example.org");
   p.setDefaultTimeout(6500);
