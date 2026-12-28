@@ -1,3 +1,4 @@
+import {localSpec} from "./stdio-spec"
 import { tr } from "./i18n";
 import type { Database } from "bun:sqlite";
 import { randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
@@ -36,7 +37,8 @@ export const mcpSchema = z
       .string()
       .trim()
       .max(2048)
-      .refine((value) => base.safeParse(value).success),
+      .refine((value) => !!localSpec(value) || base.safeParse(value).success),
+    ownerId: z.string().uuid().optional(),
     key: secret.optional(),
     timeoutSeconds: z.number().int().min(1).max(600).optional(),
     automatic:z.boolean().optional(),
@@ -44,11 +46,20 @@ export const mcpSchema = z
   })
   .strict();
 export type McpServer = z.infer<typeof mcpSchema>;
+function bindSession(server: McpServer): McpServer {
+  if (!localSpec(server.url)?.cli) return server;
+  const path = "data/azure-devops.owner";
+  const ownerId = existsSync(path) ? readFileSync(path, "utf8").trim() : "";
+  return { ...server, ownerId: ownerId || "00000000-0000-0000-0000-000000000000" };
+}
+export function assignedServers(account: {id:string;admin:number|boolean}) {
+  return config.mcp.filter(s => s.ownerId ? s.ownerId === account.id : !!account.admin);
+}
 export function resolveMcp(server: McpServer) {
   const prior = config.mcp.find(
     (s) => s.name === server.name && s.url === server.url,
   );
-  return { ...server, key: server.key ?? prior?.key ?? "" };
+  return bindSession({ ...server, key: server.key ?? prior?.key ?? "" });
 }
 const schema = z
   .object({
@@ -138,6 +149,7 @@ export function initConfig(database: Database) {
     for (const k of secrets) if (saved[k]) saved[k] = decrypt(saved[k]!);
   }
   config = schema.parse({ ...defaults, ...saved });
+  config.mcp = config.mcp.map(bindSession);
 }
 export function publicConfig() {
   const safe = { ...config };

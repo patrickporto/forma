@@ -50,6 +50,10 @@ curl -fsSL https://raw.githubusercontent.com/patrickporto/forma/main/install.sh 
 
 Install [Bun](https://bun.sh/) and start an OpenAI-compatible Chat Completions endpoint with streaming and tool calling. For image generation and editing, also run [ComfyUI](https://github.com/Comfy-Org/ComfyUI) with the models and nodes referenced in [workflows](workflows). Forma does not download model weights or start inference servers.
 
+For optional **Krea 2 editing**, install [ComfyUI-Krea2Edit 2.0](https://github.com/lbouaraba/comfyui-krea2edit) alongside the [Krea 2 Turbo workflow weights](workflows/generate_krea2.json). The Qwen3-VL 4B encoder needs vision weights. Place one or both [V2 adapters](https://huggingface.co/conradlocke/krea2-identity-edit) in ComfyUI’s `models/loras` directory. Keep the original filenames `krea2_general_edit_v2.safetensors` and `krea2_identity_edit_v2.safetensors`. The smaller `_r128` and `_r64` variants also work. [Commercial use requires a separate license from the author](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE_V2.md).
+
+Restart ComfyUI and select Krea 2 Turbo under **Editing model** in Forma. Auto uses General for ordinary edits and Identity for explicit likeness requests or a scene with one additional subject reference. With just one adapter installed, Auto uses that adapter for single-image edits. Leave fidelity blank for the defaults of 4 and 2 respectively. The [edit workflow](workflows/edit_krea2.json) preserves the source aspect ratio at approximately one megapixel. Keep Qwen Image 2.1 installed for masks, expansion and reference sets that Krea cannot handle.
+
 ```sh
 git clone https://github.com/patrickporto/forma.git
 cd forma
@@ -132,3 +136,11 @@ bun run build
 For an end-to-end chart test, run `bun test-charts.ts` after building. It uses a temporary database, a simulated provider and Chromium at `/usr/bin/chromium`.
 
 When [reporting a bug](https://github.com/patrickporto/forma/issues), include the steps to reproduce it, your Bun version and the provider type. Remove credentials and private prompts from logs and screenshots.
+
+### Server-installed MCP tools
+
+On Linux, install Node.js 22+, npm and Bubblewrap with user namespaces available to the Forma service. In Settings → Global MCP Servers → Install on server, choose Azure DevOps or a trusted npm package with an exact version and a Node.js CLI as its first binary. Enter one argument per line. Arguments are visible in configuration. Use the separate token field for credentials. Save changes to activate the connection.
+
+Packages persist under the service account’s `~/.local/share/forma-mcp`. Installation skips lifecycle scripts. Each stdio process runs with read-only package and system mounts, temporary storage and network access. Only administrators can install these servers. By default administrators can invoke them. Selecting a single account under Who can use this server replaces administrator access. For host Azure sessions, data/azure-devops.owner must contain the authorized account UUID. A missing binding disables access. Removing a connection leaves the package on disk.
+
+For Azure DevOps, enter the organization slug and optional default project. Set a minimally scoped personal access token in the connection. Tool discovery does not verify authentication. Test with `/mcp azure-devops/core_list_projects {}`. A host configured with the CLI option uses the service account’s Azure CLI session when no PAT is set.

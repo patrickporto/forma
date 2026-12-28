@@ -1,8 +1,11 @@
+import {serversFor,withMicrosoftToken} from "./microsoft365"
+import {azurePackage,localSpec,stdioUrl} from "./stdio-spec"
+import {localTransport} from "./stdio-mcp"
 import type { TraceCall } from "./answer-activity";
 import { personal, personalFetch } from "./personal-mcp";
 import { createMCPClient } from "@ai-sdk/mcp";
 import { generateText, tool, jsonSchema, type LanguageModel } from "ai";
-import { config, type McpServer } from "./instance";
+import { type McpServer } from "./instance";
 import { tr } from "./i18n";
 
 export const mcpCommand =
@@ -22,10 +25,12 @@ async function connect(
     ?.trim()
     .replace(/^Bearer\s+/i, "")
     .trim();
+  const local = !privateTool && server.url.startsWith("stdio:") ? await localTransport(server.url,server.key,signal) : undefined;
+  if(local && trace){trace.stdio=true; trace.method="initialize"}
   const pending = createMCPClient({
     name: "Forma",
     maxRetries: 0,
-    transport: {
+    transport: local ?? {
       type: "http",
       url: server.url,
       redirect: "error",
@@ -75,7 +80,7 @@ async function connect(
   });
   // Some transports acknowledge initialization without returning a response.
   return new Promise<Awaited<typeof pending>>((resolve, reject) => {
-    const cancel = () => reject(signal.reason);
+    const cancel = () => {void local?.close().catch(()=>{});reject(signal.reason)};
     signal.addEventListener("abort", cancel, { once: true });
     pending
       .then((client) => {
@@ -196,6 +201,9 @@ export async function discover(
   privateTool = false,
   signal = new AbortController().signal,
 ) {
+  const spec = localSpec(server.url);
+  // Listing Azure tools does not require access to the host identity.
+  if (spec?.cli) server = {...server, url:stdioUrl({...spec,cli:false}),key:""};
   return (await loadDefinitions(server, privateTool, signal, 7500)).map(
     (t) => ({
       name: t.name,
@@ -219,7 +227,7 @@ export async function runMcp(
   const [, name, requested, input = ""] = match;
   const privateTool = name.startsWith("me:");
   const available = () =>
-    privateTool ? personal(account.id) : account.admin ? config.mcp : [];
+    privateTool ? personal(account.id) : serversFor(account);
   const server = available().find(
     (s) =>
       s.name === (privateTool ? name.slice(3) : name) && permits(s, requested),
@@ -230,13 +238,17 @@ export async function runMcp(
         "This MCP tool is not enabled. Check the server and tool in Settings.",
       ),
     );
+  const spec = localSpec(server.url);
+  if (spec?.pkg===azurePackage && !spec.cli && !server.key?.trim())
+    throw Error(tr("Enter a PAT to access Azure DevOps."));
   const signal = AbortSignal.any([
     abort,
     AbortSignal.timeout(60_000 + executionMs(server)),
   ]);
   try {
-    const client = await connect(server, signal, privateTool, trace);
+    const client = await connect(await withMicrosoftToken(server), signal, privateTool, trace);
     try {
+      if(trace?.stdio) trace.method="tools/list"
       const definition = (await definitions(client, signal)).find(
         (t) => t.name === requested,
       );
@@ -314,6 +326,7 @@ export async function runMcp(
           ),
         );
       inspect?.(Object.keys(args));
+      if(trace?.stdio) trace.method="tools/call"
       const result = await client.callTool({
         name: requested,
         arguments: args,
@@ -419,9 +432,7 @@ export async function chatMcp(
 ) {
   const entries = [
     ...personal(account.id).map((server) => ({ server, privateTool: true })),
-    ...(account.admin
-      ? config.mcp.map((server) => ({ server, privateTool: false }))
-      : []),
+    ...serversFor(account).map((server) => ({ server, privateTool: false })),
   ];
   const named = entries.filter((e) => namedLookup(text, e.server));
   const focused = named.length === 1 ? named[0] : undefined;
@@ -507,9 +518,7 @@ export async function menuTools(
 ) {
   const servers = [
     ...personal(user.id).map((server) => ({ server, privateTool: true })),
-    ...(user.admin
-      ? config.mcp.map((server) => ({ server, privateTool: false }))
-      : []),
+    ...serversFor(user).map((server) => ({ server, privateTool: false })),
   ];
   return (
     await Promise.all(

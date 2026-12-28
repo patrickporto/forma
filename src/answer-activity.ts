@@ -32,7 +32,7 @@ export type ActivityLog = {
     job?: { status: string; progress?: number; seed?: number; model?: string; renderMs?: number };
     args?: string;
     result?: string;
-    mcp?: { method?: string; http?: number; timeout?: boolean; rejected?: boolean; rpc?: number };
+    mcp?: { stdio?:boolean; method?: string; http?: number; timeout?: boolean; rejected?: boolean; rpc?: number };
     state?: "done" | "error";
   }[];
 

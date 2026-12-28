@@ -29,7 +29,7 @@ const endpoint = Bun.serve({
       return respond({
         tools: ["lookup", "change", "blocked"].map((name) => ({
           name,
-          description: "Lookup by tag",
+          description: name === "lookup" ? "Lookup by tag" : "Update by tag",
           inputSchema: {
             type: "object",
             properties: { tag: { type: "string" } },
@@ -124,7 +124,9 @@ try {
   p.setDefaultTimeout(6000);
   const password = crypto.randomUUID();
   async function submit(page: typeof p, email: string) {
-    if (await page.locator("[name=name]").count()) await page.fill("[name=name]", "Test User");
+    await page.locator("[name=email]").waitFor();
+    if (await page.locator("[name=name]").count())
+      await page.fill("[name=name]", "Test User");
     await page.fill("[name=email]", email);
     await page.fill("[name=password]", password);
     if (await page.locator("[name=confirm]").count())
@@ -148,19 +150,40 @@ try {
   const button = (name: string) =>
     p.getByRole("button", { name, exact: true }).first();
   await button("Settings").click();
-  await button("Instance").click();
-  await p.getByText("Global MCP Servers", { exact: true }).click();
+
+  await button("Global MCP Servers").click();
   await button("Add server").click();
   await p.getByLabel("Server name", { exact: true }).fill(config.name);
   await p.getByLabel("Streamable HTTP", { exact: true }).fill(config.url);
   await p.locator(".mcpConnection input[type=password]").fill(token);
-  await p.getByRole("switch",{name:"Automatically include new tools"}).click();
+  await p.locator(".mcpConnection[data-state=online]").waitFor();
+
+  await p.locator(".mcpTabs button").last().click();
+  await p.setViewportSize({ width: 375, height: 760 });
+  await p.getByRole("searchbox", { name: "Search tools" }).fill("lookup");
+  assert.equal(await p.locator(".mcpTool").count(), 1);
+  await button("Details · lookup").click();
+  await p.locator(".mcpDescription").waitFor();
+  await p.getByRole("searchbox", { name: "Search tools" }).fill("");
+  await p.locator(".mcpTool").last().waitFor();
+  assert(
+    await p
+      .locator(".mcpHub")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p
+    .getByRole("switch", { name: "Automatically include new tools" })
+    .click();
+  assert.equal(await p.locator(".mcpTool [aria-pressed=true]").count(), 3);
+  await p.getByRole("button", { name: "Deselect visible" }).click();
   for (const tool of config.tools)
     await p.locator(".mcpTools").getByText(tool, { exact: true }).click();
   const saving = p.waitForResponse(
     (r) => r.url() === base + "instance" && r.request().method() === "POST",
   );
-  await p.locator(".instanceForm footer .dark").click();
+  await p.locator(".instanceActions .dark").click();
   const saved = await saving;
   await button("Close settings").click();
   assert.equal(saved.status(), 200, await saved.text());

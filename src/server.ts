@@ -1,3 +1,5 @@
+import {serversFor,microsoftLogin} from "./microsoft365"
+import {installPackage} from "./stdio-mcp"
 import {readTodo,requestsTodo,listContext,listInput,composeList,todoBlock,todoSchema} from "./todo";
 import {links as liveLinks,live,canvasSync} from "./collaboration";
 import {deckPage,manageDeck,syncDeck,liveDeck} from "./deck-room";
@@ -1446,6 +1448,7 @@ const app = new Elysia({
       body: t.Object({ html: t.String({ maxLength: 300000 }) }),
     },
   )
+  .post("/mcp/microsoft365",({user,body})=>microsoftLogin(user?.id,body.action),{body:t.Object({action:t.String()})})
   .get("/mcp/personal",({user})=>user?personalView(user.id):new Response(tr("Access denied."),{status:403}))
   .post("/mcp/personal",({user,body})=>user?(savePersonal(user.id,body)??new Response(tr("Use unique names and public HTTPS endpoints."),{status:400})):new Response(tr("Access denied."),{status:403}))
   .post("/mcp/personal/discover",async({user,body,request})=>{
@@ -1456,6 +1459,11 @@ const app = new Elysia({
     catch(error){return discoveryError(error)}
   })
   .get("/mcp/tools",({user,request})=>user?menuTools(user,request.signal):new Response(tr("Access denied."),{status:403}))
+  .post("/mcp/install",async({user,body})=>{
+    if(!user?.admin)return new Response(tr("Access denied."),{status:403})
+    try{await installPackage(body.pkg);return {installed:true}}
+    catch{return new Response("Installation failed",{status:400})}
+  },{body:t.Object({pkg:t.String({maxLength:160})})})
   .post("/mcp/discover", async ({ user, body,request }) => {
     if (!user?.admin)
       return new Response(tr("Access denied."), { status: 403 });
@@ -2300,7 +2308,7 @@ const app = new Elysia({
           const creation:typeof body.creation=resume?.creation??body.creation;
           const mode=autonomy(owner);
           const mcp = resume ? null : text.trim().match(mcpCommand);
-          if (/^\/mcp(?:\s|$)/i.test(text.trim()) && !user?.admin && !(user && mcp?.[1].startsWith("me:")))
+          if (/^\/mcp(?:\s|$)/i.test(text.trim()) && !(user && mcp && (mcp[1].startsWith("me:") || serversFor(user).some(s=>s.name===mcp[1]))))
             return new Response(tr("Access denied."), { status: 403 });
           if (body.editImage && (!image || creation || !text.trim()))
             return new Response(

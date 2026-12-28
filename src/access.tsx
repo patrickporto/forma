@@ -342,7 +342,7 @@ export function Instance({
         ) : done ? (
           <span role="status">{tr("Changes saved")}</span>
         ) : (
-          <span>{tr("These settings apply to all users.")}</span>
+          <span>{section==="mcp"?tr("Administrator connections"):tr("These settings apply to all users.")}</span>
         )}
         <button
           type="submit"
