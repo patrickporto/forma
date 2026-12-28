@@ -140,3 +140,44 @@
     padding: 14px;
   }
 }
+.userDirectory {
+  min-width: 0;
+  border-top: 1px solid #8883;
+  padding-top: 12px;
+}
+.userDirectory div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.userDirectory > div {
+  padding: 10px 0;
+  font-size: 14px;
+  justify-content: space-between;
+}
+.userDirectory > div[data-state] {
+  border-bottom: 1px solid #8882;
+}
+.userDirectory span {
+  overflow-wrap: anywhere;
+  flex: 1 1 150px;
+}
+.userDirectory small {
+  display: block;
+  color: var(--muted);
+}
+.userDirectory [data-state="pending"] small {
+  color: #985b14;
+}
+.settings .userDirectory button {
+  background: var(--tint, #8881);
+  padding: 7px 10px;
+  border-radius: 10px;
+  min-height: 38px;
+  font-size: 13px;
+}
+.settings .userDirectory [data-state="pending"] button:first-child {
+  background: var(--accent);
+  color: white;
+}

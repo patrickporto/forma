@@ -109,7 +109,7 @@ import { type ChartData } from "./chart-data";
 import { publishedPage, sharing, publicOrigin } from "./publications";
 import { randomBytes } from "node:crypto";
 import { nameChat, titleJobs } from "./titles";
-import { identify, authenticate, setupNeeded, logout } from "./accounts";
+import { directory, changeAccess, identify, authenticate, setupNeeded, logout } from "./accounts";
 import { config, configure, publicConfig, webSearch } from "./instance";
 import {
   canLearn,
@@ -1465,6 +1465,9 @@ const app = new Elysia({
       );
     }
   })
+  .get("/instance/users",({user})=>user?.admin?directory():new Response(tr("Access denied."),{status:403}))
+  .post("/instance/users",({user,body})=>user?.admin?changeAccess.immediate(body.id,body.action):new Response(tr("Access denied."),{status:403}),
+    {body:t.Object({id:uuid,action:t.Union([t.Literal("approve"),t.Literal("decline"),t.Literal("enable"),t.Literal("disable")])})})
   .get("/instance", ({ user }) =>
     user?.admin
       ? publicConfig()

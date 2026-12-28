@@ -62,7 +62,16 @@ try {
   assert.equal((await g.request.get(base + "workspace")).status(), 401);
   await g.reload();
   await g.getByText("Criar conta", { exact: true }).click();
-  await submit(g, data.email);
+  await g.fill("[name=email]",data.email);
+  await g.fill("[name=password]",password);
+  await g.fill("[name=confirm]",password);
+  await g.click("form .dark");
+  await g.locator(".accountForm [role=status]").waitFor();
+  const members=await (await p.request.get(base+"instance/users")).json();
+  const member=members.find((x:any)=>x.email===data.email);
+  assert.equal(member.status,"pending");
+  assert.equal((await p.request.post(base+"instance/users",{data:{id:member.id,action:"approve"}})).status(),200);
+  await submit(g,data.email);
   assert.equal(
     (
       await g.request.post(base + "instance", { data: { guests: true } })

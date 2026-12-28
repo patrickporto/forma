@@ -248,6 +248,34 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect((await a("image-routing", rules)).status).toBe(403);
     expect((await b("image-preferences", {})).status).toBe(403);
     const adminCookie = setup.headers.get("set-cookie")!.split(";")[0];
+    const manage = (path:string,body?:unknown,cookie=adminCookie)=>fetch(host+path,{
+      method:body?"POST":"GET", headers:{cookie,"Content-Type":"application/json"},body:JSON.stringify(body)
+    });
+    const credentials={email:"pending@example.test",password:crypto.randomUUID()};
+    const auth=(action:string)=>manage("auth",{action,...credentials},"");
+    expect((await auth("register")).status).toBe(403);
+    expect((await manage("instance",{registration:true})).ok).toBe(true);
+    const pending=await auth("register");
+    expect(pending.status).toBe(202);
+    expect(pending.headers.has("set-cookie")).toBe(false);
+    expect((await auth("login")).status).toBe(403);
+    const members=await (await manage("instance/users")).json() as any[];
+    const member=members.find(x=>x.email===credentials.email);
+    expect(member.status).toBe("pending");
+    expect(member.password).toBeUndefined();
+    const transition=(action:string,id=member.id)=>manage("instance/users",{id,action});
+    expect((await a("instance/users")).status).toBe(403);
+    expect((await a("instance/users",{id:member.id,action:"approve"})).status).toBe(403);
+    expect((await transition("disable",members.find(x=>x.admin).id)).status).toBe(409);
+    expect((await transition("approve")).ok).toBe(true);
+    const sessionCookie=(await auth("login")).headers.get("set-cookie")!.split(";")[0];
+    expect((await manage("workspace",undefined,sessionCookie)).ok).toBe(true);
+    expect((await transition("disable")).ok).toBe(true);
+    expect((await auth("login")).status).toBe(403);
+    expect((await transition("enable")).ok).toBe(true);
+    expect((await manage("workspace",undefined,sessionCookie)).status).toBe(401);
+    expect((await auth("login")).ok).toBe(true);
+    expect((await manage("instance",{registration:false})).ok).toBe(true);
     expect(
       (
         await fetch(host + "image-routing", {

@@ -23,6 +23,7 @@ export function AccessForm({
   access: Access;
   cancel?: () => void;
 }) {
+  const [pending, notify] = useState(false);
   const [signup, register] = useState(false),
     [busy, wait] = useState(false),
     [error, report] = useState("");
@@ -39,6 +40,8 @@ export function AccessForm({
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy) return;
+        const form = e.currentTarget;
+        notify(false);
         const values = new FormData(e.currentTarget);
         const password = String(values.get("password"));
         if (action !== "login" && password !== values.get("confirm")) {
@@ -58,6 +61,13 @@ export function AccessForm({
             }),
           });
           if (!response.ok) throw Error(await response.text());
+          if (response.status === 202) {
+            form.reset();
+            register(false);
+            notify(true);
+            wait(false);
+            return;
+          }
           location.reload();
         } catch (e) {
           report(e instanceof Error ? e.message : tr("Connection failed."));
@@ -118,6 +128,14 @@ export function AccessForm({
           />
         </label>
       )}
+      {pending && (
+        <p role="status">
+          {tr(
+            "Request received. Sign in after an administrator approves your account.",
+          )}
+        </p>
+      )}
+      {signup && <p>{tr("New accounts require administrator approval.")}</p>}
       {error && <p role="alert">{error}</p>}
       <button className="dark" disabled={busy}>
         {busy ? tr("Please wait…") : label}
@@ -127,6 +145,7 @@ export function AccessForm({
         <button
           type="button"
           onClick={() => {
+            notify(false);
             register(!signup);
             report("");
           }}
@@ -320,8 +339,9 @@ export function Instance({
             {toggle(
               "registration",
               tr("Allow registration"),
-              tr("New accounts do not receive administrator privileges."),
+              tr("New accounts require administrator approval."),
             )}
+            <UserDirectory />
           </>
         )}
         {section === "language-model" && (
@@ -465,5 +485,152 @@ export function Instance({
         )}
       </fieldset>
     </form>
+  );
+}
+
+type Member = {
+  id: string;
+  email: string;
+  status: "active" | "disabled" | "pending";
+  admin: number;
+};
+function UserDirectory() {
+  const [rows, set] = useState<Member[]>([]),
+    [busy, wait] = useState(true),
+    [error, report] = useState(""),
+    [filter, search] = useState(""),
+    [confirm, choose] = useState("");
+  async function load(id?: string, action?: string) {
+    wait(true);
+    report("");
+    choose("");
+    try {
+      const response = await fetch(
+        "/instance/users",
+        id
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id, action }),
+            }
+          : { cache: "no-store" },
+      );
+      if (!response.ok)
+        throw Error(
+          response.status === 409
+            ? tr("Account unavailable or already updated.")
+            : tr("Could not load users."),
+        );
+      set(await response.json());
+    } catch (e) {
+      report(e instanceof Error ? e.message : tr("Connection failed."));
+    } finally {
+      wait(false);
+    }
+  }
+  useEffect(() => {
+    void load();
+  }, []);
+  const n = rows.filter((x) => x.status === "pending").length;
+  const matches = rows.filter((x) =>
+    x.email.includes(filter.trim().toLowerCase()),
+  );
+  return (
+    <section className="userDirectory" aria-busy={busy}>
+      <div>
+        <strong>
+          {tr("Users")} · {rows.length}
+        </strong>
+        {n > 0 && (
+          <small>
+            {tr("Pending")} · {n}
+          </small>
+        )}
+        <button disabled={busy} type="button" onClick={() => load()}>
+          {tr("Refresh")}
+        </button>
+      </div>
+      <p>
+        {tr(
+          "Changes to accounts apply immediately. Disabling an account ends its sessions.",
+        )}
+      </p>
+      <input
+        type="search"
+        aria-label={tr("Search by email")}
+        placeholder={tr("Search by email")}
+        value={filter}
+        onChange={(e) => {
+          search(e.target.value);
+          choose("");
+        }}
+      />
+      {error && <p role="alert">{error}</p>}
+      {!busy && !error && !matches.length && <p>{tr("No matching users.")}</p>}
+      {matches.map((x) => (
+        <div key={x.id} data-state={x.status}>
+          <span>
+            {x.email}
+            <small>
+              {x.admin
+                ? tr("Administrator")
+                : x.status === "pending"
+                  ? tr("Pending")
+                  : x.status === "active"
+                    ? tr("Active")
+                    : tr("Disabled")}
+            </small>
+          </span>
+          {!x.admin && (
+            <div>
+              {confirm === x.id ? (
+                <>
+                  <button type="button" onClick={() => choose("")}>
+                    {tr("Cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      load(x.id, x.status === "pending" ? "decline" : "disable")
+                    }
+                  >
+                    {tr("Confirm")}
+                  </button>
+                </>
+              ) : (
+                <>
+                  {x.status !== "active" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        load(
+                          x.id,
+                          x.status === "pending" ? "approve" : "enable",
+                        )
+                      }
+                    >
+                      {x.status === "pending" ? tr("Approve") : tr("Activate")}
+                    </button>
+                  )}
+                  {x.status !== "disabled" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => choose(x.id)}
+                    >
+                      {x.status === "pending"
+                        ? tr("Decline")
+                        : tr("Deactivate")}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
   );
 }

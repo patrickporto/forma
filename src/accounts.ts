@@ -1,6 +1,6 @@
 import { tr } from "./i18n";
 import { randomBytes } from "node:crypto";
-import { db, one, uid } from "./store";
+import { db, one, uid, all } from "./store";
 import { config } from "./instance";
 import { z } from "zod";
 db.exec(`
@@ -8,13 +8,45 @@ create table if not exists accounts(id text primary key,email text unique not nu
 create table if not exists logins(token text primary key,account text not null,expires integer not null);
 create index if not exists login_expiry on logins(expires);
 `);
+if (!one("select 1 from pragma_table_info('accounts') where name='status'"))
+  db.exec(
+    "alter table accounts add column status text not null default 'active' check(status in ('pending','active','disabled'))",
+  );
+export function directory() {
+  return all(
+    "select id,email,admin,status from accounts order by status='pending' desc, email",
+  );
+}
+export const changeAccess = db.transaction(
+  (id: string, action: "approve" | "decline" | "enable" | "disable") => {
+    const from = {
+      approve: "pending",
+      decline: "pending",
+      enable: "disabled",
+      disable: "active",
+    }[action];
+    const status =
+      action === "approve" || action === "enable" ? "active" : "disabled";
+    const result = db.run(
+      "update accounts set status=? where id=? and status=? and admin=0",
+      [status, id, from],
+    );
+    if (!result.changes)
+      return new Response(tr("Account unavailable or already updated."), {
+        status: 409,
+      });
+    if (status === "disabled")
+      db.run("delete from logins where account=?", [id]);
+    return directory();
+  },
+);
 export const setupNeeded = () => !one("select 1 from accounts limit 1");
 const hash = (s: string) => Bun.SHA256.hash(s, "hex");
 export function identify(session: unknown, visitor: unknown) {
   const user =
     typeof session === "string"
       ? one(
-          "select a.id,a.email,a.admin from logins l join accounts a on a.id=l.account where l.token=? and l.expires>?",
+          "select a.id,a.email,a.admin from logins l join accounts a on a.id=l.account where a.status='active' and l.token=? and l.expires>?",
           hash(session),
           Date.now(),
         )
@@ -88,12 +120,16 @@ export async function authenticate(body: unknown, guest?: string) {
           guest && !one("select 1 from accounts where id=?", guest)
             ? guest
             : uid();
-        db.run("insert into accounts values(?,?,?,?)", [
-          id,
-          email,
-          digest,
-          Number(action === "setup"),
-        ]);
+        db.run(
+          "insert into accounts(id,email,password,admin,status) values(?,?,?,?,?)",
+          [
+            id,
+            email,
+            digest,
+            Number(action === "setup"),
+            action === "setup" ? "active" : "pending",
+          ],
+        );
         if (guest === id)
           db.run("update visitors set secret=? where id=?", [
             hash(randomBytes(32).toString("hex")),
@@ -111,6 +147,16 @@ export async function authenticate(body: unknown, guest?: string) {
       );
     owner = created;
   }
+  if (action === "register")
+    return Response.json({ pending: true }, { status: 202 });
+  const status = one("select status from accounts where id=?", owner)?.status;
+  if (status !== "active")
+    return new Response(
+      status === "pending"
+        ? tr("Awaiting administrator approval.")
+        : tr("Account disabled. Contact your administrator."),
+      { status: 403 },
+    );
   const token = randomBytes(32).toString("hex");
   db.run("delete from logins where expires<=?", [Date.now()]);
   db.run("insert into logins values(?,?,?)", [
