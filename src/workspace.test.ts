@@ -26,7 +26,11 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
         const respond=(result:unknown)=>Response.json({jsonrpc:"2.0",id,result})
         if(method==="server/discover")return Response.json({jsonrpc:"2.0",id,error:{code:-32601,message:"Method not found"}})
         if(method==="initialize")return respond({protocolVersion:params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:"catalog",version:"1"}})
-        if(method==="tools/list")return respond({tools:["lookup","change","hidden"].map(name=>({name,inputSchema:{type:"object",properties:{tag:{type:"string"}}},annotations:{readOnlyHint:name==="lookup"}}))})
+        if(method==="tools/list")return respond({tools:["lookup","change","hidden"].map(name=>({name,inputSchema:{type:"object",properties:{tag:{type:"string"},cursor:{type:"string"},status:{type:"string",enum:["open","done"]}}},annotations:{readOnlyHint:name==="lookup"}}))})
+        if(method==="tools/call" && params.arguments.tag==="pages"){
+          const {cursor,status}=params.arguments
+          return respond({structuredContent:{items:[{title:cursor==="secret-next"?"second":"first",status:status??"open"}],nextCursor:cursor?null:"secret-next",total:2},content:[]})
+        }
         if(method==="tools/call" && params.arguments.tag==="slow"){await Bun.sleep(1500);return respond({content:[]})}
         if(method==="tools/call" && params.arguments.tag==="unavailable")return new Response("private detail",{status:503})
         if(method==="tools/call"){calls.push(params.name+":"+params.arguments.tag);return respond({content:[{type:"text",text:"record-4856"}]})}
@@ -485,7 +489,23 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect(fluxStream).toContain("Found record-4856")
     expect(fluxStream).toContain('"method":"tools/call","http":200')
     expect(calls).toEqual(["lookup:books","lookup:undefined"])
+    await askCatalog('/mcp Flux/lookup {"tag":"pages"}')
+    const beforePages=(await (await manage("workspace")).json() as any).events
+    const firstPage=beforePages.find((r:any)=>r.chat===catalogChat&&r.status==="data")
+    expect(firstPage?.body).not.toContain("secret-next")
+    const route="responses/"+firstPage.id+"/page"
+    expect((await a(route,{})).status).toBe(404)
+    expect((await manage(route,{filters:{tag:"override"}})).status).toBe(400)
+    expect((await manage(route,{token:"bad"})).status).toBe(400)
+    expect(await (await manage(route,{})).json()).toMatchObject({rows:[["second","open"]],total:2})
+    const scoped=await (await manage(route,{filters:{status:"done"}})).json() as any
+    expect(scoped.rows).toEqual([["first","done"]])
+    expect(scoped.next).toBeTruthy()
+    expect((await manage(route,{token:scoped.next})).status).toBe(400)
+    expect(await (await manage(route,{filters:{status:"done"},token:scoped.next})).json()).toMatchObject({rows:[["second","done"]]})
+    expect((await (await manage("workspace")).json() as any).events.length).toBe(beforePages.length)
     expect((await manage("instance",{mcp:[{name:"Flux",url:mock.url.href+"mcp",automatic:false,tools:[]}]})).ok).toBe(true)
+    expect((await manage(route,{})).status).toBe(502)
     const emptyFlux=await manage("chat",{chat:fluxChat,text:"como estão as tarefas no flux",model:"test"})
     expect(await emptyFlux.text()).toContain("No accessible MCP tools")
     expect((await manage("instance",{mcp:[]})).ok).toBe(true)

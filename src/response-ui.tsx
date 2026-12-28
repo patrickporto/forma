@@ -277,12 +277,14 @@ export function ResponseUI({
   open,
   live = false,
   send,
+  actions,
   save,
 }: {
   text?: string;
   ui?: UIResponse;
   open: (source: string) => void;
   live?: boolean;
+  actions?: import("./table-data").TableActions;
   send?: (text: string) => void;
   save?: (block: number, item: number, checked: boolean) => Promise<void>;
 }) {
@@ -312,7 +314,7 @@ export function ResponseUI({
                   </div>
                 );
               case "data":
-                return <DataView key={i} body={JSON.stringify(b.data)} />;
+                return <DataView actions={actions} key={i} body={JSON.stringify(b.data)} />;
               case "details":
                 return (
                   <section className="uiCard" key={i}>

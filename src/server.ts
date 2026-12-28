@@ -106,6 +106,9 @@ import {
   requestLanguage,
 } from "./request-language";
 import { tr } from "./i18n";
+import {fetchPage,saveSource} from "./mcp-pages";
+import {parsePage,controls,type Source,type SourcePage} from "./table-pages";
+import {fluxTable} from "./table-data";
 import { type ChartData } from "./chart-data";
 import { publishedPage, sharing, publicOrigin } from "./publications";
 import { randomBytes } from "node:crypto";
@@ -2209,6 +2212,9 @@ const app = new Elysia({
       }),
     },
   )
+  .post("/responses/:id/page",({params,user,owner,body,request})=>user?fetchPage(params.id,owner,user,body,request.signal):missing(),{
+    body:t.Object({token:t.Optional(t.String({maxLength:65536})),filters:t.Optional(t.Record(t.String(),t.String({maxLength:500})))})
+  })
   .post(
     "/responses/:id/check",
     ({ params, owner, body }) => {
@@ -2538,6 +2544,27 @@ const app = new Elysia({
               start,
               args: toolPreview(input),
             });
+          }
+          let taskTable: ChartData | undefined;
+          let paging:{source:Source;page:SourcePage}|undefined
+          function captureTable(path:string) {
+            return (raw:string,source?:Source)=>{
+              const page=source&&parsePage(raw,source)
+              if(source&&page){
+                paging={source,page}
+                taskTable={...page.table,remote:{more:page.next!==undefined,total:page.total,controls:controls(source)}}
+              }else taskTable=fluxTable(raw,path)
+            }
+          }
+          function saveTable(){
+            if(!taskTable)return false
+            const id=db.transaction(()=>{
+              const event=add(chat,"assistant",JSON.stringify(taskTable),null,undefined,"data")
+              if(event&&paging)saveSource(event,paging.source,paging.page)
+              return event
+            })()
+            trace(id)
+            return true
           }
           function mcpTrace() {
             return (activity.log.tools!.at(-1)!.mcp = {});
@@ -3038,9 +3065,10 @@ const app = new Elysia({
                         fields: keys,
                       });
                     },
-                    mcpTrace(),
+                    mcpTrace(),captureTable(mcp[1]+"/"+mcp[2]),
                   );
                   endTool({ characters: result.length });
+                  if(saveTable())return;
                   yield packet({ activity: activity.snapshot() });
                   content.push({
                     type: "text",
@@ -3427,7 +3455,7 @@ ${resume ? "Use the supplied decisions and finish the original task. Do not ask 
 ${priorDecisions ? "Preferences for this chat only: "+priorDecisions : ""}
 ${ids.length?"Available image IDs in this chat: "+ids.slice(-8).join(", "):""}
 Examples: "Our RPG is dark fantasy" calls for discussion. "What would a website for it look like?" calls for a description. "Build a website for it" calls for save_page. "Make the background black" with a page selected calls for save_page.
-For interactive plans, checklists, dashboards, comparisons or multi-part interactive explanations call render_ui once with the entire answer in ordered blocks. Mix markdown explanations with useful components. For comparing alternatives use comparison with one value per option in the same order for every criterion. For roadmaps, schedules or phased plans use timeline with short relative time labels if dates are unknown. Never invent deadlines. Avoid repeating the same information in multiple blocks. Use metrics only for supported values. Use data for interactive tables and charts with consistent row lengths. Label simulated data illustrative. Suggestions are optional next questions, not confirmations. Do not send JSON in ordinary chat. Prefer plain Markdown for simple answers. Use fenced mermaid for diagrams and dollar delimiters for LaTeX math.
+For tabular records use show_data with kind table or a render_ui data block instead of Markdown tables. Use one record per row, a descriptive first column, plain status labels and numeric cells for amounts. For interactive plans, checklists, dashboards, comparisons or multi-part interactive explanations call render_ui once with the entire answer in ordered blocks. Mix markdown explanations with useful components. For comparing alternatives use comparison with one value per option in the same order for every criterion. For roadmaps, schedules or phased plans use timeline with short relative time labels if dates are unknown. Never invent deadlines. Avoid repeating the same information in multiple blocks. Use metrics only for supported values. Use data for interactive tables and charts with consistent row lengths. Label simulated data illustrative. Suggestions are optional next questions, not confirmations. Do not send JSON in ordinary chat. Prefer plain Markdown for simple answers. Use fenced mermaid for diagrams and dollar delimiters for LaTeX math.
 Use Markdown, GFM tables, lists and fenced code with language tags when useful. For complex answers, you may prefix the answer with <summary> and </summary> containing a concise public explanation of the key evidence, assumptions or trade-offs supporting the conclusion, in the user’s language. Use at most two plain-text sentences. Omit private deliberation. Skip this for simple replies and HTML code.
 Use save_whiteboard for whiteboards, editable mind maps, visual brainstorming and flowcharts. When asked to convert a board into a document use save_document with action create, or save_presentation with action create for a slide deck. Always use save_presentation for slides, presentations and pitch decks.
 Use save_tasks for editable lists, collections, shopping lists, checklists and Kanban boards. Keep ordinary informational answers in chat. For editable spreadsheets or Excel requests call save_spreadsheet, including when editing an existing spreadsheet. Use show_data for requested charts, numerical comparisons and tables. Use line for trends, area for volume over time, bars for categories, stacked for additive parts without gaps, donut for a single nonnegative series with a positive total and up to 12 categories, scatter for numeric pairs and table for mixed data. Sort time chronologically. Use up to 8 series, include units and summarize a conclusion in insight. Never invent data or sources. Ask for missing data. Simulate only on request and set illustrative=true. Only create HTML for a chart if a page is requested. Preserve data during visualization changes.
@@ -3533,8 +3561,9 @@ Use save_page with a text brief for websites, action update for the current site
                     yield* phase("mcp","MCP · "+external.path)
                     yield packet({activity:activity.snapshot()})
                     try{
-                      const data=await runMcp(command.match(mcpCommand)!,user,titleModel,controller.signal,()=>false,undefined,mcpTrace())
+                      const data=await runMcp(command.match(mcpCommand)!,user,titleModel,controller.signal,()=>false,undefined,mcpTrace(),captureTable(external.path))
                       endTool({characters:data.length})
+                      if(!/\b(?:quant[ao]s?|count|how many|summari[sz]e|resum[ao]|an[aá]lise|analise|why|compare|priori[tz]e)\b/i.test(text)&&saveTable())return
                       yield packet({activity:activity.snapshot()})
                       yield* phase("writing")
                       deadline=begin("chat",model,generation.output)

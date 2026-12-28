@@ -57,7 +57,10 @@ async function connect(
                 ...(init?.signal ? [init.signal] : []),
               ]),
             };
-            const response = await (privateTool ? personalFetch : fetch)(url, options);
+            const response = await (privateTool ? personalFetch : fetch)(
+              url,
+              options,
+            );
             if (tracked && trace.method === method)
               trace.http = response.status;
             return response;
@@ -205,11 +208,13 @@ export async function discover(
 export async function runMcp(
   match: RegExpMatchArray,
   account: { id: string; admin: number },
-  model: LanguageModel,
+  model: LanguageModel | undefined,
   abort: AbortSignal,
   claim: () => boolean,
   inspect?: (keys: string[]) => void,
   trace?: TraceCall["mcp"],
+  onResult?: (text: string, source?: import("./table-pages").Source) => void,
+  expectedUrl?: string,
 ) {
   const [, name, requested, input = ""] = match;
   const privateTool = name.startsWith("me:");
@@ -219,7 +224,7 @@ export async function runMcp(
     (s) =>
       s.name === (privateTool ? name.slice(3) : name) && permits(s, requested),
   );
-  if (!server)
+  if (!server || (expectedUrl && server.url !== expectedUrl))
     throw Error(
       tr(
         "This MCP tool is not enabled. Check the server and tool in Settings.",
@@ -242,6 +247,7 @@ export async function runMcp(
           ),
         );
       const readOnly = isRead(server, definition);
+      if (expectedUrl && !readOnly) throw Error("Read-only tool required");
       let args: Record<string, unknown>;
       if (input.trim().startsWith("{") || !input.trim()) {
         try {
@@ -267,6 +273,7 @@ export async function runMcp(
               "Provide the exact MCP arguments as a JSON object. Use {} for no arguments.",
             ),
           );
+        if (!model) throw Error("Missing arguments");
         const plan = await generateText({
           model,
           maxRetries: 0,
@@ -325,6 +332,17 @@ export async function runMcp(
               .map((c) => c.text)
               .join("\n")
           : "";
+      onResult?.(
+        text,
+        readOnly
+          ? {
+              path: name + "/" + requested,
+              url: server.url,
+              args,
+              properties: definition.inputSchema.properties ?? {},
+            }
+          : undefined,
+      );
       return text.length > 24000
         ? text.slice(0, 24000) + "\n[truncated]"
         : text || "[No text returned]";

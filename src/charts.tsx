@@ -1,3 +1,6 @@
+import { usePages } from "./source-pages";
+import { RecordTable } from "./record-table";
+import { filterData, type TableActions } from "./table-data";
 import { dismissDialog } from "./dialog-motion";
 import { language } from "./i18n";
 import { tr } from "./i18n";
@@ -8,18 +11,10 @@ import {
   ChartColumn,
   Table2,
   Download,
-  ArrowDown,
-  ArrowUp,
   ChevronDown,
   ChartNoAxesCombined,
 } from "lucide-react";
-import {
-  type ChartData,
-  type Kind,
-  compatible,
-  csv,
-  value,
-} from "./chart-data";
+import { type ChartData, type Kind, compatible, csv } from "./chart-data";
 import { useQuiet } from "./motion";
 import { showError } from "./dialog";
 import "./charts.css";
@@ -96,86 +91,25 @@ function Plot({ data, kind }: { data: ChartData; kind: Kind }) {
 
 function useSorted(data: ChartData) {
   const [sort, order] = useState({ index: -1, dir: 1 });
-  const rows = useMemo(
-    () =>
-      sort.index < 0
-        ? data.rows
-        : [...data.rows].sort((a, b) => {
-            const x = a[sort.index],
-              y = b[sort.index];
-            if (x === null || y === null)
-              return Number(x === null) - Number(y === null);
-            return (
-              sort.dir *
-              (typeof x === "number" && typeof y === "number"
-                ? x - y
-                : String(x).localeCompare(String(y), language, {
-                    numeric: true,
-                  }))
-            );
-          }),
-    [data, sort],
-  );
-  return { rows, sort, order };
-}
-function DataTable({
-  data,
-  sorted,
-}: {
-  data: ChartData;
-  sorted: ReturnType<typeof useSorted>;
-}) {
-  const { rows, sort, order } = sorted;
-  return (
-    <div className="plotTable" tabIndex={0}>
-      <table aria-label={data.title}>
-        <thead>
-          <tr>
-            {data.columns.map((name, i) => (
-              <th
-                key={i}
-                aria-sort={
-                  sort.index !== i
-                    ? "none"
-                    : sort.dir === 1
-                      ? "ascending"
-                      : "descending"
-                }
-              >
-                <button
-                  onClick={() =>
-                    order({ index: i, dir: sort.index === i ? -sort.dir : 1 })
-                  }
-                >
-                  {name}
-                  {sort.index === i ? (
-                    sort.dir === 1 ? (
-                      <ArrowUp />
-                    ) : (
-                      <ArrowDown />
-                    )
-                  ) : (
-                    <ChevronDown />
-                  )}
-                </button>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
-              {row.map((v, j) => (
-                <td key={j} className={typeof v === "number" ? "numeric" : ""}>
-                  {value(v, j ? data.unit : undefined)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  const sortedRows = (data: ChartData) =>
+    sort.index < 0
+      ? data.rows
+      : [...data.rows].sort((a, b) => {
+          const x = a[sort.index],
+            y = b[sort.index];
+          if (x === null || y === null)
+            return Number(x === null) - Number(y === null);
+          return (
+            sort.dir *
+            (typeof x === "number" && typeof y === "number"
+              ? x - y
+              : String(x).localeCompare(String(y), language, {
+                  numeric: true,
+                }))
+          );
+        });
+  const rows = useMemo(() => sortedRows(data), [data, sort]);
+  return { rows, sort, order, sortedRows };
 }
 function Expanded({
   close: onDismiss,
@@ -206,28 +140,27 @@ function Expanded({
     </dialog>
   );
 }
-export function DataView({ body }: { body: string }) {
-  const data = useMemo(() => JSON.parse(body) as ChartData, [body]);
+export function DataView({
+  body,
+  event,
+  actions,
+}: {
+  body: string;
+  event?: string;
+  actions?: TableActions;
+}) {
+  const initial = useMemo(() => JSON.parse(body) as ChartData, [body]);
+  const source = usePages(initial, event);
+  const data = useMemo(
+    () => (source ? { ...initial, rows: source.current.rows } : initial),
+    [initial, source?.current],
+  );
   const [query, search] = useState("");
-  const filtered = useMemo(() => {
-    const normalize = (s: string) =>
-      s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-    const terms = normalize(query.trim()).split(/\s+/);
-    if (!query.trim()) return data;
-    return {
-      ...data,
-      rows: data.rows.filter((row) => {
-        const text = normalize(
-          row
-            .map((cell, i) => value(cell, i ? data.unit : undefined))
-            .join(" ") +
-            " " +
-            row.join(" "),
-        );
-        return terms.every((term) => text.includes(term));
-      }),
-    };
-  }, [data, query]);
+  const [filters, filter] = useState<Record<number, string>>({});
+  const filtered = useMemo(
+    () => filterData(data, query, filters),
+    [data, query, filters],
+  );
   const sorted = useSorted(filtered);
   const options = useMemo(() => compatible(data), [data]);
   const [kind, select] = useState<Kind>(
@@ -238,7 +171,7 @@ export function DataView({ body }: { body: string }) {
   );
   const [large, expand] = useState(false);
   const [saving, save] = useState(false);
-  async function download() {
+  async function download(exportRows = sorted.rows) {
     save(true);
     try {
       const a = document.createElement("a");
@@ -247,7 +180,7 @@ export function DataView({ body }: { body: string }) {
         (table ? ".csv" : ".png");
       a.href = table
         ? URL.createObjectURL(
-            new Blob([csv({ ...data, rows: sorted.rows })], {
+            new Blob([csv({ ...data, rows: exportRows })], {
               type: "text/csv;charset=utf-8",
             }),
           )
@@ -266,15 +199,17 @@ export function DataView({ body }: { body: string }) {
         <div className="plotTop">
           <div className="plotTitle">
             <h3>{data.title}</h3>
-            <small>
-              {[
-                data.columns[0],
-                data.columns.length === 2 ? data.columns[1] : null,
-                data.unit,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </small>
+            {!table && (
+              <small>
+                {[
+                  data.columns[0],
+                  data.columns.length === 2 ? data.columns[1] : null,
+                  data.unit,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
+            )}
           </div>
           <button
             title={full ? tr("Close") : tr("Expand")}
@@ -327,41 +262,51 @@ export function DataView({ body }: { body: string }) {
               <ChevronDown />
             </label>
           )}
-          <button
-            className="plotSave"
-            disabled={saving}
-            onClick={download}
-            aria-label={table ? tr("Download CSV") : tr("Download PNG")}
-            title={table ? tr("Download CSV") : tr("Download PNG")}
-          >
-            <Download />
-            <span>{table ? "CSV" : "PNG"}</span>
-          </button>
+          {!table && (
+            <button
+              className="plotSave"
+              disabled={saving}
+              onClick={() => download()}
+              aria-label={table ? tr("Download CSV") : tr("Download PNG")}
+              title={table ? tr("Download CSV") : tr("Download PNG")}
+            >
+              <Download />
+              <span>{table ? "CSV" : "PNG"}</span>
+            </button>
+          )}
         </div>
         {table ? (
-          <>
-            <div className="uiFilter">
-              <input
-                aria-label={tr("Filter rows")}
-                type="search"
-                placeholder={tr("Filter rows")}
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-              <span role="status">
-                {sorted.rows.length} / {data.rows.length}
-              </span>
-            </div>
-            <DataTable data={data} sorted={sorted} />
-            {!sorted.rows.length && <p role="status">{tr("No results")}</p>}
-          </>
+          <RecordTable
+            data={data}
+            {...sorted}
+            actions={actions}
+            filters={filters}
+            filter={filter}
+            query={query}
+            search={search}
+            source={source}
+            exportRows={async () => {
+              const all = await source?.all();
+              return all
+                ? sorted.sortedRows(
+                    filterData({ ...data, rows: all }, query, filters),
+                  )
+                : undefined;
+            }}
+            csv={download}
+            close={() => expand(false)}
+          />
         ) : (
           <Plot data={data} kind={kind} />
         )}
         <div className="plotFoot">
           <span>
-            {table && query.trim()
-              ? tr("CSV includes only filtered rows")
+            {table && sorted.rows.length !== data.rows.length
+              ? sorted.rows.length +
+                " / " +
+                data.rows.length +
+                " " +
+                tr("records")
               : data.rows.length === 1
                 ? tr("1 record")
                 : data.rows.length + " " + tr("records")}

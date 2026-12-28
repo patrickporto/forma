@@ -1,3 +1,4 @@
+import {sheetValues,type TableActions} from "./table-data";
 import {ListChecks} from "lucide-react";
 import {todoBlock} from "./todo";
 import {Collaboration} from "./live";
@@ -1847,6 +1848,19 @@ function App({
       void showError(e);
     }
   }
+  const tableActions:TableActions={
+    async sheet(data){
+      if(!(await discard())) return
+      const result=await post("/docs",{chat,title:data.title.slice(0,180),blocks:[sheetBlock(sheetValues(data))],base:0})
+      const latest=(await refresh()).find(r=>r.doc===result.doc)
+      if(latest&&chatRef.current===chat)await showDocument(latest)
+    },
+    draft(text){
+      setWeb(false)
+      type(draft?draft+"\n"+text:text)
+      requestAnimationFrame(()=>area.current?.focus())
+    }
+  }
   async function showDocument(r?: Row, kind?:"todo"|"sheet"|"whiteboard"|"slides") {
     if (!(await discard())) return;
     try {
@@ -2542,6 +2556,7 @@ function App({
             ) : r.status === "ui" ? (
               <ResponseUI
                 key={r.id}
+                actions={tableActions}
                 ui={JSON.parse(r.body)}
                 open={openPage}
                 send={
@@ -2572,7 +2587,7 @@ function App({
                 }
               />
             ) : r.status === "data" ? (
-              <DataView key={r.id} body={r.body} />
+              <DataView event={r.id} actions={tableActions} key={r.id} body={r.body} />
             ) : pending(r) ? (
               <RenderProgress
                 activity={activityShortcut}

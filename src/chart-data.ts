@@ -11,6 +11,8 @@ export const kinds = [
 export type Kind = (typeof kinds)[number];
 export type Cell = number | string | null;
 export type ChartData = {
+  remote?: {more:boolean;total?:number;controls:Record<string,string[]>};
+  fluxPath?: string;
   title: string;
   kind: Kind;
   columns: string[];

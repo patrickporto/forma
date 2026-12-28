@@ -1,0 +1,352 @@
+.plotCard:has(.records) {
+  background: white;
+  border: 1px solid #e5e5e3;
+  border-radius: 14px;
+  box-shadow: none;
+  min-width: 0;
+}
+.plotCard:has(.records) .plotActions:empty {
+  display: none;
+}
+.plotCard:has(.records) .plotTop {
+  padding-bottom: 8px;
+}
+.records {
+  --rule: #eaeae8;
+  --soft: #f7f7f6;
+  container-type: inline-size;
+  color: #363634;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+.records :is(button, select) {
+  transition:
+    background 0.15s,
+    color 0.15s;
+  min-height: 34px;
+  font:
+    500 13px system-ui,
+    sans-serif;
+  color: #565653;
+  padding: 7px;
+}
+.records button:active {
+  background: #ededeb;
+}
+.records button:disabled {
+  opacity: 0.45;
+}
+.recordTools,
+.recordPanel,
+.recordPages,
+.recordDetail > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+}
+.recordTools label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  color: #797976;
+}
+.recordTools input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 5px 0;
+  color: inherit;
+  font: inherit;
+}
+.records svg {
+  flex: none;
+}
+.recordTools button[aria-pressed="true"],
+.recordPanel button {
+  background: #edf4fc;
+  color: #2366a5;
+}
+.recordPanel {
+  flex-wrap: wrap;
+  padding-block: 5px 10px;
+}
+.recordPanel select {
+  background: var(--soft);
+  flex: 1;
+  min-width: 90px;
+  max-width: 100%;
+}
+.recordPanel button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.recordPanel small {
+  margin-left: auto;
+  color: #737370;
+}
+.recordScroll {
+  max-height: 385px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--rule);
+  scrollbar-width: thin;
+}
+.plotDialog .recordScroll {
+  max-height: 58dvh;
+}
+.records table {
+  border-spacing: 0;
+  border-collapse: separate;
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.records :is(td, th) {
+  padding: 8px 12px;
+  text-align: left;
+  border: 0;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: white;
+  vertical-align: middle;
+  min-width: 105px;
+  max-width: 340px;
+  overflow-wrap: anywhere;
+}
+.records th {
+  padding: 2px 5px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fafafa;
+  white-space: nowrap;
+}
+.records th button {
+  color: #72726e;
+}
+.records th svg.lucide {
+  width: 14px;
+  height: 14px;
+  color: #999995;
+}
+.records :is(td, th):first-child {
+  padding: 0 3px;
+  min-width: 38px;
+  width: 38px;
+  border-right: none;
+}
+.records :is(td, th):nth-child(2) {
+  min-width: 175px;
+}
+.records td:nth-child(2) button {
+  padding: 0;
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 24px;
+  color: #292927;
+  font-weight: 600;
+}
+.records td:nth-child(2) button:hover {
+  text-decoration: underline;
+  background: none;
+}
+.records td.numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+.records tbody tr:is(:hover, [data-selected="true"]) td {
+  background: var(--soft);
+}
+.recordTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--tag, #efefec);
+  color: var(--tone, #545451);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 9px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+}
+.recordTag:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.78;
+  flex: none;
+}
+.recordTag.green {
+  --tag: #dff2e8;
+  --tone: #246747;
+}
+.recordTag.red {
+  --tag: #fbe6e4;
+  --tone: #a63832;
+}
+.recordTag.amber {
+  --tag: #fcf0d8;
+  --tone: #875512;
+}
+.recordTag.blue {
+  --tag: #e1effe;
+  --tone: #205e98;
+}
+.recordPages {
+  justify-content: center;
+  font-size: 12px;
+  color: #737370;
+}
+.recordScroll > p {
+  padding: 18px;
+  text-align: center;
+}
+.recordDetail {
+  max-height: 245px;
+  overflow: auto;
+  border-top: 1px solid var(--rule);
+  background: #fafafa;
+  overflow-wrap: anywhere;
+  padding: 8px;
+}
+.recordDetail > div {
+  flex-wrap: wrap;
+}
+.recordDetail small,
+.recordCard small {
+  color: #737370;
+  min-width: 30%;
+}
+.recordCard {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 5px 10px;
+}
+.records .recordCard button {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  border: 1px solid var(--rule);
+  border-radius: 11px;
+  padding: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.recordCard button > :is(strong, span) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.recordCard strong {
+  font-size: 15px;
+  color: #32322f;
+}
+.recordCard button > span > span {
+  text-align: right;
+}
+@container (max-width:520px) {
+  .recordTools {
+    padding: 4px 8px;
+    gap: 1px;
+  }
+  .records button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .recordTools input,
+  .recordPanel select {
+    font-size: 16px;
+  }
+  .recordScroll.cards {
+    max-height: 48dvh;
+  }
+  .recordTools label {
+    gap: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .records button {
+    transition: none;
+  }
+}
+.records .recordNegative {
+  color: #a63832;
+}
+.recordDetail > .mcpMenu {
+  display: grid;
+  justify-items: start;
+  max-height: 170px;
+}
+.recordDetail > .mcpMenu button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.sourcePages {
+  border-top: 1px solid var(--rule);
+  color: #61615e;
+  font-size: 12px;
+}
+.sourcePages > div,
+.sourcePages form > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+}
+.sourcePages span {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sourcePages button[aria-expanded="true"] {
+  background: #edf4fc;
+  color: #2366a5;
+}
+.sourcePages form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  padding: 8px 14px;
+  gap: 10px;
+}
+.sourcePages form > div,
+.sourcePages form > strong {
+  grid-column: 1/-1;
+  justify-content: flex-end;
+}
+.sourcePages form label {
+  display: grid;
+  gap: 4px;
+  text-transform: capitalize;
+}
+.sourcePages form :is(input, select) {
+  color: inherit;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--soft);
+  padding: 6px;
+  font-size: 16px;
+}
+.sourcePages p {
+  padding-inline: 14px;
+  color: #a63832;
+}
+.sourcePages form button:last-child {
+  color: white;
+  background: var(--ink, #292927);
+}
