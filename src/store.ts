@@ -1,3 +1,7 @@
+import {readTodo} from "./todo";
+import {readDeck} from "./deck";
+import {readBoard} from "./whiteboard";
+import {readSheet} from "./sheet";
 import { localEmbeddings, localEncoder } from "./history-encoder";
 import { initContext } from "./chat-context";
 import { passages, terms, sourceExcerpt } from "./rag";
@@ -123,6 +127,8 @@ export function revision(
   content: PartialBlock[],
   base: number,
   event: string,
+  updateLiveDeck=false,
+  liveSeq?: number,
 ) {
   const prev = one(
     "select version from revisions where chat=? and doc=? order by version desc limit 1",
@@ -133,7 +139,12 @@ export function revision(
     throw Error(tr("Outdated version. Open the latest version."));
   const id = uid();
   const version = Math.max(base, one("select highest from revision_numbers where doc=?",doc)?.highest ?? 0) + 1;
-  const { blocks, text: body } = normalize(content);
+  const { blocks, text } = normalize(content);
+  const todo=readTodo(blocks as import("@blocknote/core").Block[]);
+  const sheet=readSheet(blocks as import("@blocknote/core").Block[]);
+  const board=readBoard(blocks as import("@blocknote/core").Block[]);
+  const deck=readDeck(blocks as import("@blocknote/core").Block[]);
+  const body=todo?todo.filter(t=>t.section).map(t=>(t.done?"☑ ":"☐ ")+t.title).join("\n")+"\n"+todo.map(t=>[t.description,t.assignee,...t.labels,...t.checks.map(c=>c.text)].join(" ")).join("\n"):deck?deck.slides.flatMap(s=>s.items.map(i=>i.text)).filter(Boolean).join("\n"):board?board.elements.map(e=>e.text||e.name).filter(Boolean).join("\n"):sheet?sheet.map(row=>row.join("\t")).join("\n"):text;
   db.run(
     "insert into revisions(id,doc,chat,title,body,version,event,blocks) values(?,?,?,?,?,?,?,?)",
     [id, doc, chat, title, body, version, event, JSON.stringify(blocks)],
@@ -147,6 +158,21 @@ export function revision(
     "delete from chunks where chat=? and source in (select id from revisions where doc=?)",
     [chat, doc],
   );
+  const draft=one("select 1 from sqlite_master where type='table' and name='live_drafts'") && one("select kind,seq from live_drafts where doc=?",doc);
+  if(draft){
+    const format=todo?"todo":deck?"slides":board?"boards":sheet?"sheet":blocks.length===1&&blocks[0].type==="codeBlock"&&["html","htm"].includes(String(blocks[0].props.language).toLowerCase())?"web":"document";
+    if(format!==draft.kind)throw Error(tr("Invalid block format."));
+    if((todo||sheet||format==="document") && liveSeq!==undefined){
+      const next=JSON.stringify(todo??sheet??blocks);
+      if(draft.seq!==liveSeq&&one("select content from live_drafts where doc=?",doc).content!==next)
+        throw Error(tr("Outdated version. Open the latest version."));
+      db.run("update live_drafts set content=?,seq=seq+1 where doc=? and content<>?",[next,doc,next]);
+    }
+  }
+  if(deck && updateLiveDeck && one("select 1 from sqlite_master where type='table' and name='deck_rooms'"))
+    db.run("update deck_rooms set content=?,seq=seq+1 where doc=?",[JSON.stringify(deck),doc]);
+  if(board && (!draft||updateLiveDeck) && one("select 1 from sqlite_master where type='table' and name='board_rooms'"))
+    db.run("update board_rooms set scene=?,seq=seq+1 where doc=?",[JSON.stringify(board),doc]);
   index(chat, id, body, title);
   return { id, doc, version };
 }

@@ -1,3 +1,10 @@
+import {readTodo} from "./todo";
+import {deckPage} from "./deck-room";
+import {readDeck} from "./deck";
+import {boardPage} from "./board-room";
+import {readBoard} from "./whiteboard";
+import {readSheet} from "./sheet";
+import {calculate} from "./sheet-calc";
 import { projectHTML, revisionSource } from "./project-build";
 import { readProject } from "./web-project";
 import { tr } from "./i18n";
@@ -234,11 +241,17 @@ export async function publishedPage(token: string) {
   );
   if (!rev) return missing();
   const blocks = JSON.parse(rev.blocks);
+  const deck=readDeck(blocks);
+  if(deck)return deckPage(deck,rev.title);
+  const board=readBoard(blocks);
+  if(board)return boardPage(board);
+  const todo=readTodo(blocks);
+  const sheet=readSheet(blocks);
   const site = row.kind === "html";
   const content = site
     ? (one("select html from site_builds where revision=?", row.revision)
         ?.html ?? blocks[0].content.map((p: any) => p.text ?? "").join(""))
-    : await publicDocument(blocks);
+    : todo ? "<h1>"+escape(rev.title)+"</h1>"+todo.filter(t=>!t.section).map(s=>"<h2>"+escape(s.title)+"</h2>"+todo.filter(t=>t.section===s.id).map(t=>"<p>"+(t.done?"☑ <s>":"☐ ")+escape(t.title)+(t.done?"</s>":"")+" <small>"+escape([t.due,t.time,t.assignee,...t.labels].filter(Boolean).join(" · "))+"</small><br>"+escape(t.description)+t.checks.map(c=>"<br>　"+(c.done?"☑ ":"☐ ")+escape(c.text)).join("")+"</p>").join("")).join("") : sheet ? "<table>"+calculate(sheet).map(row=>"<tr>"+row.map(cell=>"<td>"+escape(cell)+"</td>").join("")+"</tr>").join("")+"</table>" : await publicDocument(blocks);
   const html = site
     ? content
     : `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(rev.title)}</title><style>body{margin:6vh auto;max-width:720px;padding:0 20px;color:#252622;font:17px/1.65 system-ui;overflow-wrap:anywhere}pre{white-space:pre-wrap}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:7px}img{max-width:100%}</style><article>${content}</article>`;

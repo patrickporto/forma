@@ -34,7 +34,7 @@ export function RenderMeter({
         aria-label={label}
         aria-valuenow={value}
       >
-        <i
+        <span
           style={
             value == null
               ? undefined

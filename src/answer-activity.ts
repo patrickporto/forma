@@ -12,6 +12,10 @@ export type Phase =
   | "writing"
   | "site"
   | "document"
+  | "slides"
+  | "whiteboard"
+  | "todo"
+  | "sheet"
   | "persona"
   | "image"
   | "chart"
@@ -19,6 +23,7 @@ export type Phase =
   | "choices";
 export type Step = { phase: Phase; at: number; label?: string };
 export type ActivityLog = {
+  waiting?: boolean;
   tools?: {
     name: string;
     start: number;
@@ -100,10 +105,16 @@ export function toolPhase(name: string): Phase {
     case "save_page":
       return "site";
     case "save_persona": return "persona";
+    case "save_presentation": return "slides";
+    case "save_whiteboard": return "whiteboard";
+    case "save_tasks":return "todo";
+    case "save_spreadsheet":
+      return "sheet";
     case "save_document":
       return "document";
     case "show_data":
       return "chart";
+    case "ask_user":
     case "ask_choices":
       return "choices";
     case "render_ui":

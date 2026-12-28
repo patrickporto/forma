@@ -1,15 +1,10 @@
+import {readForm} from "./questions";
 import { responseText } from "./response-text";
 export const messageLimit = 30;
 export const messageOverhead = 24;
 export const bytesPerToken = 3;
 export function choiceContext(body: string) {
-  const { question, options } = JSON.parse(body) as {
-    question: string;
-    options: string[];
-  };
-  return [question, ...options.map((option, i) => i + 1 + ". " + option)].join(
-    "\n",
-  );
+  return readForm(body).questions.map(q=>[q.title,...(q.options??[]).map((o,i)=>i+1+". "+o.label)].join("\n")).join("\n");
 }
 export type ContextRow = {
   id: string;

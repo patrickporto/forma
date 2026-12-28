@@ -1,6 +1,17 @@
+import {ListChecks} from "lucide-react";
+import {task as newTask,todoBlock} from "./todo";
+import {Collaboration} from "./live";
+import {GalleryHorizontal} from "lucide-react";
+import {deckBlock} from "./deck";
+import {Presentation} from "lucide-react";
+import {boardBlock} from "./whiteboard";
+import {sheetBlock} from "./sheet";
+import {Sheet as SheetIcon} from "lucide-react";
+import {useSendGesture} from "./send-gesture";
 import {RenderMeter,RenderProgress,stepPercent} from "./render-progress";
 import {wantsMusic} from "./music-intent";
-import {Music2} from "lucide-react";
+import {MediaEditor} from "./media-editor";
+import {Film as MediaFilm,Music2} from "lucide-react";
 import {wantsVideo} from "./video-intent";
 import {Video as VideoIcon} from "lucide-react";
 import {editMentions,mentionAt,insertMention,foldName} from "./mentions";
@@ -210,9 +221,11 @@ function FileLink({ item }: { item: FileInfo }) {
   );
 }
 type Row = {
+  questionState?: string;
  speaker?:string;speakerId?:string;speakerVersion?:number;
   variantGroup?: string;
   variationRoot?: string;
+  mediaRoot?:string;
   mediaState?:string; mediaProgress?:number;
   video?: string;
   music?: string;
@@ -228,6 +241,10 @@ type Row = {
   step?: number;
   steps?: number;
   doc?: string;
+  slides?: number;
+  whiteboard?: number;
+  todo?: number;
+  sheet?: number;
   html?: number;
   version?: number;
   summary?: string;
@@ -809,6 +826,10 @@ function App({
       void showError(e);
     }
   }
+  const [mediaEdit,setMediaEdit]=state<{id:string;version?:number}>();
+  function openMedia(id:string,version?:number){
+    setMediaEdit({id,version});
+  }
   const [styleDraft,editStyle]=state<StyleDraft>();
   const [knowledgeId,editKnowledge]=state<{id:string;version?:number}>();
   const [personaEditor, editPersona] = state<{id?:string;version?:number}>();
@@ -860,6 +881,7 @@ function App({
     setChoices((prev) => ({ ...prev, [model]: next }));
   }
   chatRef.current = chat;
+  const sendGesture=useSendGesture(()=>void send());
   const area = useRef<HTMLTextAreaElement>(null),
     timeline = useRef<HTMLElement | null>(null);
   const trackScroller = React.useCallback(
@@ -1130,12 +1152,12 @@ function App({
   useEffect(() => {
     if (
       online &&
-      (rows.some(pending) || rows.some(r=>r.id===expandedActivity && r.mediaState && !["failed","done"].includes(r.mediaState)) || threads.some((t) => t.responding && busy !== t.id))
+      (rows.some(pending) || rows.some(r=>(r.id===expandedActivity || r.chat===chat || view==="artifacts") && r.mediaState && !["failed","done"].includes(r.mediaState)) || threads.some((t) => t.responding && busy !== t.id))
     ) {
       const timer = setInterval(() => void refresh().catch(() => {}), 1700);
       return () => clearInterval(timer);
     }
-  }, [rows, online, threads, busy,expandedActivity]);
+  }, [rows, online, threads, busy,expandedActivity,chat,view]);
   const waitingTitles = threads
     .filter((c) => c.titlePending)
     .map((c) => c.id)
@@ -1536,6 +1558,7 @@ function App({
   const isPage =
     html?.type === "codeBlock" && ["html", "htm"].includes(html.props.language);
   function currentPage(): WorkspacePage {
+    if(mediaEdit)return {type:"artifact",...mediaEdit,expanded:false,web:preview};
     if (temporary) return { type: "home" };
     if (sharing?.file)
       return {
@@ -1600,6 +1623,14 @@ function App({
       );
       const file = !next.version && files.find((f) => f.id === id);
       const ownerChat = row?.chat || (file && file.chat);
+      if(!ownerChat){
+        const response=await fetch("/media-artifacts/"+id,{signal});
+        if(!response.ok)return unavailable();
+        if(signal.aborted)return false;
+        if(temporary)go(v7());
+        clearPanel();page("artifacts");openMedia(id,next.version);configureUser(tab);return true;
+      }
+      setMediaEdit(undefined);
       if (!ownerChat || !threads.some((t) => t.id === ownerChat && !t.expires))
         return unavailable();
       if (row?.doc) {
@@ -1632,6 +1663,7 @@ function App({
       } else return unavailable();
       if (!file) share(undefined);
     } else {
+      setMediaEdit(undefined);
       if (next.type === "chat") {
         if (!threads.some((t) => t.id === next.id && !t.expires))
           return unavailable();
@@ -1814,12 +1846,12 @@ function App({
       void showError(e);
     }
   }
-  async function showDocument(r?: Row) {
+  async function showDocument(r?: Row, kind?:"todo"|"sheet"|"whiteboard"|"slides") {
     if (!(await discard())) return;
     try {
       if (!r) {
         await ensure();
-        edit([{ title: "", version: 0, chat }]);
+        edit([{ title: "", version: 0, chat, blocks:kind==="todo"?[todoBlock([newTask(tr("To do")),newTask(tr("In progress"))])]:kind==="slides"?[deckBlock()]:kind==="whiteboard"?[boardBlock()]:kind==="sheet"?[sheetBlock()]:undefined }]);
         versionSet(0);
         return;
       }
@@ -1980,6 +2012,7 @@ function App({
     commandId?: string,
     continueFrom?: string,
     queuedMention?: PersonaChoice,
+    decision?: string,
   ) {
     if (responding && !reply && !retry) {
       submitDuringGeneration();
@@ -2156,6 +2189,7 @@ function App({
           messageId,
           chat,
           text: message,
+          decision,
           mention: chosenPersona && {id:chosenPersona.id,version:chosenPersona.version},
           continueFrom,
           creation: reply ? undefined : creation,
@@ -2321,6 +2355,7 @@ function App({
       });
     const recipe: import("./images").Task | undefined = r.recipe ? JSON.parse(r.recipe) : undefined;
     let traceLog: LiveActivity["log"] | undefined = r.activity ? JSON.parse(r.activity) : undefined;
+    if (traceLog && last && r.status==="choices") traceLog.waiting=true;
     if (recipe && !traceLog?.tools?.some(call => call.name === recipe.op)) {
       traceLog ??= { model: "ComfyUI", effort: "auto", elapsed: recipe.renderMs ?? 0, steps: [] };
       (traceLog.tools ??= []).push({
@@ -2370,7 +2405,7 @@ function App({
                   : undefined
               }
               summary={r.summary}
-              activity={mediaCall?.job?JSON.stringify(traceLog):r.activity}
+              activity={mediaCall?.job||traceLog?.waiting?JSON.stringify(traceLog):r.activity}
               expanded={expandedActivity === id}
               toggle={() => inspectActivity((v) => (v === id ? undefined : id))}
             />
@@ -2423,12 +2458,12 @@ function App({
               onClick={() => showDocument(r)}
             >
               <span className="artifactIcon">
-                {r.html ? <CodeXml /> : <FileText />}
+                {r.todo?<ListChecks/>:r.slides?<GalleryHorizontal/>:r.whiteboard?<Presentation/>:r.sheet ? <SheetIcon/> : r.html ? <CodeXml /> : <FileText />}
               </span>
               <span className="artifactMeta">
                 <strong>{r.body.replace(/ · v\d+$/, "")}</strong>
                 <small>
-                  {r.html ? tr("Website") : tr("Document")} {tr("· Version")}{" "}
+                  {r.todo?tr("Task list"):r.slides?tr("Presentation"):r.whiteboard?tr("Whiteboard"):r.sheet ? tr("Spreadsheet") : r.html ? tr("Website") : tr("Document")} {tr("· Version")}{" "}
                   {r.version}
                 </small>
               </span>
@@ -2460,8 +2495,8 @@ function App({
               {r.image && <button aria-label={tr("Delete version")} title={tr("Delete version")} onClick={() => deleteItem("image",r.image!)}><Trash2 /></button>}
             </div>
           )}
-          {r.music && <MusicStudio id={r.music} />}
-          {r.video && <VideoMessage id={r.video} />}
+          {r.music && <MusicStudio id={r.music} open={openMedia} />}
+          {r.video && <VideoMessage id={r.video} open={openMedia} />}
           <CitationScope event={id} sources={r.sources} cited={cited}>
             {failure ? (
               <>
@@ -2498,7 +2533,10 @@ function App({
                 body={r.body}
                 active={current.at(-1)?.id === id}
                 disabled={!online || !!busy || uploading || !model}
-                submit={(answer) => send(answer)}
+                id={id}
+                saved={r.questionState}
+                upload={file=>upload(file,chat)}
+                submit={(answer,value)=>send(answer,undefined,undefined,undefined,undefined,value?JSON.stringify(value):undefined)}
               />
             ) : r.status === "ui" ? (
               <ResponseUI
@@ -2709,8 +2747,10 @@ function App({
   const pictures=histories.map(group=>group.at(-1)!);
   const chosenImage = image && histories.some(group=>group.some(p=>p.image===image));
   const uploads = files.filter((f) => f.chat === chat);
-  const count = docs.length + pictures.length + uploads.length;
+  const mediaRows=Array.from(new Map(current.filter(r=>r.mediaState==="done"&&(r.music||r.video)).map(r=>[r.mediaRoot??r.music??r.video,r])).values());
+  const count = docs.length + pictures.length + uploads.length+mediaRows.length;
   const matchesArtifact=(name:string)=>name.toLowerCase().includes(artifactSearch.trim().toLowerCase());
+  const matchingMedia=mediaRows.filter(r=>matchesArtifact(r.body));
   const matchingDocs=docs.filter(r=>matchesArtifact(r.body));
   const matchingImages=pictures.filter(r=>matchesArtifact(r.body??"")).reverse();
   const matchingFiles=uploads.filter(f=>matchesArtifact(f.name));
@@ -2719,7 +2759,7 @@ function App({
 
   const artifactTotal =
     allHistories.filter(group=>visibleIds.has(group[0].chat)).length + new Set(visible.map(r=>r.doc).filter(Boolean)).size +
-    files.filter((f) => visibleIds.has(f.chat)).length;
+    files.filter((f) => visibleIds.has(f.chat)).length+new Set(visible.map(r=>r.mediaRoot).filter(Boolean)).size;
   async function browseDrive() {
     if (!(await discard())) return;
     if (temporary) go(v7());
@@ -2790,6 +2830,10 @@ function App({
   }
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      {mediaEdit&&<MediaEditor key={mediaEdit.id} {...mediaEdit} select={version=>{navigation.replaceNext();openMedia(mediaEdit.id,version)}} close={()=>{
+        publicationChanged(n=>n+1);void refresh();
+        if(!navigation.backIf(prev=>prev.startsWith("/workspace/artifacts")||prev.startsWith("/chat/")))setMediaEdit(undefined);
+      }}/>}
       {styleDraft&&<StyleEditor draft={styleDraft} close={()=>{editStyle(undefined);publicationChanged(n=>n+1)}}/>}
       {knowledgeId!==undefined&&<KnowledgeEditor {...knowledgeId} model={model} parent={driveFolder} groups={[
         {title:tr("Projects"),items:projects},
@@ -2892,7 +2936,7 @@ function App({
           }}
         />
       )}
-      <div className={"layout" + (panelActive ? " hasArtifacts" : "")}>
+      <div inert={!!mediaEdit} className={"layout" + (panelActive ? " hasArtifacts" : "")}>
         <AnimatePresence initial={false}>
           {compact && side && (
             <motion.button
@@ -3225,7 +3269,7 @@ function App({
                   library: { project: driveProject, parent: driveFolder },
                   version: 0,
                   title: source ? tr("Website") : "",
-                  blocks: source ? [pageBlock(source)] : undefined,
+                  blocks: kind==="todo"?[todoBlock([newTask(tr("To do")),newTask(tr("In progress"))])]:kind==="slides"?[deckBlock()]:kind==="whiteboard"?[boardBlock()]:kind==="sheet"?[sheetBlock()]:source ? [pageBlock(source)] : undefined,
                 }]);
                 versionSet(0);
               }}
@@ -3266,10 +3310,11 @@ function App({
               refresh={refresh}
               revision={
                 rows.length +
-                rows.filter(pending).length * 2 +
+                rows.filter(pending).length * 2 + rows.filter(r=>r.mediaState==="done").length +
                 publicationRevision
               }
               open={(entry, version) => {
+                if(entry.mediaId)return openMedia(entry.id,version);
                 if(entry.kind==="style")return editStyle({refId:{id:entry.id,version:version??entry.version}});
                 if(entry.kind==="knowledge")return editKnowledge({id:entry.id,version});
                 if(entry.kind==="persona") return editPersona({id:entry.id,version});
@@ -3824,11 +3869,7 @@ function App({
                         whileTap={{ scale: 0.92 }}
                         className="send"
                         type="button"
-                        onPointerDown={(event) => {
-                          // Keep the keyboard and layout stable until the native click.
-                          if (event.button === 0 && document.activeElement === area.current)
-                            event.preventDefault();
-                        }}
+                        {...sendGesture}
                         onMouseDown={(event) => {
                           if (event.button === 0 && document.activeElement === area.current)
                             event.preventDefault();
@@ -3845,7 +3886,6 @@ function App({
                           (!draft.trim() &&
                             (musicMode || !!creation || !pendingFiles.length))
                         }
-                        onClick={() => send()}
                       >
                         {musicRequest ? <Music2/> : !mask && wantsVideo(draft) ? <VideoIcon/> : creation ? <ImagePlus /> : <ArrowUp />}
                       </motion.button>
@@ -4143,6 +4183,10 @@ function App({
                       aria-label={tr("Search artifacts")} placeholder={tr("Search artifacts")}
                       onChange={e=>searchArtifacts(e.target.value)}/></label>}
                     <button className="newChatArtifact" onClick={(e)=>openActions(e,[
+                      {id:"slides",label:tr("Presentation"),run:()=>showDocument(undefined,"slides")},
+                      {id:"whiteboard",label:tr("Whiteboard"),run:()=>showDocument(undefined,"whiteboard")},
+                      {id:"todo",label:tr("Task list"),run:()=>showDocument(undefined,"todo")},
+                      {id:"sheet",label:tr("Spreadsheet"),run:()=>showDocument(undefined,"sheet")},
                       {id:"document",label:tr("New document"),run:()=>showDocument()},
                       {id:"site",label:tr("Create website with AI"),run:()=>{
                         clearPanel();setWeb(false);createImage(undefined);mark(undefined);
@@ -4152,7 +4196,7 @@ function App({
                       {id:"react",label:tr("Website"),run:()=>openPage(reactStarter)}
                     ])}><Plus/>{tr("New")}</button>
                   </div>
-                  {!!count && !(matchingDocs.length+matchingImages.length+matchingFiles.length) && <p role="status">{tr("No results. Try another word.")}</p>}
+                  {!!count && !(matchingMedia.length+matchingDocs.length+matchingImages.length+matchingFiles.length) && <p role="status">{tr("No results. Try another word.")}</p>}
                   {!count && (
                     <div className="artifactEmpty">
                       <Layers />
@@ -4164,6 +4208,7 @@ function App({
                       </p>
                     </div>
                   )}
+                  {!!matchingMedia.length&&<><h3>{tr("Music and videos")} <small>{matchingMedia.length}</small></h3>{matchingMedia.map(r=><button key={r.id} className="artifactLink" onClick={()=>openMedia(r.mediaRoot??r.music??r.video!)}><span className="artifactIcon">{r.music?<Music2/>:<MediaFilm/>}</span><span className="artifactMeta"><strong>{r.body}</strong><small>{r.music?"MP3":"MP4"}</small></span><ChevronRight/></button>)}</>}
                   {!!matchingDocs.length && (
                     <>
                       <h3>{tr("Documents and pages")} <small>{matchingDocs.length}</small></h3>
@@ -4174,12 +4219,12 @@ function App({
                           onClick={() => showDocument(r)}
                         >
                           <span className="artifactIcon">
-                            {r.html ? <><CodeXml/><img loading="lazy" src={"/site-cover/"+r.id} alt="" onError={e=>e.currentTarget.hidden=true}/></> : <FileText />}
+                            {r.todo?<ListChecks/>:r.slides?<GalleryHorizontal/>:r.whiteboard?<Presentation/>:r.sheet ? <SheetIcon/> : r.html ? <><CodeXml/><img loading="lazy" src={"/site-cover/"+r.id} alt="" onError={e=>e.currentTarget.hidden=true}/></> : <FileText />}
                           </span>
                           <span className="artifactMeta">
                             <strong>{r.body.replace(/ · v\d+$/, "")}</strong>
                             <small>
-                              {r.html ? tr("Website") : tr("Document")} ·{" "}
+                              {r.todo?tr("Task list"):r.slides?tr("Presentation"):r.whiteboard?tr("Whiteboard"):r.sheet ? tr("Spreadsheet") : r.html ? tr("Website") : tr("Document")} ·{" "}
                               {tr("Version")} {r.version}
                               {(documentId || docs[0].doc) === r.doc
                                 ? " " + tr("· In context")
@@ -4224,7 +4269,8 @@ function App({
     </AssistantRuntimeProvider>
   );
 }
-session()
+if(location.pathname==="/collaborate")createRoot(document.getElementById("root")!).render(<Collaboration/>);
+else session()
   .then((s) =>
     createRoot(document.getElementById("root")!).render(
       <MotionRoot>

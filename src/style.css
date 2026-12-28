@@ -146,7 +146,7 @@ main > header {
   right: 0;
   top: 6px;
 }
-i {
+.model > i {
   background: #65936b;
   width: 7px;
   height: 7px;

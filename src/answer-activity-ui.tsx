@@ -1,3 +1,4 @@
+import {ListChecks} from "lucide-react";
 import { executionTimeline, toolPhase } from "./answer-activity";
 import { ToolCall, toolTitle } from "./tool-cards";
 import { ResponseUI } from "./response-ui";
@@ -14,6 +15,7 @@ import {
   ChartColumn,
   Boxes,
   FileText,
+  GalleryHorizontal, Presentation, Sheet,
   Image,
   CodeXml,
   MessageCircleQuestion,
@@ -41,6 +43,10 @@ const phases = {
   site: [CodeXml, tr("Building page")],
   image: [Image, tr("Preparing image")],
   persona: [Sparkles, tr("Creating persona")],
+  slides:[GalleryHorizontal,tr("Preparing presentation")],
+  whiteboard:[Presentation,tr("Preparing whiteboard")],
+  todo:[ListChecks,tr("Task list")],
+  sheet: [Sheet, tr("Preparing spreadsheet")],
   document: [FileText, tr("Preparing document")],
   choices: [MessageCircleQuestion, tr("Preparing options")],
   interactive: [Boxes, tr("Building interactive response")],
@@ -69,6 +75,10 @@ const shortNames: Partial<Record<Phase, string>> = {
   writing: tr("Writing"),
   interactive: tr("Interface"),
   persona: tr("Persona"),
+  slides:tr("Presentation"),
+  whiteboard:tr("Whiteboard"),
+  todo:tr("Task list"),
+  sheet: tr("Spreadsheet"),
   document: tr("Document"),
   search: tr("Search"),
 };
@@ -257,7 +267,7 @@ export function AnswerActivity({
   const runningCall = active
     ? log?.tools?.findLast((c) => !c.state)
     : undefined;
-  const title = active
+  const title = log?.waiting ? tr("Awaiting your input") : active
     ? (current?.label ?? (runningCall ? toolTitle(runningCall.name) : label))
     : log?.failed
       ? log.failure === "timeout"
@@ -331,7 +341,7 @@ export function AnswerActivity({
                 />
               ))}
             </svg>
-          ) : log?.failed ? (
+          ) : log?.waiting ? <MessageCircleQuestion aria-hidden size={16}/> : log?.failed ? (
             <Mark aria-hidden size={16} />
           ) : (
             <Check className="thinkingDone" aria-hidden />

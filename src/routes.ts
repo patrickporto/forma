@@ -155,7 +155,7 @@ export function parseAddress(
       filters: {
         query,
         tag: q.get("tag")?.slice(0, 100) || "",
-        kind: ["folder", "file", "image", "doc", "html", "persona","knowledge","style"].includes(
+        kind: ["folder", "file", "image", "doc", "slides", "whiteboard", "todo", "sheet", "html", "persona","knowledge","style","music","video"].includes(
           kind,
         )
           ? kind

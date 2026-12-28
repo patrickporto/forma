@@ -1,4 +1,6 @@
-import {Palette} from "lucide-react";
+import {ListChecks} from "lucide-react";
+import {GalleryHorizontal,Sheet,Presentation} from "lucide-react";
+import {Music2,Film,Palette} from "lucide-react";
 import {PersonaMark} from "./persona-mark";
 import { showDownloads } from "./image-download";
 import { copyValue } from "./clipboard";
@@ -59,26 +61,37 @@ function SiteCover({item}:{item:Entry}){
  </span>
 }
 const kinds = {
+  music:tr("Music"),video:tr("Videos"),
   style:tr("Style presets"),
   knowledge:tr("Knowledge"),
   persona: tr("Personas"),
   folder: tr("Folders"),
+  slides:tr("Presentations"),
+  whiteboard:tr("Whiteboards"),
+  todo:tr("Task lists"),
+  sheet:tr("Spreadsheets"),
   doc: tr("Documents"),
   html: tr("Websites"),
   image: tr("Images"),
   file: tr("Attachments"),
 };
 const icons = {
+  music:Music2,video:Film,
   style:Palette,
   knowledge:BookOpen,
   persona: ContactRound,
   folder: Folder,
+  slides:GalleryHorizontal,
+  whiteboard:Presentation,
+  todo:ListChecks,
+  sheet:Sheet,
   doc: FileText,
   html: CodeXml,
   image: Image,
   file: Paperclip,
 };
 export type Entry = {
+  mediaId?:string;
   mode?:string;
   entryCount?: number;
   topics?: string[];
@@ -226,7 +239,7 @@ function Tags({
 }
 type Props = {
   useReference:(id:string)=>void;
-  createDocument: (kind: "doc" | "website") => void;
+  createDocument: (kind: "doc" | "website" | "todo" | "sheet" | "whiteboard" | "slides") => void;
   createStyle:()=>void;
   createKnowledge:()=>void;
   createPersona:()=>void;
@@ -476,8 +489,8 @@ export function Drive({
     if (action === "download") {
       if (first.kind === "image") return showDownloads(first.id, undefined, first.name.replace(/\.(png|jpe?g|webp)$/i, ""));
       const a = document.createElement("a");
-      a.href = "/files/" + first.id;
-      a.download = first.name;
+      a.href = first.mediaId ? (first.kind==="music"?"/music/":"/videos/")+first.mediaId : "/files/" + first.id;
+      a.download = first.name+(first.mediaId?(first.kind==="music"?".mp3":".mp4"):"");
       a.click();
       return;
     }
@@ -571,9 +584,9 @@ export function Drive({
         i.starred ? tr("Remove from favorites") : tr("Add to favorites"),
       ],
     ];
-    if (i.chat) options.unshift(["share", tr("Share and publish")]);
+    if (i.chat&&!i.mediaId) options.unshift(["share", tr("Share and publish")]);
     if (i.version) options.push(["versions", tr("Version history")]);
-    if (i.kind === "image" || i.kind === "file")
+    if (i.mediaId||i.kind === "image" || i.kind === "file")
       options.push(["download", tr("Download")]);
     if (i.chat) options.unshift(["origin", tr("Open original chat")]);
     if(i.kind==="image") options.unshift(["reference",tr("Use as reference")]);
@@ -628,6 +641,10 @@ export function Drive({
     const rect = anchor.getBoundingClientRect();
     openActions({currentTarget: anchor, clientX: rect.left, clientY: rect.bottom + 6}, [
       {id:"document", label:tr("Document"), run:()=>createDocument("doc")},
+      {id:"slides",label:tr("Presentation"),run:()=>createDocument("slides")},
+      {id:"whiteboard",label:tr("Whiteboard"),run:()=>createDocument("whiteboard")},
+      {id:"todo",label:tr("Task list"),run:()=>createDocument("todo")},
+      {id:"sheet",label:tr("Spreadsheet"),run:()=>createDocument("sheet")},
       {id:"react", label:tr("Website"), run:()=>createDocument("website")},
       {id:"style",label:tr("Image style"),run:createStyle},
       {id:"knowledge", label:tr("Knowledge base"), run:createKnowledge},
@@ -987,13 +1004,13 @@ export function Drive({
                                 aria-label={tr("Preview") + " " + i.name}
                                 onClick={() => open(i)}
                               >
-                                {i.kind==="style"?<span className="styleTile"><Palette/><img alt="" loading="lazy" src={"/image-styles/"+i.id+"/"+i.version+"/cover"} onError={e=>e.currentTarget.hidden=true}/></span>:i.kind === "knowledge" ? (
+                                {i.kind==="video"?<video muted playsInline preload="metadata" src={"/videos/"+i.mediaId+"#t=0.1"}/>:i.kind==="music"?<span className="musicCover"><Music2/>{Array.from({length:40},(_,n)=><i key={n} style={{height:(12+i.id.charCodeAt(n%i.id.length)*13%50)+"%"}}/>)}</span>:i.kind==="style"?<span className="styleTile"><Palette/><img alt="" loading="lazy" src={"/image-styles/"+i.id+"/"+i.version+"/cover"} onError={e=>e.currentTarget.hidden=true}/></span>:i.kind === "knowledge" ? (
                                   <span className="knowledgeCover">
                                     <strong><BookOpen/>{tr("Knowledge base")}</strong>
                                     <small>{i.entryCount ?? 0} {i.entryCount === 1 ? tr("entry") : tr("entries")}</small>
                                     {i.topics?.map((name,index)=><span key={index}>{name}</span>)}
                                   </span>
-                                ) : i.kind==="html"?<SiteCover key={i.event} item={i}/>:i.kind === "persona" ? (
+                                ) : i.kind==="todo"?<span className="todoCover">{(i.preview||"").split("\n").slice(0,4).map((line,k)=><span key={k}>{line}</span>)}</span>:i.kind==="slides"?<span className="deckCover"><b>{i.preview?.split("\n")[0]||i.name}</b></span>:i.kind==="whiteboard"?<span className="boardCover">{(i.preview||i.name).split("\n").slice(0,4).map((s,j)=><span key={j}>{s}</span>)}</span>:i.kind==="sheet"?<span className="sheetCover">{Array.from({length:15},(_,j)=><span key={j}>{i.preview?.split("\n")[Math.floor(j/3)]?.split("\t")[j%3]||" "}</span>)}</span>:i.kind==="html"?<SiteCover key={i.event} item={i}/>:i.kind === "persona" ? (
                                   <><PersonaMark name={i.name} id={i.id} version={i.version}/><small>{i.mode==="expert"?tr("Expert"):tr("Character")}</small><span>{i.preview}</span></>
                                 ) : i.kind === "image" ? (
                                   <img

@@ -1,0 +1,134 @@
+body,
+html,
+#board {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font:
+    14px system-ui,
+    sans-serif;
+  color: #212321;
+}
+#board {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.surface {
+  flex: 1;
+  min-height: 0;
+}
+#board > footer,
+#board > form,
+#board > section,
+#board > aside {
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-top: 1px solid #e9e8e5;
+  user-select: none;
+}
+#board > :is(footer, form, section) button {
+  border: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: inherit;
+  height: 38px;
+  min-width: 38px;
+  font: 600 13px system-ui;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+#board > :is(footer, form, section) button:hover {
+  background: #f3f2f1;
+}
+#board > :is(footer, form, section) button:active {
+  transform: scale(0.94);
+}
+#board > :is(footer, form, section) svg {
+  width: 18px;
+  height: 18px;
+}
+#board > :is(footer, form, section) button[aria-pressed="true"],
+#board > footer button:has(span),
+#board > form button:not([type]) {
+  background: #f1e9f6;
+  color: #663880;
+  padding: 0 12px;
+}
+#board > form,
+#board > section,
+#board > aside {
+  position: absolute;
+  z-index: 20;
+  bottom: 59px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 16px;
+  box-sizing: border-box;
+  border: 1px solid #e3e2df;
+  box-shadow: 0 6px 27px #1913111c;
+  flex-wrap: wrap;
+  width: min(490px, 96%);
+  padding: 10px 14px;
+}
+#board > :is(form, section) strong {
+  flex: 1 1 calc(100% - 50px);
+}
+#board > :is(form, section) input {
+  font: 16px system-ui;
+  min-width: 0;
+  flex: 1;
+  padding: 9px;
+  border: 0;
+  background: #f8f8f7;
+  border-radius: 8px;
+  user-select: text;
+}
+#board > section div {
+  width: 100%;
+  display: flex;
+}
+#board > section p {
+  line-height: 1.5;
+  color: #636460;
+  margin: 4px 0 12px;
+}
+#board > aside {
+  background: #302d33;
+  color: #fff;
+}
+#board button:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 355px) {
+  #board > footer button span {
+    display: none;
+  }
+}
+.boardRegion {
+  position: absolute;
+  inset: 0 0 52px;
+  z-index: 19;
+  cursor: crosshair;
+  background: #835eb70a;
+  touch-action: none;
+}
+.boardRegion div {
+  border: 2px dashed #8048a6;
+  background: #8255b127;
+  position: absolute;
+}
+#board > aside {
+  pointer-events: none;
+}

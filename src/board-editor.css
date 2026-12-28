@@ -1,0 +1,63 @@
+.artifactBody > .document:has(.boardEditor) {
+  padding: 0;
+  overflow: hidden;
+}
+.boardEditor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.boardEditor iframe {
+  width: 100%;
+  flex: 1;
+  border: none;
+  min-height: 0;
+}
+.boardEditor > textarea {
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hairline);
+  resize: none;
+  width: 100%;
+  line-height: 1.3;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 8px 16px;
+  background: transparent;
+  color: inherit;
+  max-height: 70px;
+}
+.dt-whiteboard .tileHead svg {
+  color: #806024;
+}
+.tilePreview .boardCover {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: radial-gradient(#bbb8 1px, transparent 1px) 0 0/13px 13px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+}
+.boardCover > span {
+  background: #fff2be;
+  min-width: 0;
+  max-height: 55px;
+  padding: 7px;
+  font-size: 11px;
+  color: #322e24;
+  line-height: 1.3;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 3px 6px #2221;
+  transform: rotate(-3deg);
+}
+.boardCover > span:nth-child(even) {
+  background: #d9f3ea;
+  transform: rotate(3deg);
+}
+.boardCover > span:nth-child(3) {
+  background: #e9defc;
+}

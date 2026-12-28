@@ -1,3 +1,5 @@
+import { l, livePost } from "./live";
+import { Users } from "lucide-react";
 import { dismissDialog } from "./dialog-motion";
 import { tr } from "./i18n";
 import { address, preview, type WorkspacePage } from "./routes";
@@ -208,6 +210,14 @@ export function Share({
             : { expanded: false, web: preview }),
         })}
       />
+      {info && !target.file && (
+        <SharingLinks
+          key={target.id}
+          id={target.id}
+          origin={info.publicOrigin || location.origin}
+          close={close}
+        />
+      )}
       {info && (
         <>
           <hr />
@@ -216,7 +226,9 @@ export function Share({
             {info.path
               ? tr("Published") +
                 (info.version ? " " + tr("· Version") + " " + info.version : "")
-              : tr("Public access disabled")}
+              : info.versions.length
+                ? l("No published version", "Nenhuma versão publicada")
+                : tr("Public access disabled")}
           </strong>
           <p>
             {tr(
@@ -310,5 +322,180 @@ export function Share({
       {busy && <p role="status">{tr("Please wait…")}</p>}
       {error && <p role="alert">{error}</p>}
     </dialog>
+  );
+}
+
+type LiveLink = {
+  token: string;
+  audience: string;
+  permission: string;
+  expires: number | null;
+};
+function SharingLinks({
+  id,
+  close,
+  origin,
+}: {
+  id: string;
+  close: () => void;
+  origin: string;
+}) {
+  const [data, set] = useState<{
+      kind: string;
+      guests: boolean;
+      links: LiveLink[];
+    }>(),
+    [busy, wait] = useState(false),
+    [error, fail] = useState(false);
+  const [audience, who] = useState("members"),
+    [permission, what] = useState("view"),
+    [days, when] = useState(7);
+  const audienceLabel = (v: string) =>
+    v === "members"
+      ? l("Instance members", "Membros da instância")
+      : l("Anyone with link", "Qualquer pessoa com o link");
+  const role = (v: string) =>
+    v === "view"
+      ? l("Can view", "Pode visualizar")
+      : l("Can edit", "Pode editar");
+  async function update(action: string, token?: string) {
+    wait(true);
+    fail(false);
+    try {
+      const payload = { action, token, audience, permission, days, doc: id };
+      if (action === "create")
+        window.dispatchEvent(
+          new CustomEvent("live-initial", { detail: payload }),
+        );
+      const result = await livePost(id + "/links", payload);
+      set(result);
+      if (action !== "list") {
+        window.dispatchEvent(new Event("live-links"));
+        if ("BroadcastChannel" in window) {
+          const channel = new BroadcastChannel("live-links");
+          channel.postMessage(id);
+          channel.close();
+        }
+      }
+    } catch (e) {
+      if (e !== 404 || action !== "list") fail(true);
+    } finally {
+      wait(false);
+    }
+  }
+  useEffect(() => {
+    void update("list");
+  }, [id]);
+  const warning = error && (
+    <p role="alert">
+      {l(
+        "Unable to manage links. Try again.",
+        "Erro ao gerenciar links. Tente novamente.",
+      )}
+    </p>
+  );
+  if (!data) return warning;
+  const exists = data.links.some(
+    (x) => x.audience === audience && x.permission === permission,
+  );
+  return (
+    <>
+      <hr />
+      <strong>
+        <Users />
+        {l("Live collaboration", "Colaboração ao vivo")}
+      </strong>
+      <p>
+        {l(
+          "Links follow the shared draft. Only you can save versions or publish.",
+          "Os links acompanham o rascunho compartilhado. Só você pode salvar versões ou publicar.",
+        )}{" "}
+        {data.kind === "slides" &&
+          l(
+            "Editors also see notes and hidden slides.",
+            "Editores também veem notas e slides ocultos.",
+          )}
+      </p>
+      {!data.guests && (
+        <p>
+          {l(
+            "Guest access is disabled for this instance.",
+            "O acesso de visitantes está desativado nesta instância.",
+          )}
+        </p>
+      )}
+      <div className="liveControls">
+        <div>
+          <select
+            aria-label={l("Audience", "Público")}
+            value={audience}
+            onChange={(e) => who(e.target.value)}
+          >
+            {["members", "anyone"].map((v) => (
+              <option
+                key={v}
+                value={v}
+                disabled={v === "anyone" && !data.guests}
+              >
+                {audienceLabel(v)}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={l("Permission", "Permissão")}
+            value={permission}
+            onChange={(e) => what(e.target.value)}
+          >
+            {["view", "edit"].map((v) => (
+              <option key={v} value={v}>
+                {role(v)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <select
+            aria-label={l("Expires", "Validade")}
+            value={days}
+            onChange={(e) => when(Number(e.target.value))}
+          >
+            {[1, 7, 30, 0].map((n) => (
+              <option key={n} value={n}>
+                {n === 1
+                  ? "24 h"
+                  : n
+                    ? n + l(" days", " dias")
+                    : l("No expiry", "Sem prazo")}
+              </option>
+            ))}
+          </select>
+          <button disabled={busy || exists} onClick={() => update("create")}>
+            {exists
+              ? l("Link active", "Link ativo")
+              : l("Create link", "Criar link")}
+          </button>
+        </div>
+      </div>
+      {warning}
+      {data.links.map((x) => (
+        <div className="liveAccess" key={x.token}>
+          <div>
+            <b>
+              {audienceLabel(x.audience)} · {role(x.permission)}
+            </b>
+            <button disabled={busy} onClick={() => update("revoke", x.token)}>
+              {l("Revoke", "Revogar")}
+            </button>
+          </div>
+          <p>
+            {x.expires
+              ? l("Expires ", "Expira em ") +
+                new Date(x.expires).toLocaleString()
+              : l("No expiry", "Sem prazo")}
+          </p>
+          <LinkRow path={origin + "/collaborate#" + x.token} close={close} />
+        </div>
+      ))}
+    </>
   );
 }

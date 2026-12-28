@@ -31,6 +31,10 @@ export function toolTitle(name: string) {
     case "save_page":
       return tr("Website");
     case "save_persona": return tr("Persona");
+    case "save_presentation": return tr("Presentation");
+    case "save_whiteboard": return tr("Whiteboard");
+    case "save_tasks":return tr("Task list");
+    case "save_spreadsheet": return tr("Spreadsheet");
     case "save_document":
       return tr("Document");
     case "generate_storyboard":
@@ -39,6 +43,7 @@ export function toolTitle(name: string) {
       return tr("Timeline");
     case "render_ui":
       return tr("Interactive response");
+    case "ask_user":
     case "ask_choices":
       return tr("Choices");
     case "show_data":

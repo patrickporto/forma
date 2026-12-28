@@ -42,6 +42,10 @@ const hash = createHash("sha256");
 for (const path of [
   "index.html",
   "public/app.js",
+  "public/board-canvas.js",
+  "public/deck-studio.js",
+  "public/deck-studio.css",
+  "public/board-canvas.css",
   "public/app.css",
   "public/katex.css",
   "public/plot.js",

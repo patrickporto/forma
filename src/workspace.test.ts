@@ -16,7 +16,13 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     port: 0,
     hostname: "127.0.0.1",
     async fetch(req) {
+      if(req.url.endsWith("/models"))return Response.json({data:[{id:"test"}]});
       const b = (await req.json()) as any;
+      if(!b.stream && ["outline","save_whiteboard"].includes(b.tool_choice?.function?.name)){
+        const name=b.tool_choice.function.name;
+        const args=name==="outline"?{title:"Launch plan",sections:[{heading:"First steps",points:["<one>","two"]}]}:{title:"Launch",action:"update",nodes:[{type:"note",id:"idea",text:"Refined idea",x:10,y:10}]};
+        return Response.json({id:"board",created:1,model:"test",choices:[{index:0,message:{role:"assistant",content:null,tool_calls:[{id:"board1",type:"function",function:{name,arguments:JSON.stringify(args)}}]},finish_reason:"tool_calls"}]});
+      }
       if (req.url.endsWith("/embeddings"))
         return Response.json({
           data: b.input.map((_: string, i: number) => ({
@@ -80,6 +86,8 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
             },
           ],
         });
+      if (!b.stream && b.messages[0].content.startsWith("Write original singable lyrics"))
+        return Response.json({id:"lyrics",created:1,model:"test",choices:[{index:0,message:{role:"assistant",content:"[Verse]\nA janela se abriu\nE o gato fugiu"},finish_reason:"stop"}]});
       if (!b.stream)
         return Response.json({
           id: "t",
@@ -97,7 +105,7 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
       system = JSON.stringify(b.messages[0]);
       context = JSON.stringify(b.messages.at(-1));
       const doc = b.messages.at(-1).content.toString().endsWith("escreva");
-      const generate = b.tool_choice?.function?.name;
+      const generate = b.tool_choice==="required" && b.tools.some((t:any)=>t.function.name==="ask_user") ? "ask_user" : b.tool_choice?.function?.name;
       if (generate)
         imageChoice = b.tools.map((t: any) => t.function.name).join(",");
       const delta = generate
@@ -111,7 +119,7 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
                 function: {
                   name: generate,
                   arguments: JSON.stringify(
-                    generate === "save_persona"
+                    generate==="save_tasks"?{action:"create",title:"Tasks",tasks:[{title:"Review plans",priority:1}]}:generate==="save_presentation"?{title:"Launch",action:context.includes("Atualize a apresentação")?"update":"create",theme:"Forest",slides:[{title:"Launch",body:"Example",notes:"private note"},{title:"Next",body:"Step 2"}]}:generate==="save_whiteboard"?{title:"Launch",action:context.includes("Atualize o quadro")?"update":"create",nodes:[{type:"note",id:"idea",text:"First idea",x:20,y:20}]}:generate==="save_spreadsheet" ? {action:context.includes("Atualize a planilha")?"update":"create",title:"Expenses",rows:[["Cost","Tax"],[100,"=A2*0.1"]]} : generate === "ask_user" ? {questions:[{id:"tone",type:"single",title:"Mood?",options:[{label:"Soft"},{label:"Bright"}]}]} : generate === "save_persona"
                       ? { name: "Ada", mode: "expert", identity: "Math tutor" }
                       : {
                           prompt: "forest",
@@ -261,6 +269,44 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect((await b("docs", {...libraryDraft, library:{parent:null, project}})).status).toBe(404);
     const firstRevision = await (await a("docs", libraryDraft)).json() as any;
     expect(firstRevision.version).toBe(1);
+    async function checkLive(id:string,kind:string){
+      const path="live/"+id+"/links";
+      const create={action:"create",days:7,permission:"view",audience:"anyone"};
+      expect((await b(path,create)).status).toBe(404);
+      const result=await (await a(path,create)).json() as any;
+      expect(result.kind).toBe(kind);
+      const view=result.links[0].token;
+      const sync={client:crypto.randomUUID(),seq:0,token:view};
+      const anonymous=(input:any,cookie="")=>fetch(host+"live/sync",{method:"POST",headers:{"Content-Type":"application/json",cookie},body:JSON.stringify(input)});
+      const snapshot=await (await anonymous(sync)).json() as any;
+      expect(snapshot.permission).toBe("view");
+      expect((await b("live/sync",{...sync,content:[]})).status).toBe(403);
+      expect((await b("live/sync",{client:sync.client,seq:0,doc:id})).status).toBe(404);
+      const member=await (await a(path,{...create,audience:"members",permission:"edit"})).json() as any;
+      const token=member.links[1].token;
+      expect((await anonymous({...sync,token})).status).toBe(401);
+      expect((await anonymous({...sync,token},adminCookie)).ok).toBe(true);
+      const edit=(await (await a(path,{...create,permission:"edit"})).json() as any).links[2].token;
+      if(kind==="document"||kind==="sheet"||kind==="todo"){
+       const content=kind==="todo"?snapshot.content.map((x:any)=>({...x,title:"Changed"})):kind==="sheet"?[["=2+2"]]:[{type:"paragraph",content:"Changed"}];
+       const change={...sync,seq:snapshot.seq,token:edit,content};
+       expect((await anonymous(change)).ok).toBe(true);
+       const stale=await (await anonymous(change)).json() as any;
+       expect(stale.seq).toBe(snapshot.seq+1);
+       expect(JSON.stringify(stale.content)).toContain(kind==="sheet"?"=2+2":"Changed");
+      }else{
+       expect(snapshot.html).toContain("snapshot");
+       expect(snapshot.html).not.toContain("private note");
+       const req={token:view,seq:0,client:sync.client,camera:{x:0,y:0,zoom:1}};
+       expect((await b(kind+"/sync",req)).status).toBe(403);
+       expect((await b(kind+"/sync",{...req,token})).status).toBe(401);
+       expect((await b(kind+"/sync",{...req,token:edit})).ok).toBe(true);
+      }
+      await a(path,{action:"revoke",token:edit});
+      expect((await anonymous({...sync,token:edit})).status).toBe(404);
+      expect((await anonymous(sync)).ok).toBe(true);
+    }
+    await checkLive(firstRevision.doc,"document");
     const destination = {doc:firstRevision.doc,repo:"example/first-site"};
     expect((await b("web/repository",destination)).ok).toBe(false);
     expect((await a("web/repository",{...destination,repo:"../bad"})).ok).toBe(false);
@@ -333,6 +379,91 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect((await b("image/" + img)).status).toBe(404);
     const send = (id: string, text: string) =>
       a("chat", { chat: id, text, model: "test" }).then((r) => r.text());
+    const deckChat=crypto.randomUUID();
+    await a("chats",{id:deckChat,temporary:false});
+    await send(deckChat,"Crie uma apresentação de slides");
+    const deckItem=(await (await a("drive")).json() as any[]).find(i=>i.kind==="slides");
+    expect(deckItem).toMatchObject({version:1,name:"Launch"});
+    await send(deckChat,"Atualize a apresentação");
+    const decks=await (await a("docs/"+deckItem.id)).json() as any[];
+    expect(decks.length).toBe(2);
+    const deck=JSON.parse(decks[0].blocks[0].content[0].text);
+    expect(deck.theme).toBe("Forest");
+    const shared=await (await a("sharing/"+deckItem.id,{publish:true,version:1})).json() as any;
+    const snapshot=await (await fetch(new URL(shared.path,host))).text();
+    expect(snapshot).toContain("Step 2");
+    expect(snapshot).not.toContain("private note");
+    const deckRoom="slides/"+deckItem.id+"/room";
+    expect((await b(deckRoom,{action:"start",deck})).status).toBe(404);
+    const invited=await (await a(deckRoom,{action:"start",deck})).json() as any;
+    const joinDeck={token:invited.token,seq:1,deck:{...deck,theme:"Studio"}};
+    expect(await (await b("slides/sync",joinDeck)).json()).toEqual({seq:2});
+    expect(await (await a("slides/sync",{...joinDeck,deck})).json()).toMatchObject({seq:2,deck:{theme:"Studio"}});
+    await a(deckRoom,{action:"stop"});
+    expect((await b("slides/sync",joinDeck)).status).toBe(404);
+    await checkLive(deckItem.id,"slides");
+    await a("chats/"+deckChat,undefined,"DELETE");
+    const boardChat=crypto.randomUUID();
+    await a("chats",{id:boardChat,temporary:false});
+    await send(boardChat,"Crie um quadro branco");
+    const board=(await (await a("drive")).json() as any[]).find(i=>i.kind==="whiteboard");
+    expect(board).toMatchObject({name:"Launch",version:1,preview:"First idea"});
+    await send(boardChat,"Atualize o quadro branco");
+    const history=await (await a("docs/"+board.id)).json() as any[];
+    expect(history).toHaveLength(2);
+    const scene=JSON.parse(history[0].blocks[0].content[0].text);
+    const brief={board:scene,model:"test",doc:board.id,instruction:"Refine this",selected:["idea"]};
+    const patch=await (await a("boards/assist",brief)).json() as any;
+    expect(patch.nodes[0].text).toBe("Refined idea");
+    expect((await b("boards/assist",{...brief,format:"document"})).status).toBe(404);
+    for(const format of ["document","slides"]){
+      const product=await (await a("boards/assist",{...brief,format})).json() as any;
+      const [result]=await (await a("docs/"+product.doc)).json() as any[];
+      expect(result.blocks[0].type).toBe(format==="document"?"heading":"codeBlock");
+      if(format==="slides"){expect(result.blocks[0].props.language).toBe("forma-slides");expect(result.blocks[0].content[0].text).toContain("<one>")}
+    }
+    const boardRoom="boards/"+board.id+"/room";
+    expect((await b(boardRoom,{action:"start",scene})).status).toBe(404);
+    const {token}=await (await a(boardRoom,{action:"start",scene})).json() as any;
+    const join={token,client:crypto.randomUUID(),seq:0,camera:{x:0,y:0,zoom:1}};
+    expect(await (await b("boards/sync",join)).json()).toMatchObject({seq:1,scene});
+    const changed={...scene,elements:[{...scene.elements[0],x:400}]};
+    expect((await b("boards/sync",{...join,patch:changed,seq:1})).ok).toBe(true);
+    const sync=await (await a("boards/sync",{...join,client:crypto.randomUUID()})).json() as any;
+    expect(sync.scene.elements[0].x).toBe(400);
+    expect(sync.others.length).toBe(1);
+    await a(boardRoom,{action:"stop"});
+    expect((await b("boards/sync",join)).status).toBe(404);
+    const pub=await (await a("sharing/"+board.id,{publish:true,version:1})).json() as any;
+    const htmlBoard=await (await fetch(new URL(pub.path,host))).text();
+    expect(htmlBoard).toContain("First idea");
+    expect(htmlBoard).not.toContain(token);
+    await checkLive(board.id,"boards");
+    await a("chats/"+boardChat,undefined,"DELETE");
+    const taskChat=crypto.randomUUID();
+    await a("chats",{id:taskChat,temporary:false});
+    await send(taskChat,"Crie uma lista de tarefas");
+    const tasks=(await (await a("drive")).json() as any[]).find(i=>i.kind==="todo");
+    expect(tasks.preview).toContain("Review plans");
+    const taskLink=await (await a("sharing/"+tasks.id,{publish:true,version:1})).json() as any;
+    expect(await (await fetch(new URL(taskLink.path,host))).text()).toContain("Review plans");
+    await checkLive(tasks.id,"todo");
+    await a("chats/"+taskChat,undefined,"DELETE");
+    const budgetChat=crypto.randomUUID();
+    await a("chats",{id:budgetChat,temporary:false});
+    await send(budgetChat,"Crie uma planilha de despesas");
+    const sheet=(await (await a("drive")).json() as any[]).find(i=>i.kind==="sheet");
+    expect(sheet).toMatchObject({name:"Expenses",version:1});
+    expect(sheet.preview).toContain("=A2*0.1");
+    expect(await (await b("docs/"+sheet.id)).json()).toEqual([]);
+    await send(budgetChat,"Atualize a planilha de despesas");
+    const revisions=await (await a("docs/"+sheet.id)).json() as any[];
+    expect(revisions).toHaveLength(2);
+    expect(revisions[0].blocks[0].props.language).toBe("forma-sheet");
+    const published=await (await a("sharing/"+sheet.id,{publish:true,version:2})).json() as any;
+    expect(await (await fetch(new URL(published.path,host))).text()).toContain("<td>10</td>");
+    await checkLive(sheet.id,"sheet");
+    await a("chats/"+budgetChat,undefined,"DELETE");
     await send(chat, "escreva");
     expect(await (await a("chats/" + chat + "/title")).json()).toEqual({
       title: "Plano de escrita",
@@ -721,6 +852,41 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     );
     await (await a("chat", {chat,text:"Crie uma música instrumental",model:"test"})).text();
     expect(imageChoice).toBe("generate_music");
+    expect((await a("agent-preferences",{mode:"collaborative"})).ok).toBe(true);
+    const guided=crypto.randomUUID();
+    await a("chats",{id:guided,temporary:false});
+    await (await a("chat",{chat:guided,text:"Crie uma música instrumental",model:"test"})).text();
+    const question=(await work(a)).events.find((e:any)=>e.chat===guided&&e.status==="choices");
+    expect(question).toBeTruthy();
+    const path="questions/"+question.id;
+    expect((await b(path)).status).toBe(404);
+    const answers={tone:["Soft"]};
+    expect((await a(path,answers)).ok).toBe(true);
+    expect((await (await a(path)).json() as any).draft).toEqual(answers);
+    const decision=JSON.stringify({id:question.id,answers,scope:"chat"});
+    await (await a("chat",{chat:guided,text:"Mood? — Soft",model:"test",decision})).text();
+    expect(imageChoice).toBe("generate_music");
+    expect((await work(a)).events.some((e:any)=>e.chat===guided&&e.music)).toBe(true);
+    expect((await (await a(path)).json() as any).summary).toBe("Mood? — Soft");
+    for (const scope of ["always","once"]) {
+      const updated=JSON.stringify({id:question.id,answers:{tone:["Bright"]},scope});
+      const response=await a("chat",{chat:guided,text:"Mood? — Bright",model:"test",decision:updated});
+      expect(response.ok).toBe(true);
+      await response.text();
+      const stored=db.query("select body from memories where slot=?").get("correction::choice-"+question.id);
+      expect(stored).toEqual(scope==="always"?{body:"Mood? — Bright"}:null);
+    }
+    const ephemeral=crypto.randomUUID();
+    await a("chats",{id:ephemeral,temporary:true});
+    await (await a("chat",{chat:ephemeral,text:"Forest",model:"test",creation:{aspectRatio:"1:1",style:"auto"}})).text();
+    const ephemeralQuestion=db.query("select id from events where chat=? and status='choices'").get(ephemeral) as any;
+    expect((await (await a("questions/"+ephemeralQuestion.id)).json() as any).canLearn).toBe(false);
+    expect((await a("chat",{chat:ephemeral,text:"Soft",model:"test",decision:JSON.stringify({id:ephemeralQuestion.id,answers,scope:"always"})})).status).toBe(400);
+    await a("agent-preferences",{mode:"balanced"});
+    const songChat=await solo(false);
+    await (await a("chat",{chat:songChat,text:"Crie um rap com rimas sobre um gato",model:"test"})).text();
+    const song=(await work(a)).events.find((e:any)=>e.chat===songChat&&e.music);
+    expect((await (await a("music?id="+song.music)).json() as any[])[0].lyrics).toContain("gato fugiu");
     const musicEvent=(await work(a)).events.find((e:any)=>e.chat===chat&&e.music);
     expect(musicEvent?.music).toBeTruthy();
     expect((await (await a("music?id="+musicEvent.music)).json() as any[])[0].id).toBe(musicEvent.music);

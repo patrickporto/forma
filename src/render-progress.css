@@ -57,17 +57,6 @@
   background: #14192316;
   margin: 5px 0 2px;
 }
-.renderTrack i {
-  display: block;
-  height: 100%;
-  transform-origin: left;
-  background: var(--accent, #705488);
-  border-radius: inherit;
-}
-.renderTrack:not([aria-valuenow]) i {
-  width: 36%;
-  opacity: 0.65;
-}
 .imageStudio .editProgress {
   width: min(330px, calc(100% - 20px));
   padding-block: 9px;
@@ -77,15 +66,130 @@
   width: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .renderTrack i {
+  .renderTrack > span {
     transition: transform 0.4s ease-out;
   }
-  .renderTrack:not([aria-valuenow]) i {
+  .renderTrack:not([aria-valuenow]) > span {
     animation: renderSweep 1.5s ease-in-out infinite alternate;
   }
   @keyframes renderSweep {
     to {
       transform: translateX(178%);
     }
+  }
+}
+
+/* Reserve the entire last column for cancellation, including during animation. */
+.imageProgress > .jobBar,
+.imageStudio .surface > .editProgress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: 0;
+  align-items: center;
+  box-sizing: border-box;
+  white-space: normal;
+  isolation: isolate;
+}
+.imageProgress > .jobBar {
+  padding: 6px 6px 6px 14px;
+  gap: 10px;
+  border-radius: 18px;
+}
+.imageProgress .jobBar > button,
+.imageStudio .editProgress > button,
+.musicPanel .musicRender > button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+  backdrop-filter: none;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, white);
+}
+.imageStudio .editProgress > button {
+  padding: 0 12px;
+  border-radius: 22px;
+}
+.imageProgress .jobBar > button:active,
+.musicPanel .musicRender > button:active {
+  transform: scale(0.94);
+}
+.renderMeter .activity {
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  font-size: 13px;
+}
+.renderMeter .dots,
+.renderMeter strong {
+  flex: none;
+}
+.renderMeter .dots > span {
+  background: var(--accent);
+  width: 4px;
+  height: 4px;
+}
+.renderMeter .renderTrack {
+  position: relative;
+  contain: paint;
+  isolation: isolate;
+  margin: 6px 0 3px;
+}
+.renderMeter .renderTrack > span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  background: var(--accent);
+  border-radius: inherit;
+}
+.renderMeter .renderTrack:not([aria-valuenow]) > span {
+  width: 36%;
+  opacity: 0.72;
+}
+.imageStudio .surface[data-working="true"] .zoomTools,
+.imageStudio .imageWorkspace:has(.surface[data-working="true"]) .paintRail {
+  display: none;
+}
+.imageStudio .surface > .editProgress {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 10px;
+  z-index: 6;
+  border-radius: 18px;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+}
+.imageStudio .surface > .editProgress:not(:has(button)) {
+  padding: 10px 14px;
+}
+@container (max-width:700px) {
+  .imageStudio .imageWorkspace .paintRail {
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    max-width: calc(100% - 16px);
+  }
+  .imageStudio .imageWorkspace .paintRail button {
+    width: 40px;
+    height: 40px;
+  }
+  .imageStudio .imageWorkspace .zoomTools {
+    max-width: calc(100% - 14px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .imageStudio .imageWorkspace .labDock input:not([type="range"]),
+  .imageStudio .imageWorkspace .labDock textarea {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .renderMeter .dots > span {
+    animation: none;
   }
 }

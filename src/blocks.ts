@@ -63,7 +63,7 @@ export const documentInput = z.object({
     .max(2000),
 });
 export function normalize(blocks: PartialBlock[]) {
-  if (!blocks.length || JSON.stringify(blocks).length > 2000000)
+  if (!blocks.length || JSON.stringify(blocks).length > (blocks.length===1 && blocks[0]?.type==="codeBlock" && ["forma-whiteboard","forma-slides"].includes(blocks[0].props?.language??"")?7500000:2000000))
     throw Error(tr("Invalid document size"));
   const node = editor._blocksToProsemirrorNode(blocks);
   node.check();

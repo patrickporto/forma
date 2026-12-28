@@ -103,6 +103,16 @@ Edit [`.env`](.env.example) before starting the server or configure providers in
 
 If the model list is empty, check the base URL and credentials or set `MODELS` explicitly. If an image job fails, compare the workflow loader names with the files installed on your ComfyUI server.
 
+### Music rendering
+
+Forma uses ACE Music Flash to generate audio codes. With [ComfyUI PR 18535](https://github.com/Comfy-Org/ComfyUI/pull/18535) or newer, put the [YuE2 checkpoint](https://huggingface.co/Comfy-Org/YuE2/resolve/main/checkpoints/yue2_3b_int8_convrot.safetensors) alongside ACE in ComfyUI’s `models/checkpoints`. Restart ComfyUI after updating its nodes. No custom nodes are required.
+
+- `MUSIC_RENDERER=auto` (default) checks the native bridge, latent node and checkpoint before each submission. If discovery fails, the job uses ACE alone. A failed render is never submitted a second time automatically.
+- `MUSIC_RENDERER=yue2` requires the hybrid workflow. `MUSIC_RENDERER=ace` uses ACE alone.
+- `YUE2_MODEL` and `ACE_MUSIC_MODEL` override checkpoint names relative to the checkpoints directory.
+
+YuE2 conditions directly on ACE codes and supplies the duration, sampler model and VAE. The player shows the selected renderer. Old MP3 files do not contain the original code tensor and are left unchanged.
+
 ## How it works
 
 The React client talks to a Bun and Elysia gateway. The gateway handles accounts, persists work in SQLite and coordinates model calls and media jobs. The local image worker runs one job at a time and requeues interrupted jobs on startup. Run one gateway instance per data directory.

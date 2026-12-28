@@ -1,3 +1,129 @@
+/* Keep selection local to content. Toolbars can also contain editable fields. */
+:where(
+  button,
+  select,
+  summary,
+  label:has(
+    :is(
+      select,
+      input[type="checkbox"],
+      input[type="radio"],
+      input[type="range"],
+      input[type="file"]
+    )
+  ),
+  input:is(
+    [type="button"],
+    [type="submit"],
+    [type="range"],
+    [type="color"],
+    [type="checkbox"],
+    [type="radio"]
+  ),
+  [role="button"],
+  [role="menu"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  [role="tab"],
+  [role="toolbar"],
+  [role="slider"],
+  [role="progressbar"],
+  [role="separator"][tabindex],
+  svg.lucide,
+  .chatline,
+  .projectsNav,
+  .settingsTabs,
+  .starterTabs,
+  .driveTrail,
+  .driveTools,
+  .driveTile,
+  .dropOverlay,
+  .sheetGrip,
+  .mentionHighlights,
+  .mentionList,
+  .runActions,
+  .contextMeter,
+  .effortRail,
+  .effortSteps,
+  .effortMeter,
+  .queueHead,
+  .responseControls,
+  .responseVersions,
+  .answerTools,
+  .chatArtifactTools,
+  .versionControl,
+  .versionStrip,
+  .projectTabs,
+  .writingBar,
+  .docTools,
+  .drawing,
+  .labStack,
+  .canvasInteraction,
+  .sampleTarget,
+  .paintRail,
+  .zoomTools,
+  .brushBar,
+  .imageVersions,
+  .pictureActions,
+  .imageNav,
+  .maskActions,
+  .renderMeter,
+  .musicWave,
+  .musicActions,
+  .playerDesk,
+  .filmScreen,
+  .cutTimeline,
+  .cutRange,
+  .cutWave,
+  .cutProgress
+) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* iOS long presses on custom controls should not open the native callout. */
+:where(
+  button,
+  [role="menuitem"],
+  .chatline,
+  .driveTile,
+  .drawing,
+  .labStack,
+  .sampleTarget,
+  .canvasInteraction,
+  .sheetGrip,
+  .playerSeek,
+  .cutTimeline
+) {
+  -webkit-touch-callout: none;
+}
+:where(button, .driveTile, .drawing, .labStack, .sampleTarget)
+  img:not([draggable="true"]) {
+  -webkit-user-drag: none;
+}
+
+:where(
+  textarea,
+  input:not([type]),
+  input:is(
+    [type="text"],
+    [type="search"],
+    [type="url"],
+    [type="tel"],
+    [type="email"],
+    [type="password"],
+    [type="number"]
+  ),
+  [contenteditable="true"],
+  [contenteditable="plaintext-only"],
+  .cm-content
+) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 .actionPopup {
   position: fixed;
   inset: auto;
@@ -47,12 +173,6 @@
 @media (pointer: coarse) {
   .actionPopup button {
     min-height: 46px;
-  }
-  .chatline,
-  .projectGrid > button,
-  .driveTile {
-    -webkit-touch-callout: none;
-    user-select: none;
   }
 }
 .fileFan {

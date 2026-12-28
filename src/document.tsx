@@ -1,3 +1,15 @@
+import {ListChecks} from "lucide-react";
+import {readTodo,todoBlock} from "./todo";
+import {TodoEditor} from "./todo-editor";
+import {useLive} from "./live";
+import {DeckEditor} from "./deck-editor";
+import {deckBlock,readDeck} from "./deck";
+import {GalleryHorizontal} from "lucide-react";
+import {BoardEditor} from "./board-editor";
+import {boardBlock,readBoard} from "./whiteboard";
+import {Presentation} from "lucide-react";
+import {SheetEditor} from "./sheet-editor";
+import {readSheet,sheetBlock} from "./sheet";
 import { readProject } from "./web-project";
 import { ProjectEditor } from "./project-editor";
 import { DocumentTools } from "./document-tools";
@@ -11,7 +23,7 @@ import { showError, modal, Picker } from "./dialog";
 import {
   ArrowLeft,
   Ellipsis,
-  FileText,
+  Sheet as SheetIcon, FileText,
   Save,
   Sparkles,
   MessageSquarePlus,
@@ -272,17 +284,28 @@ function TextEditor({
   const [source, update] = useState(() =>
     pageSource(draft?.blocks ?? entry.blocks),
   );
+  const [validBoard,boardStatus]=useState(true);
+  const [deck,setDeck]=useState(()=>readDeck(draft?.blocks??entry.blocks));
+  const [board,setBoard]=useState(()=>readBoard(draft?.blocks??entry.blocks));
+  const [todo,setTodo]=useState(()=>readTodo(draft?.blocks??entry.blocks));
+  const [sheet,setSheet]=useState(()=>readSheet(draft?.blocks??entry.blocks));
   const project = source ? readProject(source) : undefined;
   const editor = useCreateBlockNote({
     dictionary: language === "pt-BR" ? pt : en,
     initialContent:
-      source === undefined ? (draft?.blocks ?? entry.blocks) : undefined,
+      !todo && !deck && !board && !sheet && source === undefined ? (draft?.blocks ?? entry.blocks) : undefined,
   });
   function blocks() {
+    if(deck)return [deckBlock(deck,entry.blocks?.[0]?.id)];
+    if(board)return [boardBlock(board,entry.blocks?.[0]?.id)];
+    if(todo)return [todoBlock(todo,entry.blocks?.[0]?.id)];
+    if(sheet)return [sheetBlock(sheet,entry.blocks?.[0]?.id)];
     return source === undefined
       ? editor.document
       : [pageBlock(source, entry.blocks?.[0]?.id)];
   }
+  const [original]=useState(()=>readTodo(entry.blocks)??readSheet(entry.blocks)??entry.blocks);
+  const live=useLive({doc:draftKey&&entry.version===base&&source===undefined?entry.doc:undefined,version:entry.version,initial:original,read:()=>deck||board?undefined:todo??sheet??editor.document,apply:data=>{if(todo)setTodo(data);else if(sheet)setSheet(data);else editor.replaceBlocks(editor.document,data);modify()}});
   const committed = useRef(false);
   useEffect(() => {
     const clear = () => {
@@ -292,7 +315,7 @@ function TextEditor({
     return () => window.removeEventListener("forma-signout", clear);
   }, []);
   useEffect(() => {
-    if (!draftKey || !modified) return;
+    if (!draftKey || !modified || !validBoard) return;
     function persist() {
       if (!dirty.current || committed.current) return;
       try {
@@ -311,7 +334,7 @@ function TextEditor({
       clearTimeout(timer);
       window.removeEventListener("pagehide", persist);
     };
-  }, [serial, source, title, modified, draftKey]);
+  }, [serial, source, title, modified, draftKey,validBoard]);
   useEffect(
     () => () => {
       if (draftKey && !dirty.current)
@@ -340,18 +363,16 @@ function TextEditor({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: title.trim() || tr("Untitled document"),
-          blocks:
-            source === undefined
-              ? editor.document
-              : [pageBlock(source, entry.blocks?.[0]?.id)],
+          title: title.trim() || (todo?tr("Untitled task list"):deck?tr("Untitled presentation"):board?tr("Untitled whiteboard"):sheet?tr("Untitled spreadsheet"):tr("Untitled document")),
+          blocks: blocks(),
           chat: entry.chat,
           library: entry.library,
           doc: entry.doc,
           base: incoming?.version ?? base,
+          liveSeq:live.info?.seq,
         }),
       });
-      if (r.status === 409 && entry.doc && source === undefined) {
+      if (r.status === 409 && !todo && !deck && !board && !sheet && entry.doc && source === undefined) {
         const response = await fetch("/docs/" + entry.doc);
         if (response.ok) {
           const [latest]: Revision[] = await response.json();
@@ -402,14 +423,14 @@ function TextEditor({
       {titleHost &&
         source === undefined &&
         createPortal(
-          <div className="writingBar">
-            <FileText size={18} />
+          <div className="writingBar">{live.badge}
+            {todo?<ListChecks size={18}/>:deck?<GalleryHorizontal size={18}/>:board?<Presentation size={18}/>:sheet?<SheetIcon size={18}/>:<FileText size={18} />}
             <button
               className="writingName"
               onClick={() => heading.current?.select()}
               title={title}
             >
-              {title || tr("Untitled document")}
+              {title || (todo?tr("Untitled task list"):deck?tr("Untitled presentation"):board?tr("Untitled whiteboard"):sheet?tr("Untitled spreadsheet"):tr("Untitled document"))}
             </button>
             <small role="status">
               {busy
@@ -431,7 +452,7 @@ function TextEditor({
                 className="dark writingSave"
                 title={tr("Save version")}
                 aria-label={tr("Save version")}
-                disabled={busy}
+                disabled={busy||!validBoard}
                 onClick={save}
               >
                 <Save size={16} />
@@ -466,7 +487,7 @@ function TextEditor({
           </div>,
           titleHost,
         )}
-      {project ? (
+      {todo?<TodoEditor rows={todo} title={title} heading={heading} rename={v=>{set(v);modify()}} change={v=>{setTodo(v);modify()}}/>:deck ? <DeckEditor deck={deck} doc={draftKey&&entry.version===base?entry.doc:undefined} title={title} rename={value=>{set(value);modify()}} change={value=>{setDeck(value);modify()}} heading={heading}/> : board ? <BoardEditor status={valid=>{boardStatus(valid);if(!valid)modify()}} board={board} model={model} doc={draftKey&&entry.version===base?entry.doc:undefined} title={title} rename={value=>{set(value);modify()}} change={value=>{setBoard(value);modify()}} heading={heading}/> : sheet ? <SheetEditor rows={sheet} heading={heading} title={title} rename={value=>{set(value);modify()}} change={value=>{setSheet(value);modify()}}/> : project ? (
         <ProjectEditor
           model={model}
           doc={entry.doc}

@@ -1,108 +1,235 @@
-.assistant > div:has(.choiceCard) {
+.assistant > div:has(.choiceCard, .choiceHistory) {
   flex: 1;
+  min-width: 0;
   max-width: min(540px, calc(100% - 36px));
 }
-.choiceCard {
-  border: 1px solid #e2dfd7;
-  background: #fffefa;
-  border-radius: 18px;
-  box-shadow: 0 4px 14px #36312206;
-  padding: 18px;
+.choiceCard,
+.choiceHistory {
+  --wash: color-mix(in srgb, var(--accent) 7%, white);
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+  padding: clamp(12px, 3vw, 20px);
   white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 0 5px 20px #15182408;
+  font-size: 14px;
+  line-height: 1.45;
 }
 .choiceCard fieldset {
-  border: 0;
   margin: 0;
   padding: 0;
   min-width: 0;
+  border: none;
 }
-.choiceCard legend {
-  padding: 0;
-  font-size: 16px;
-  font-weight: 660;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  max-width: 100%;
+.questionTop,
+.choiceActions,
+.rangeChoice,
+.choiceUpload,
+.choiceCard li,
+.choiceOption > div,
+.choiceLibrary > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+.questionTop,
+.choiceHistory button,
+.choiceCard em {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  font-style: normal;
+}
+.questionTop small,
+.choiceActions .dark,
+.choiceCard li button:first-of-type {
+  margin-left: auto;
+}
+.choiceCard h3 {
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.32;
+  margin: 14px 0 8px;
+}
+.choiceCard p,
 .choiceCard small,
 .choiceHistory small {
   display: block;
-  color: #736e65;
-  margin: 4px 0 13px;
-  line-height: 1.5;
-  font-size: 12px;
+  color: color-mix(in srgb, var(--ink) 72%, white);
+  font-size: 13px;
+  margin: 4px 0 8px;
 }
-.choiceCard button[aria-pressed] {
-  width: 100%;
-  text-align: left;
-  line-height: 1.45;
-  margin: 6px 0;
-  padding: 10px 12px;
-  border: 1px solid #e7e4dc;
-  background: white;
+.choiceHistory small {
+  white-space: pre-wrap;
+}
+.choiceCard button,
+.choiceHistory button,
+.choiceUpload {
+  min-height: 40px;
+  border-radius: 12px;
+  padding: 8px 10px;
   transition:
     background 0.16s,
+    scale 0.16s,
     border-color 0.16s;
 }
-.choiceCard button[aria-pressed]:hover {
-  background: #f6f5ef;
-  border-color: #bfbcb2;
+.choiceCard button:not(:disabled):active {
+  scale: 0.98;
 }
-.choiceCard button[aria-pressed="true"] {
-  background: #edf4ee;
-  border-color: #71917c;
-  color: #27523b;
+.choiceCard button:not(.dark):hover,
+.choiceHistory button:hover,
+.choiceUpload {
+  background: var(--wash);
 }
-.choiceCard button span {
+.choiceCard .choiceOption,
+.reviewRow,
+.choiceLibrary button {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  justify-content: stretch;
+  gap: 3px;
+  margin: 6px 0;
+  border: 1px solid var(--hairline);
+  padding: 11px;
+}
+.choiceOption span {
   display: grid;
   place-items: center;
   flex: none;
-  width: 23px;
-  height: 23px;
-  border-radius: 7px;
-  background: #f2f1ed;
-  color: #68645c;
+  width: 21px;
+  height: 21px;
+  background: var(--wash);
   font-size: 12px;
+  border-radius: 7px;
 }
-.choiceCard [aria-pressed="true"] span {
-  background: #37644b;
+.choiceCard button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.choiceOption[aria-pressed="true"] span {
   color: white;
+  background: var(--accent);
 }
-.choiceCard fieldset > div {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  margin-top: 12px;
-}
-.choiceCard input {
-  font: inherit;
-  color: inherit;
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: 0;
-  padding: 9px 6px;
+.choiceCard img {
+  width: 100%;
+  height: 110px;
+  object-fit: contain;
   border-radius: 8px;
 }
-.choiceCard .dark {
+.choiceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  column-gap: 8px;
+}
+.choiceGrid button {
+  align-content: start;
+}
+.choiceOption .choiceColors {
+  height: 34px;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  margin-bottom: 5px;
+}
+.choiceColors i {
+  height: 100%;
+  flex: 1;
+}
+.choiceCard :is(input, select) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: white;
+  padding: 8px;
+  margin: 6px 0;
+  color: inherit;
+  accent-color: var(--accent);
+}
+.choiceCard input {
+  width: 100%;
+}
+.choiceCard fieldset > select {
   font-size: 13px;
-  gap: 5px;
-  padding: 9px 12px;
+  color: var(--accent);
+  border: none;
+  background: var(--wash);
 }
-.choiceCard .dark:disabled {
-  opacity: 0.4;
-  cursor: default;
+.choiceUpload {
+  position: relative;
+  cursor: pointer;
+  justify-content: center;
+  flex-wrap: wrap;
 }
-@media (max-width: 600px) {
-  .choiceCard {
-    padding: 12px;
-  }
+.choiceUpload input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.choiceUpload:focus-within {
+  outline: 2px solid var(--accent);
+}
+.choiceCard ol {
+  padding: 0;
+}
+.choiceCard li {
+  border-bottom: 1px solid var(--hairline);
+}
+.choiceLibrary {
+  max-height: min(36dvh, 320px);
+  overflow: auto;
+}
+.choiceLibrary button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.choiceLibrary img {
+  width: 58px;
+  height: 48px;
+}
+.choiceActions {
+  border-top: 1px solid var(--hairline);
+  margin-top: 10px;
+  padding-top: 10px;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 13px;
+}
+.choiceActions .dark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 14px;
+}
+.choiceCard [role="alert"] {
+  color: #a83029;
+}
+@media (max-width: 640px) {
   .choiceCard input {
     font-size: 16px;
   }
-  .choiceCard .dark {
-    font-size: 0;
-    gap: 0;
-    padding: 12px;
+  .choiceCard button,
+  .choiceHistory button {
+    min-height: 44px;
   }
+  .choiceActions button {
+    padding-inline: 7px;
+  }
+}
+.choiceLibrary > div:has(audio, video) {
+  flex-direction: column;
+  align-items: stretch;
+}
+.choiceLibrary :is(audio, video) {
+  width: 100%;
+  max-height: 180px;
 }

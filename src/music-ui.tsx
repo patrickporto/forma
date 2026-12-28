@@ -1,5 +1,7 @@
+import {MusicPlayer} from "./media-player";
+import { RenderMeter } from "./render-progress";
 import { useEffect, useState } from "react";
-import { Download, Trash2 } from "lucide-react";
+import { Download, Trash2, Square } from "lucide-react";
 import { tr } from "./i18n";
 import { modal } from "./dialog";
 
@@ -7,6 +9,9 @@ type Track = {
   id: string;
   prompt: string;
   lyrics: string;
+  renderer?: "ace" | "yue2";
+  checkpoint?: string;
+  stage?: "codes" | "conditioning" | "sampling" | "encoding";
   seed: number;
   seconds: number;
   status: string;
@@ -22,9 +27,10 @@ async function request(url: string, init?: RequestInit) {
 }
 export function MusicStudio({
   id,
-  reuse,
+  reuse,open,
 }: {
   id?: string;
+  open?:(id:string)=>void;
   reuse?: (prompt: string) => void;
 }) {
   const [tracks, set] = useState<Track[]>([]),
@@ -84,23 +90,62 @@ export function MusicStudio({
       {tracks.map((t) => (
         <article key={t.id}>
           {!id && <p>{t.prompt}</p>}
-          <small>ACE Music Flash · Seed {t.seed}</small>
+          <small title={t.checkpoint}>ACE Music Flash{t.renderer === "yue2" && " → YuE2"} · Seed {t.seed}</small>
+          {t.lyrics ? <details className="trackLyrics"><summary>{tr("Lyrics")}</summary><p>{t.lyrics}</p></details> : <small>{tr("Instrumental")}</small>}
           {t.status === "done" ? (
-            <audio controls preload="metadata" src={"/music/" + t.id} />
-          ) : (
-            <div role="status">
-              {t.error || tr(t.status === "rendering" ? "Generating music" : "Queued")}
-              {pending(t) && (
-                <progress max={100} value={t.progress ?? undefined} />
-              )}
+            <MusicPlayer src={"/music/"+t.id}/>
+          ) : pending(t) ? (
+            <div
+              className="musicRender"
+              data-running={t.status === "rendering"}
+            >
+              <div className="musicWave" aria-hidden="true">
+                {Array.from({ length: 48 }, (_, i) => (
+                  <i
+                    key={i}
+                    style={{
+                      height:
+                        16 +
+                        Math.abs(Math.sin(i * 0.39) * Math.cos(i * 0.17)) * 80 +
+                        "%",
+                      animationDelay: -((i * 0.13) % 1.8) + "s",
+                    }}
+                  />
+                ))}
+              </div>
+              <RenderMeter
+                label={
+                  t.status !== "rendering" ? tr("Queued for generation")
+                    : t.stage === "codes" ? tr("Composing with ACE Music Flash")
+                    : t.stage === "conditioning" ? tr("Preparing YuE2 audio codes")
+                    : t.stage === "sampling" ? (t.renderer === "yue2" ? tr("Rendering with YuE2") : tr("Rendering with ACE Music Flash"))
+                    : t.stage === "encoding" ? tr("Encoding audio")
+                    : tr("Generating music")
+                }
+                percent={t.progress ?? undefined}
+              />
+              <button
+                type="button"
+                disabled={busy}
+                title={tr("Cancel generation")}
+                aria-label={tr("Cancel generation")}
+                onClick={() =>
+                  act("/videos/" + t.id + "/manage/cancel", "POST")
+                }
+              >
+                <Square size={14} fill="currentColor" />
+              </button>
             </div>
+          ) : (
+            <div role="alert">{t.error || tr("Music unavailable")}</div>
           )}
-          <div>
+          <div className="musicActions">
             {t.status === "done" && (
               <a download={"Forma-" + t.seed + ".mp3"} href={"/music/" + t.id}>
                 <Download size={16} /> MP3
               </a>
             )}
+            {open&&t.status==="done"&&<button onClick={()=>open(t.id)}>{tr("Edit track")}</button>}
             {!id && (
               <>
                 <button
@@ -117,16 +162,7 @@ export function MusicStudio({
                 >
                   {tr("Reuse settings")}
                 </button>
-                {pending(t) ? (
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      act("/videos/" + t.id + "/manage/cancel", "POST")
-                    }
-                  >
-                    {tr("Cancel")}
-                  </button>
-                ) : (
+                {!pending(t) && (
                   <button
                     disabled={busy}
                     aria-label={tr("Delete")}

@@ -547,3 +547,10 @@ export function nextSuggestion(owner: string) {
   );
   return { ...recent, goal: goal?.body };
 }
+
+export function rememberDecision(owner:string,chat:string,id:string,summary:string,project:boolean){
+ if(!canLearn(owner,chat))return;
+ const target=project?owned(chat,owner)?.project:"";
+ if(project&&!target)return;
+ save(owner,"correction:"+target+":choice-"+id,summary.slice(0,500));
+}

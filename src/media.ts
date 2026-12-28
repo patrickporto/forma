@@ -1,4 +1,13 @@
-import { musicGraph, musicSpec } from "./ace-music";
+import {mediaResponse} from "./media-response";
+import { spliceMusic, spliceSpec } from "./music-edit";
+import {
+  aceCheckpoint,
+  musicStage,
+  bridgeNode,
+  chooseRenderer,
+  musicGraph,
+  musicSpec,
+} from "./ace-music";
 import { videoOptions } from "./video-options";
 import {
   renderTimeline,
@@ -15,31 +24,11 @@ import { rmSync } from "node:fs";
 import { z } from "zod";
 import sharp from "sharp";
 
-db.exec(`create table if not exists video_jobs(id text primary key,owner text,prompt text,seed integer,portrait integer,frames integer,parent text,status text,remote text,error text);
-create index if not exists video_owner on video_jobs(owner);
-create table if not exists prompt_stars(owner text,id text,primary key(owner,id));
-create trigger if not exists clean_prompt_star after delete on events begin delete from prompt_stars where id=old.id;end;`);
-for (const [name, type] of Object.entries({
-  kind: "text default 'video'",
-  settings: "text",
-  priority: "integer default 1",
-  started: "integer",
-  finished: "integer",
-  progress: "integer",
-  event: "text",
-  refs: "text",
-  client: "text",
-})) {
-  if (!all("pragma table_info(video_jobs)").some((c) => c.name === name))
-    db.exec("alter table video_jobs add column " + name + " " + type);
-}
-db.exec(
-  "create index if not exists video_event on video_jobs(event);create table if not exists video_boards(owner text primary key,body text)",
-);
+import { detachMedia } from "./media-catalog";
 const aborts = new Map<string, AbortController>();
 const previews = new Map<string, Blob>();
 const sockets = new Map<string, WebSocket>();
-function watch(id: string, client: string) {
+function watch(id: string, client: string, music: boolean) {
   if (sockets.has(id)) return;
   try {
     const ws = new WebSocket(
@@ -68,7 +57,19 @@ function watch(id: string, client: string) {
       }
       try {
         const { type, data } = JSON.parse(e.data);
-        if (type === "progress" && data.max)
+        if (music && type === "executing") {
+          const stage = musicStage(String(data.node));
+          if (stage)
+            db.run(
+              "update video_jobs set settings=json_set(settings,'$.stage',?),progress=null where id=? and status='rendering' and remote=?",
+              [stage, id, data.prompt_id],
+            );
+        }
+        if (
+          type === "progress" &&
+          data.max &&
+          (!music || String(data.node) === "6")
+        )
           db.run(
             "update video_jobs set progress=? where id=? and status='rendering' and remote=?",
             [
@@ -148,9 +149,14 @@ export async function videoCapabilities() {
     return {};
   }
 }
-export function queueExport(owner: string, raw: unknown) {
+export function queueExport(owner: string, raw: unknown, base?: string) {
   const result = timeline.safeParse(raw);
   if (!result.success) return new Response("Invalid timeline", { status: 400 });
+  if (
+    (base && !ready(owner, base)) ||
+    (result.data.music && !musicSource(owner, result.data.music))
+  )
+    return new Response(null, { status: 404 });
   for (const c of result.data.shots)
     for (const key of [c.id, c.overlay, c.voice])
       if (key && !ready(owner, key)) return new Response(null, { status: 404 });
@@ -162,7 +168,7 @@ export function queueExport(owner: string, raw: unknown) {
       owner,
       "Timeline · " + result.data.size + "p",
       Number(result.data.portrait),
-      result.data.shots[0].id,
+      base ?? result.data.shots[0].id,
       JSON.stringify(result.data),
     ],
   );
@@ -256,8 +262,17 @@ export function musicList(owner: string, id?: string) {
     id ?? null,
   ).map(({ settings, ...job }) => ({ ...job, ...JSON.parse(settings) }));
 }
-export function enqueueMusic(owner: string, body: unknown, event?: string) {
-  const parsed = musicSpec.safeParse(body);
+export function enqueueMusic(
+  owner: string,
+  body: unknown,
+  event?: string,
+  parent?: string,
+) {
+  if (parent && !musicSource(owner, parent))
+    return new Response(null, { status: 404 });
+  const parsed = (
+    parent ? musicSpec.extend({ splice: spliceSpec.optional() }) : musicSpec
+  ).safeParse(body);
   if (!parsed.success)
     return new Response("Invalid music settings", { status: 400 });
   const {
@@ -268,14 +283,19 @@ export function enqueueMusic(owner: string, body: unknown, event?: string) {
   } = parsed.data;
   const id = uid();
   db.run(
-    "insert into video_jobs(id,owner,kind,prompt,seed,settings,status,event) values(?,?,'music',?,?,?,'text',?)",
+    "insert into video_jobs(id,owner,kind,prompt,seed,settings,status,event,parent) values(?,?,'music',?,?,?,'text',?,?)",
     [
       id,
       owner,
       prompt,
       seed,
-      JSON.stringify({ seconds, lyrics }),
+      JSON.stringify({
+        seconds,
+        lyrics,
+        splice: "splice" in parsed.data ? parsed.data.splice : undefined,
+      }),
       event ?? null,
+      parent ?? null,
     ],
   );
   return { id };
@@ -285,6 +305,7 @@ export function videoFile(
   owner: string,
   id: string,
   kind: "music" | "video" = "video",
+  range?: string | null,
 ) {
   return one(
     "select 1 from video_jobs where kind=? and owner=? and id=? and status='done'",
@@ -292,7 +313,7 @@ export function videoFile(
     owner,
     id,
   )
-    ? Bun.file(kind === "music" ? musicPath(id) : path(id))
+    ? mediaResponse(Bun.file(kind === "music" ? musicPath(id) : path(id)), range)
     : new Response(null, { status: 404 });
 }
 export function removeVideo(
@@ -300,14 +321,36 @@ export function removeVideo(
   id: string,
   kind: "music" | "video" = "video",
 ) {
+  const target = one(
+    "select artifact from video_jobs where kind=? and owner=? and id=? and status in ('done','failed')",
+    kind,
+    owner,
+    id,
+  );
+  if (!target) return new Response(null, { status: 404 });
   if (
-    !db.run(
-      "delete from video_jobs where kind=? and owner=? and id=? and status in ('done','failed')",
-      [kind, owner, id],
-    ).changes
+    one(
+      "select 1 from video_jobs where owner=? and status not in ('done','failed') and (parent=? or instr(settings,?)>0)",
+      owner,
+      id,
+      id,
+    )
   )
-    return new Response(null, { status: 404 });
-  db.run("delete from prompt_stars where owner=? and id=?", [owner, id]);
+    return new Response("A render is using this version.", { status: 409 });
+  db.transaction(() => {
+    detachMedia(owner, id);
+    if (
+      !one(
+        "select 1 from video_jobs where owner=? and artifact=?",
+        owner,
+        target.artifact,
+      )
+    )
+      db.run("delete from drive_items where owner=? and id=?", [
+        owner,
+        target.artifact,
+      ]);
+  })();
   rmSync(kind === "music" ? musicPath(id) : path(id), { force: true });
   return { ok: true };
 }
@@ -504,10 +547,31 @@ async function request(route: string, init?: RequestInit) {
       ...init?.headers,
     },
     redirect: "error",
-    signal: AbortSignal.timeout(60000),
+    signal: init?.signal ?? AbortSignal.timeout(60000),
   });
   if (!r.ok) throw Error("ComfyUI " + r.status + " · " + route.split("?")[0]);
   return r;
+}
+async function musicRenderer() {
+  const mode = process.env.MUSIC_RENDERER || "auto";
+  if (mode === "ace") return;
+  const info: Record<string, unknown> = {};
+  try {
+    const parts = await Promise.all(
+      [bridgeNode, "EmptyYuE2LatentAudio", "CheckpointLoaderSimple"].map(
+        async (name) =>
+          (
+            await request("/object_info/" + name, {
+              signal: AbortSignal.timeout(5000),
+            })
+          ).json(),
+      ),
+    );
+    Object.assign(info, ...parts);
+  } catch {
+    // Older installations may not expose per-node metadata.
+  }
+  return chooseRenderer(info, mode, process.env.YUE2_MODEL || undefined);
 }
 let paused = () => false;
 export function coordinateVideo(blocked: () => boolean) {
@@ -587,13 +651,19 @@ async function tick() {
   const cancel = new AbortController();
   aborts.set(job.id, cancel);
   const checked = (key: string) => {
+    if (musicSource(job.owner, key)) return musicPath(key);
     if (!ready(job.owner, key)) throw Error("Missing source clip");
     return path(key);
   };
   const music = job.kind === "music";
   const output = music ? musicPath(job.id) : path(job.id);
   const finish = async () => {
-    const meta = music ? { seconds: 0 } : await probe(output);
+    const meta = await probe(output);
+    if (music)
+      db.run(
+        "update video_jobs set settings=json_set(settings,'$.seconds',?) where id=?",
+        [meta.seconds, job.id],
+      );
     if (cancel.signal.aborted) {
       rmSync(output, { force: true });
       return;
@@ -610,6 +680,38 @@ async function tick() {
         Date.now(),
         job.id,
       ]);
+    if (job.status === "export" && music) {
+      const cut = audioEdit.parse(JSON.parse(job.settings));
+      if (!musicSource(job.owner, job.parent))
+        throw Error("Missing source track");
+      const length =
+        Math.min((await probe(musicPath(job.parent))).seconds, cut.end) -
+        cut.start;
+      if (length < 0.1) throw Error("Invalid trim range");
+      const fade = Math.min(cut.fade, length / 2);
+      const filters = [`volume=${cut.gain}`, `atempo=${cut.speed}`];
+      if (fade)
+        filters.unshift(
+          `afade=t=in:d=${fade}`,
+          `afade=t=out:st=${length - fade}:d=${fade}`,
+        );
+      await execVideo(
+        [
+          "-ss",
+          String(cut.start),
+          "-i",
+          musicPath(job.parent),
+          "-af",
+          `atrim=duration=${length},asetpts=PTS-STARTPTS,${filters.join(",")}`,
+          "-b:a",
+          "320k",
+          output,
+        ],
+        cancel.signal,
+      );
+      await finish();
+      return;
+    }
     if (job.status === "export") {
       await renderTimeline(
         job.id,
@@ -623,7 +725,7 @@ async function tick() {
     const opts = videoOptions.parse(
       music ? {} : JSON.parse(job.settings || "{}"),
     );
-    if (job.remote && job.client) watch(job.id, job.client);
+    if (job.remote && job.client) watch(job.id, job.client, music);
 
     if (!job.remote) {
       let source;
@@ -661,12 +763,17 @@ async function tick() {
       }
       const prior = job.parent && ready(job.owner, job.parent);
       const cached = prior && JSON.parse(prior.settings || "{}").latent;
+      const yue2 = music ? await musicRenderer() : undefined;
       const prompt = music
-        ? musicGraph(job.id, {
-            ...JSON.parse(job.settings),
-            prompt: job.prompt,
-            seed: job.seed,
-          })
+        ? musicGraph(
+            job.id,
+            {
+              ...JSON.parse(job.settings),
+              prompt: job.prompt,
+              seed: job.seed,
+            },
+            yue2,
+          )
         : videoGraph(
             job.id,
             job.prompt,
@@ -679,7 +786,7 @@ async function tick() {
             cached ? job.parent : undefined,
           );
       const client = uid();
-      watch(job.id, client);
+      watch(job.id, client, music);
       cancel.signal.throwIfAborted();
       const { prompt_id } = (await (
         await request("/prompt", {
@@ -698,8 +805,19 @@ async function tick() {
         return;
       }
       db.run(
-        "update video_jobs set client=?,remote=?,status='rendering' where id=?",
-        [client, prompt_id, job.id],
+        "update video_jobs set client=?,remote=?,status='rendering',settings=? where id=?",
+        [
+          client,
+          prompt_id,
+          music
+            ? JSON.stringify({
+                ...JSON.parse(job.settings),
+                renderer: yue2 ? "yue2" : "ace",
+                checkpoint: yue2 ?? aceCheckpoint(),
+              })
+            : job.settings,
+          job.id,
+        ],
       );
       rmSync(input(job.id), { force: true });
       return;
@@ -745,7 +863,22 @@ async function tick() {
         }),
     );
     cancel.signal.throwIfAborted();
-    if (opts.mode === "extend" || opts.mode === "segment") {
+    const splice = music && JSON.parse(job.settings).splice;
+    if (splice) {
+      const part = input(job.id) + ".render.mp3";
+      try {
+        await Bun.write(part, data);
+        await spliceMusic(
+          musicPath(job.parent),
+          part,
+          output,
+          spliceSpec.parse(splice),
+          cancel.signal,
+        );
+      } finally {
+        rmSync(part, { force: true });
+      }
+    } else if (opts.mode === "extend" || opts.mode === "segment") {
       const part = input(job.id) + ".render.mp4";
       await Bun.write(part, data);
       const meta = await probe(checked(job.parent));
@@ -895,4 +1028,50 @@ export async function gpuStatus() {
   } catch {
     return {};
   }
+}
+
+function musicSource(owner: string, id: string) {
+  return one(
+    "select * from video_jobs where owner=? and id=? and kind='music' and status='done'",
+    owner,
+    id,
+  );
+}
+const audioEdit = z
+  .object({
+    start: z.number().min(0),
+    end: z.number().positive().max(1200),
+    gain: z.number().min(0).max(2),
+    speed: z.number().min(0.5).max(2),
+    fade: z.number().min(0).max(10),
+  })
+  .refine((v) => v.end - v.start >= 0.1);
+export function editMusic(owner: string, parent: string, body: unknown) {
+  const source = musicSource(owner, parent);
+  if (!source) return new Response(null, { status: 404 });
+  const parsed = audioEdit.safeParse(body);
+  if (!parsed.success)
+    return new Response("Check audio range", { status: 400 });
+  const id = uid(),
+    cut = parsed.data;
+  const prior = JSON.parse(source.settings);
+  db.run(
+    "insert into video_jobs(id,owner,kind,prompt,seed,settings,status,parent) values(?,?,'music',?,?,?,'export',?)",
+    [
+      id,
+      owner,
+      source.prompt,
+      source.seed,
+      JSON.stringify({
+        ...prior,
+        splice: undefined,
+        ...cut,
+        seconds: (cut.end - cut.start) / cut.speed,
+        stage: undefined,
+      }),
+      parent,
+    ],
+  );
+  void tick();
+  return { id };
 }

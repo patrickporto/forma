@@ -1,3 +1,4 @@
+import {VideoPlayer} from "./media-player";
 import {RenderProgress} from "./render-progress";
 import { useState, useEffect, useRef } from "react";
 import { videoOptions, moves, type VideoOptions } from "./video-options";
@@ -44,7 +45,7 @@ function VideoProgress({clip,cancel}:{clip:Clip;cancel:()=>Promise<void>}){
     preview={clip.preview?"/videos/"+clip.id+"/preview?t="+(clip.progress??0):undefined}
     cancel={cancel}/>;
 }
-export function VideoMessage({ id }: { id: string }) {
+export function VideoMessage({ id,open }: { id: string;open?:(id:string)=>void }) {
   const [clip, set] = useState<Clip>();
   const [revision,reload]=useState(0);
   useEffect(() => {
@@ -69,7 +70,7 @@ export function VideoMessage({ id }: { id: string }) {
   return (
     <div className="videoMessage">
       {clip?.status === "done" ? (
-        <video playsInline controls preload="metadata" src={"/videos/" + id} />
+        <><VideoPlayer src={"/videos/"+id}/>{open&&<button onClick={()=>open(id)}>{tr("Edit video")}</button>}</>
       ) : (
         clip?.status==="failed" ? <span role="alert">{clip.error||tr("Unavailable")}</span> :
         <VideoProgress clip={clip??{id,frames:0,portrait:0,prompt:""}} cancel={async()=>{

@@ -25,6 +25,8 @@ export const shot = z.object({
   voice: z.uuid().optional(),
 });
 export const timeline = z.object({
+  music: z.uuid().optional(),
+  musicGain: z.number().min(0).max(2).default(0.4),
   shots: z.array(shot).min(1).max(24),
   size: z.enum(["720", "1080", "2160"]).default("1080"),
   portrait: z.boolean().default(false),
@@ -187,6 +189,13 @@ export async function renderTimeline(
         edit.shots.length +
         ":v=1:a=1[v][a]",
     );
+    if (edit.music) {
+      args.push("-stream_loop", "-1", "-i", file(edit.music));
+      filters.push(
+        `[${index}:a]volume=${edit.musicGain},atrim=duration=${total}[music]`,
+        "[a][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[mix]",
+      );
+    }
     await execVideo(
       [
         ...args,
@@ -195,7 +204,7 @@ export async function renderTimeline(
         "-map",
         "[v]",
         "-map",
-        "[a]",
+        edit.music ? "[mix]" : "[a]",
         "-c:v",
         "libx264",
         "-threads",

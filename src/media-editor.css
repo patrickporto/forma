@@ -1,0 +1,471 @@
+.cutRoom {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  background: #f6f6f5;
+  color: #232527;
+  height: var(--screen-height, 100dvh);
+  padding-top: env(safe-area-inset-top);
+  font-size: 14px;
+  overflow: hidden;
+  --cutLine: #e5e6e6;
+  --cutWash: color-mix(in srgb, var(--accent) 9%, white);
+}
+.cutRoom :is(button, a),
+.cutTop,
+.cutTools,
+.cutFields label,
+.cutPanel nav,
+.cutProgress,
+.cutTrack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cutRoom :is(button, a) {
+  justify-content: center;
+  min-height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
+  color: inherit;
+  transition:
+    background 0.18s,
+    transform 0.15s;
+}
+.cutRoom button:active {
+  transform: scale(0.97);
+}
+.cutRoom :is(button, a):hover {
+  background: #00000009;
+}
+.cutRoom button:disabled {
+  opacity: 0.38;
+}
+.cutRoom svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.cutTop {
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--cutLine);
+  background: white;
+}
+.cutTop > strong,
+.cutTrack {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cutTop > strong {
+  margin-right: auto;
+  font-size: 16px;
+}
+.cutTop > svg {
+  color: var(--accent);
+}
+.cutRoom select,
+.cutFields :is(textarea, input:not([type="range"])) {
+  width: 100%;
+  padding: 10px 12px;
+  background: white;
+  color: inherit;
+  border: 1px solid #dadcde;
+  border-radius: 10px;
+  min-width: 0;
+  font: inherit;
+}
+.cutTop select {
+  width: auto;
+  max-width: 32%;
+  font-size: 13px;
+}
+.cutSpace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(325px, 27vw, 420px);
+  grid-template-rows: minmax(0, 1fr);
+}
+.cutView,
+.cutPanel {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cutStage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  background: #151619;
+  padding: 20px;
+  container-type: size;
+}
+.cutFrame {
+  position: relative;
+  width: min(100cqw, 177.777cqh);
+  aspect-ratio: 16/9;
+  background: black;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.cutFrame.vertical {
+  width: min(100cqw, 56.25cqh);
+  aspect-ratio: 9/16;
+}
+.cutFrame video,
+.dt-video .tilePreview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cutFrame b {
+  position: absolute;
+  inset: auto 5% 12%;
+  text-align: center;
+  color: white;
+  text-shadow: 0 1px 4px black;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.cutSong {
+  width: min(670px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  color: white;
+  text-align: center;
+}
+.cutSong > svg {
+  display: block;
+  margin: 0 auto 12px;
+  width: 34px;
+  height: 34px;
+}
+.cutSong small {
+  color: #c2c4d1;
+}
+.cutSong p {
+  margin: 12px auto;
+  max-width: 50ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cutSong audio {
+  display: block;
+  width: 100%;
+}
+.cutWave,
+.musicCover {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  height: min(24cqh, 120px);
+  margin: 12px 0;
+}
+.cutWave i,
+.musicCover i {
+  flex: 1;
+  border-radius: 10px;
+  background: #b6e3da;
+}
+.tilePreview .musicCover {
+  display: flex;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #19292b;
+  padding: 10%;
+  margin: 0;
+}
+.musicCover svg {
+  position: absolute;
+  top: 12%;
+  left: 6%;
+  color: white;
+}
+.cutTimeline {
+  background: white;
+  padding: 12px 22px max(18px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--cutLine);
+}
+.cutTools small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: #636874;
+}
+.cutStrip {
+  display: flex;
+  overflow: auto;
+  gap: 5px;
+  padding: 2px;
+}
+.cutStrip button {
+  flex: 1 0 88px;
+  height: 64px;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  background: #475e67;
+  isolation: isolate;
+}
+.cutStrip video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.cutStrip button span {
+  background: #151619b8;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.cutStrip button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+.cutStrip label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  background: #f2f3f4;
+  border-radius: 10px;
+}
+.cutStrip select {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.cutTrack {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #d6f1e9;
+  color: #195748;
+  font-size: 12px;
+}
+.cutPanel {
+  background: white;
+  border-left: 1px solid var(--cutLine);
+  padding: 14px 18px max(18px, env(safe-area-inset-bottom));
+  gap: 15px;
+}
+.cutPanel nav {
+  gap: 3px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #f1f2f3;
+}
+.cutPanel nav button {
+  flex: auto;
+  font-size: 13px;
+  gap: 5px;
+  white-space: nowrap;
+}
+.cutPanel nav button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #0001;
+  color: var(--accent);
+}
+.cutFields {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.cutFields label {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 18px;
+}
+.cutFields h3 {
+  margin: 2px 0 20px;
+  font-size: 17px;
+}
+.cutFields output {
+  font-variant-numeric: tabular-nums;
+  background: var(--cutWash);
+  border-radius: 6px;
+  color: var(--accent);
+  padding: 3px 8px;
+}
+.cutFields p {
+  line-height: 1.55;
+  color: #626570;
+  margin: 0 0 15px;
+}
+.cutRoom input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  margin: 5px 0;
+  height: 22px;
+  cursor: pointer;
+}
+.cutRoom .cutSave,
+.cutRoom .cutSave:hover {
+  color: white;
+  background: var(--accent);
+  font-weight: 600;
+  min-height: 45px;
+  border-radius: 13px;
+}
+.cutProgress,
+.cutRoom > [role="alert"] {
+  padding: 6px 20px;
+  background: var(--cutWash);
+  color: var(--accent);
+  justify-content: center;
+}
+.cutRoom > [role="alert"] {
+  color: #a53131;
+}
+.cutProgress svg {
+  animation: mediaSpin 1.4s linear infinite;
+}
+@keyframes mediaSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 760px) {
+  .cutSpace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 54% 46%;
+    overflow-y: auto;
+  }
+  .cutTop {
+    padding: 5px 6px;
+    gap: 2px;
+  }
+  .cutTop > svg {
+    display: none;
+  }
+  .cutTop strong {
+    font-size: 14px;
+  }
+  .cutStage {
+    padding: 6px;
+  }
+  .cutTimeline {
+    padding: 2px 10px 7px;
+  }
+  .cutStrip button {
+    height: 40px;
+  }
+  .cutPanel {
+    padding: 6px 12px max(8px, env(safe-area-inset-bottom));
+    gap: 6px;
+    border-top: 1px solid var(--cutLine);
+  }
+  .cutFields :is(textarea, input, select) {
+    font-size: 16px !important;
+  }
+  .cutFields label {
+    margin-bottom: 10px;
+    gap: 2px;
+  }
+  .cutFields h3 {
+    display: none;
+  }
+  .cutTools {
+    gap: 0;
+  }
+  .cutTools small {
+    font-size: 10px;
+  }
+  .cutRoom .cutScrub {
+    margin: 0;
+    height: 18px;
+  }
+  .cutSong > svg,
+  .cutSong p {
+    display: none;
+  }
+  .cutWave {
+    margin: 4px 0;
+  }
+  .cutTrack {
+    height: 24px;
+    margin: 3px 0;
+  }
+  .cutPanel nav button {
+    min-height: 36px;
+    padding: 4px;
+  }
+}
+@media (max-height: 540px) and (max-width: 760px) {
+  .cutSpace {
+    grid-template-rows: 280px 330px;
+  }
+}
+.cutPanel nav {
+  flex: none;
+  overflow: visible;
+}
+.cutPanel nav button {
+  width: auto;
+}
+.cutStage {
+  position: relative;
+}
+.cutRoom .cutPreviewToggle,
+.cutRoom .cutPreviewToggle:hover {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 1;
+  padding: 0 12px;
+  min-height: 32px;
+  color: white;
+  background: #16171ad9;
+  font-size: 12px;
+  border: 1px solid #ffffff44;
+  border-radius: 20px;
+}
+.cutRendered {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cutRoom [inert] {
+  opacity: 0.52;
+}
+.cutFields > select {
+  margin-bottom: 15px;
+}
+.videoMessage > button {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 380px) {
+  .cutPanel nav button {
+    font-size: 11px;
+  }
+  .cutPanel nav svg {
+    width: 14px;
+  }
+  .cutTools {
+    flex-wrap: wrap;
+  }
+}

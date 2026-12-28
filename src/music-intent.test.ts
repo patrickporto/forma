@@ -25,3 +25,21 @@ test("discussion, artwork, lyrics and video stay separate", () => {
   ])
     expect(wantsMusic(prompt)).toBe(false);
 });
+
+import { vocalMode, hasLyrics } from "./music-intent";
+import { musicGraph } from "./ace-music";
+test("a rap with rhymes requires real lyrics, unlike an instrumental beat", () => {
+  expect(vocalMode("Crie um rap com uma letra engraçada e rimada")).toBe(
+    "vocal",
+  );
+  expect(vocalMode("Rap instrumental sem letra", "male vocals")).toBe(
+    "instrumental",
+  );
+  expect(vocalMode("Crie uma música", "upbeat, male vocals")).toBe("vocal");
+  for (const empty of ["", "[Instrumental]", "none", "[Verse]"])
+    expect(hasLyrics(empty)).toBe(false);
+  const lyrics = "[Verse]\nA janela se abriu\nE o gato fugiu";
+  const encoder = musicGraph("test", { prompt: "funny rap", lyrics })[3].inputs;
+  expect(encoder.lyrics).toBe(lyrics);
+  expect(encoder.caption).not.toContain("no vocals");
+});

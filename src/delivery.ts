@@ -3,6 +3,7 @@ import type { UIResponse } from "./response-text";
 import { tr } from "./i18n";
 import type { ImageOptions } from "./image-options";
 export type Turn = {
+  decision?:string;
   mention?: {id:string; version:number};
   messageId: string;
   chat: string;

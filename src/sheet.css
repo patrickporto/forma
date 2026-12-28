@@ -1,0 +1,147 @@
+.sheetEditor {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  --dsg-selection-border-color: var(--accent);
+  --dsg-selection-background-color: color-mix(
+    in srgb,
+    var(--accent) 8%,
+    transparent
+  );
+  --dsg-header-text-color: var(--muted);
+  --dsg-border-color: var(--hairline);
+}
+.sheetHeading,
+.sheetFormula,
+.sheetFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  user-select: none;
+  border-bottom: 1px solid var(--hairline);
+}
+.sheetHeading > svg,
+.dt-sheet .tileHead svg {
+  color: #218462;
+}
+.sheetEditor .sheetHeading textarea,
+.sheetEditor .sheetFormula input {
+  background: transparent;
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 4px;
+  resize: none;
+  font: inherit;
+  color: inherit;
+  user-select: text;
+}
+.sheetEditor .sheetHeading textarea {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  max-height: 78px;
+}
+.sheetFormula b {
+  width: 44px;
+  border-right: 1px solid var(--hairline);
+  font: 600 13px monospace;
+}
+.sheetFormula svg,
+.sheetFoot {
+  color: var(--muted);
+}
+.sheetFrame {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  user-select: none;
+}
+.sheetEditor .dsg-input[style*="pointer-events: none"] {
+  opacity: 0;
+  position: absolute;
+  user-select: none;
+}
+.sheetValue {
+  padding: 0 10px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.sheetValue[data-number="true"] {
+  text-align: right;
+}
+.sheetValue[data-error="true"] {
+  color: #b34736;
+}
+.sheetFrame .sheetFirst .sheetValue {
+  font-weight: 600;
+}
+.sheetFoot {
+  border-top: 1px solid var(--hairline);
+  border-bottom: none;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.sheetFoot small {
+  margin-left: auto;
+  margin-right: 8px;
+}
+.sheetEditor button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.sheetCover {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  align-content: start;
+}
+.sheetCover > span {
+  padding: 6px;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid #8882;
+}
+.sheetCover > span:nth-child(-n + 3) {
+  background: #21846215;
+  color: #226349;
+  font-weight: 600;
+}
+@media (pointer: coarse) {
+  .sheetEditor input,
+  .sheetEditor .sheetFormula input {
+    font-size: 16px;
+  }
+}
+.artifactBody > .document:has(.sheetEditor) {
+  padding: 0;
+  overflow: hidden;
+}
+.sheetFrame .sheetFirst {
+  background-color: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+.sheetEditor .sheetFormula input {
+  height: 28px;
+  min-height: 0;
+  font-family: ui-monospace, monospace;
+}
+.sheetEditor .sheetHeading textarea {
+  line-height: 1.25;
+}
+.sheetEditor .sheetFrame .dsg-input {
+  min-width: 0;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}

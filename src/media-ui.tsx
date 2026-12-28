@@ -1,3 +1,4 @@
+import {VideoPlayer} from "./media-player";
 import { MusicStudio } from "./music-ui";
 import { VideoControls, JobTools, EditBoard, type Clip } from "./video-studio";
 import { videoOptions } from "./video-options";
@@ -528,12 +529,7 @@ function Studio({
                   </button>
                 )}
                 {v.status === "done" && (
-                  <video
-                    controls
-                    playsInline
-                    preload="metadata"
-                    src={"/videos/" + v.id}
-                  />
+                  <VideoPlayer src={"/videos/"+v.id}/>
                 )}
                 <p>{v.prompt}</p>
                 <JobTools

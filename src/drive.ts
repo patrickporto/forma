@@ -1,3 +1,4 @@
+import {mediaEntries,detachMedia} from "./media-catalog";
 import {imageHistories} from "./image-history";
 import "./style-store";
 import "./knowledge";
@@ -27,7 +28,7 @@ function knowledgePreview(raw: string) {
 function rawDrive(owner: string) {
   const entries = all(
     `with sources as (
- select r.doc id, r.chat, r.title name, case when json_extract(r.blocks,'$[0].props.language')='html' then 'html' else 'doc' end kind,
+ select r.doc id, r.chat, r.title name, case when json_extract(r.blocks,'$[0].props.language')='html' then 'html' when json_extract(r.blocks,'$[0].props.language')='forma-todo' then 'todo' when json_extract(r.blocks,'$[0].props.language')='forma-sheet' then 'sheet' when json_extract(r.blocks,'$[0].props.language')='forma-whiteboard' then 'whiteboard' when json_extract(r.blocks,'$[0].props.language')='forma-slides' then 'slides' else 'doc' end kind,
  r.version,substr(r.body,1,170) preview,r.event event
  from revisions r join chats c on c.id=r.chat
  where c.owner=? and c.expires is null and r.version=(select max(v.version) from revisions v where v.doc=r.doc)
@@ -57,7 +58,7 @@ function rawDrive(owner: string) {
     owner,
     owner,owner,owner,
   );
-  return entries.map((r) => ({
+  return [...mediaEntries(owner),...entries].map((r) => ({
     ...r,
     ...(r.kind === "persona" ? JSON.parse(r.preview) : {}),
     ...(r.kind === "knowledge" ? knowledgePreview(r.preview) : {}),
@@ -116,7 +117,7 @@ export function mutateDrive(owner: string, input: unknown) {
   if (!parsed.success)
     return new Response(tr("Check the names and selection."), { status: 400 });
   const op = parsed.data;
-  const files: string[] = [];
+  const files: string[] = [],mediaFiles:string[]=[];
   try {
     const result = db.transaction(() => {
       const entries=rawDrive(owner);
@@ -167,7 +168,7 @@ export function mutateDrive(owner: string, input: unknown) {
         if (!item) fail(tr("Item unavailable."));
         db.run(
           "insert or ignore into drive_items(owner,id,chat) values(?,?,?)",
-          [owner, id, item.chat],
+          [owner, id, item.chat??(item.mediaId?"":null)],
         );
         if (op.action === "move") {
           if (item.kind === "folder") unique(item.name, op.parent, id);
@@ -192,7 +193,7 @@ export function mutateDrive(owner: string, input: unknown) {
             db.run("update uploads set name=? where id=?", [op.name, id]);
             db.run("delete from chunks where source=?", [id]);
             index(item.chat, id, original.content, op.name);
-          } else if (item.kind === "doc" || item.kind === "html") {
+          } else if (item.kind === "slides" || item.kind === "whiteboard" || item.kind === "todo" || item.kind === "sheet" || item.kind === "doc" || item.kind === "html") {
             if (op.name.length > 180)
               fail(tr("Title must be 180 characters or less."));
             db.run("update revisions set title=? where event=?", [
@@ -267,6 +268,12 @@ export function mutateDrive(owner: string, input: unknown) {
               "update drive_items set parent=? where owner=? and parent=?",
               [dest, owner, id],
             );
+          } else if(item.mediaId){
+            for(const job of all("select id,status from video_jobs where owner=? and artifact=?",owner,id)){
+              if(!["done","failed"].includes(job.status)||one("select 1 from video_jobs where owner=? and status not in ('done','failed') and instr(settings,?)>0",owner,job.id))fail(tr("Wait for the response"));
+              detachMedia(owner,job.id);
+              mediaFiles.push("data/"+job.id+(item.kind==="music"?".mp3":".mp4"));
+            }
           } else if(item.kind==="style"){
             db.run("delete from style_presets where owner=? and id=?",[owner,id]);
           } else if(item.kind==="knowledge"){
@@ -312,6 +319,7 @@ export function mutateDrive(owner: string, input: unknown) {
       }
       return { ok: true };
     })();
+    for(const path of mediaFiles)rmSync(path,{force:true});
     for (const id of files) rmSync(file(id), { force: true });
     return result;
   } catch (e) {

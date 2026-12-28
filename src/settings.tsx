@@ -520,6 +520,7 @@ export function Settings({
             ) : (
               <>
                 <LanguagePicker />
+                <AutonomySettings />
                 <h3>{tr("Chats")}</h3>
                 <div className="settingsLine">
                   <span>{tr("Model")}</span>
@@ -557,4 +558,31 @@ export function Settings({
       </motion.section>
     </dialog>
   );
+}
+
+function AutonomySettings() {
+  const [mode, setMode] = useState("");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    fetch("/agent-preferences").then(async res => {
+      if (!res.ok) throw Error(tr("Unavailable"));
+      setMode((await res.json()).mode);
+    }).catch(showError);
+  }, []);
+  return <label className="settingsLine">
+    <span>{tr("Agent autonomy")}<small style={{display:"block"}}>{mode==="autonomous"?tr("Decide missing details"):mode==="collaborative"?tr("Discuss key decisions together"):tr("Ask about important ambiguities")}</small></span>
+    <select disabled={!mode||saving} value={mode} onChange={async e=>{
+      const value=e.target.value;
+      setSaving(true);
+      try {
+        const res=await fetch("/agent-preferences",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:value})});
+        if(!res.ok) throw Error(tr("Unavailable"));
+        setMode(value);
+      } catch(error){void showError(error)} finally {setSaving(false)}
+    }}>
+      <option value="autonomous">{tr("Autonomous")}</option>
+      <option value="balanced">{tr("Balanced")}</option>
+      <option value="collaborative">{tr("Collaborative")}</option>
+    </select>
+  </label>;
 }

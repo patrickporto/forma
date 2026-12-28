@@ -1,7 +1,8 @@
+import {ListChecks} from "lucide-react";
 import { createRoot } from "react-dom/client";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
-  GitCompare, BookOpen, ContactRound, FileText, CodeXml, FolderPlus, Upload, Blocks,
+  GalleryHorizontal, Presentation, Sheet, GitCompare, BookOpen, ContactRound, FileText, CodeXml, FolderPlus, Upload, Blocks,
   Check,
   CornerUpRight,
   ListPlus,
@@ -30,7 +31,7 @@ type Action = {
 };
 const icons: Record<string, typeof Copy> = {
   compare: GitCompare, pdf: FileText, docx: FileText, md: CodeXml,
-  document: FileText, html: CodeXml, react: Blocks, knowledge: BookOpen,
+  todo:ListChecks,slides:GalleryHorizontal, whiteboard:Presentation, sheet:Sheet, document: FileText, html: CodeXml, react: Blocks, knowledge: BookOpen,
   persona: ContactRound, folder: FolderPlus, upload: Upload,
   queue: ListPlus,
   steer: CornerUpRight,
