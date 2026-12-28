@@ -189,7 +189,7 @@
 }
 
 /* Let creation forms cover the composer while the software keyboard is up. */
-.keyboard-open .creationPopover[popover]:is(.mediaStudio, .visualOptions, .modelLibrary) {
+.keyboard-open .creationPopover[popover]:is(.mediaStudio, .visualOptions, .modelLibrary, .referenceOptions, .labDialog) {
   top: calc(var(--screen-top, 0px) + 8px) !important;
   left: 50% !important;
   transform: translateX(-50%);

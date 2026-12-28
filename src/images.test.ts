@@ -190,6 +190,10 @@ test("reference ordering and seed are stable across edits and original generatio
         op,
         seed: 0,
         prompt: "Two references",
+        bindings:[
+          {id:"one",role:"Character",influence:"Strong"},
+          {id:"two",role:"Scene",influence:"Subtle"},
+        ],
         imageId: op === "edit_image" ? "original" : undefined,
       },
       { name: "original.png", width: 1024, height: 1024, checkpoint: "" },
@@ -197,6 +201,8 @@ test("reference ordering and seed are stable across edits and original generatio
       ["one.png", "two.png"],
     );
     expect(prompt["5"].inputs.seed).toEqual(0);
+    expect(prompt["2"].inputs.prompt).toContain("Reference image "+(op==="edit_image"?3:2)+": subtle influence for environment");
+    expect(prompt["2"].inputs.prompt).toContain("Reference image "+(op==="edit_image"?2:1)+": strong influence for character");
     expect(prompt["2"].inputs["images.image_1"]).toEqual([
       op === "edit_image" ? "8" : "ref0",
       0,

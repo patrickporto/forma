@@ -1,3 +1,7 @@
+import {wantsMusic} from "./music-intent";
+import {wantsVideo} from "./video-intent";
+import { canReference, withReferences } from "./reference-store";
+import { roles as referenceRoles, influences, bindingsFor, referencePrompt, resolveMentions } from "./artifact-references";
 import { conversationVoice, documentVoice, emojiStyle } from "./writing-voice";
 import {listStyles,getStyle,saveStyle} from "./style-store";
 import {blend,matchStyle,type StylePreset} from "./style-presets";
@@ -258,6 +262,7 @@ const studioRequest = z.object({
   prompt: z.string().trim().max(30000).default(""),
   count: z.number().int().min(1).max(8).default(1),
   seed: z.number().int().min(0).max(999999999999).optional(),
+  bindings: z.array(z.object({id:z.string().uuid(),role:z.enum(referenceRoles),influence:z.enum(influences)})).max(5).optional(),
   references: z.array(z.string().uuid()).max(5).default([]),
   strength: z.number().min(0).max(1).default(0.7),
   margins: z
@@ -1231,7 +1236,7 @@ const app = new Elysia({
     } = parsed.data;
     if (
       !owned(chat, owner) ||
-      !hasAssets(chat, [image, mask, composite?.foreground, ...references])
+      !hasAssets(chat, [image, mask, composite?.foreground]) || !canReference(owner,chat,references)
     )
       return missing();
     try {
@@ -1326,7 +1331,10 @@ const app = new Elysia({
       }
       if (!owned(chat, owner)) return missing();
       return db.transaction(() => {
-        const ids = batch(chat, task, count, seed);
+        const ids = action === "references"
+          ? withReferences(owner, chat, references, parsed.data.bindings, (references,bindings) =>
+              batch(chat,{...task,references,bindings},count,seed))
+          : batch(chat, task, count, seed);
         return { id: ids[0], ids };
       })();
     } catch (e) {
@@ -1636,7 +1644,7 @@ const app = new Elysia({
         progress: streams.get(c.id)?.activity.snapshot(),
       })),
       events: all(
-        "select e.id,e.chat,e.role,s.name speaker,s.persona speakerId,s.version speakerVersion,case when e.status='artifact' then coalesce(r.title,json_extract(e.task,'$.prompt'),'') else e.body end as body,e.image,e.parent,e.status,case when e.role='assistant' and json_valid(e.task) then json_extract(e.task,'$.variationRoot') end as variationRoot,(select question from response_versions where event=e.id) as variantGroup,(select status from video_jobs where event=e.id and owner=c.owner) as mediaState,(select progress from video_jobs where event=e.id and owner=c.owner) as mediaProgress,(select id from video_jobs where event=e.id and owner=c.owner and kind='video') as video,(select id from video_jobs where event=e.id and owner=c.owner and kind='music') as music,v.rating,v.reason as ratingReason,case when e.role='assistant' and e.image is not null and coalesce(json_extract(e.task,'$.detached'),0)=0 then e.task end as recipe,case when e.role='user' then e.task end as delivery,r.doc,r.version,(json_extract(r.blocks,'$[0].props.language')='html') as html,t.summary,t.sources,t.activity from events e left join speakers s on s.event=e.id left join response_ratings v on v.event=e.id join chats c on c.id=e.chat left join revisions r on r.event=e.id left join traces t on t.event=e.id where c.owner=? and (c.expires is null or (c.id=? and c.expires>?)) order by e.rowid",
+        "select e.id,e.chat,e.role,s.name speaker,s.persona speakerId,s.version speakerVersion,case when e.status='artifact' then coalesce(r.title,json_extract(e.task,'$.prompt'),'') else e.body end as body,e.image,e.parent,e.status,case when e.role='assistant' and json_valid(e.task) then json_extract(e.task,'$.variationRoot') end as variationRoot,(select question from response_versions where event=e.id) as variantGroup,(select status from video_jobs where event=e.id and owner=c.owner) as mediaState,(select progress from video_jobs where event=e.id and owner=c.owner) as mediaProgress,(select id from video_jobs where event=e.id and owner=c.owner and kind='video') as video,(select id from video_jobs where event=e.id and owner=c.owner and kind='music') as music,v.rating,v.reason as ratingReason,case when e.role='assistant' and (e.image is not null or e.status in ('queued','running')) and coalesce(json_extract(e.task,'$.detached'),0)=0 then e.task end as recipe,case when e.role='user' then e.task end as delivery,r.doc,r.version,(json_extract(r.blocks,'$[0].props.language')='html') as html,t.summary,t.sources,t.activity from events e left join speakers s on s.event=e.id left join response_ratings v on v.event=e.id join chats c on c.id=e.chat left join revisions r on r.event=e.id left join traces t on t.event=e.id where c.owner=? and (c.expires is null or (c.id=? and c.expires>?)) order by e.rowid",
         owner,
         temporary,
         now,
@@ -2212,7 +2220,13 @@ const app = new Elysia({
           const revisePersona=allowPersona&&/^(?:(?:please|por favor|pode|can you)[, ]+)*(?:edite|altere|atualize|melhore|refine|modifique|edit|update|change|improve)\s+(?:(?:a|esta|essa|this|the|my|minha)\s+)*persona\b/iu.test(text.trim());
           const targetId=revisePersona&&(JSON.parse(thread.persona||"null")?.id??one("select json_extract(body,'$.id') id from events where chat=? and status='persona' order by rowid desc limit 1",chat)?.id);
           const previousPersona=targetId?personaVersions(owner,targetId)[0]:undefined;
-          const requestedTool = creation
+          const forceVideo = !mcp && !mask && !body.editImage && wantsVideo(text);
+          if(forceVideo && thread.expires)
+            return new Response(tr("Video generation requires a regular chat."),{status:400});
+          const forceMusic = !mcp && !mask && !body.editImage && !forceVideo && wantsMusic(text);
+          if (forceMusic && thread.expires)
+            return new Response(tr("Music generation requires a regular chat."),{status:400});
+          const requestedTool = forceMusic ? "generate_music" : forceVideo ? "render_video" : creation
             ? "generate_image"
             : mask
               ? "inpaint_image"
@@ -2302,7 +2316,7 @@ const app = new Elysia({
                   existing?.id ?? null,
                 ),
             ) ||
-            [image, mask, ...(creation?.references ?? [])].some(
+            !canReference(owner,chat,creation?.references) || [image, mask].some(
               (id) =>
                 id &&
                 !one("select 1 from assets where id=? and chat=?", id, chat),
@@ -2635,17 +2649,22 @@ const app = new Elysia({
                         ) +
                         "\n"
                       : "") +
-                    (creation
+                    (forceMusic
+                      ? "Call generate_music for an original track. Respect duration (10–240 seconds), instruments, vocals and seed when specified. Omit lyrics for instrumental tracks. Brief: "
+                      : forceVideo
+                      ? "Render a new video with operation generate. Describe motion and camera movement. " +
+                        referencePrompt(bindingsFor(creation?.references ?? [],creation?.bindings)) + "Description: "
+                      : creation
                       ? "Create an image with aspect ratio " +
                         creation.aspectRatio +
                         " (style: " +
                         creation.style +
-                        "). Description: "
+                        "). " + referencePrompt(bindingsFor(creation.references ?? [],creation.bindings)) + "Description: "
                       : "") +
                     (body.editImage
                       ? "Edit the selected image following this instruction: "
                       : "") +
-                    text +
+                    resolveMentions(text, bindingsFor(creation?.references ?? [],creation?.bindings)) +
                     (latest ? " [imageId=" + latest + "]" : "") +
                     (mask ? " [mask selected]" : ""),
                 },
@@ -2693,14 +2712,18 @@ const app = new Elysia({
                 owner,
                 chat,
               );
-              const musicIntent =
+              const musicIntent = forceMusic ||
                 !owned(chat, owner)?.expires &&
                 /\b(music|música|musica|song|songs|soundtrack|trilha sonora|canção|cancao|beat|instrumental|jingle)\b/iu.test(
                   text,
                 );
+              if (musicIntent) tools.generate_music = tool({
+                description: "Only for explicit audio generation. Use concise genre, instruments, tempo and mood tags. Omit lyrics for instrumental music. Use original or user supplied lyrics only. Duration in seconds, default 30.",
+                inputSchema: musicSpec,
+              });
               const videoIntent =
                 !owned(chat, owner)?.expires &&
-                (/\b(video|vídeo|videos|vídeos|film|filme|animate|anime esta|animação|clipe|clip|mp4|storyboard|roteiro audiovisual)\b/iu.test(
+                (forceVideo || /\b(video|vídeo|videos|vídeos|film|filme|animate|anime esta|animação|clipe|clip|mp4|storyboard|roteiro audiovisual)\b/iu.test(
                   text,
                 ) ||
                   lastVideo);
@@ -2743,6 +2766,11 @@ const app = new Elysia({
                 audio: z.boolean().optional(),
                 start: z.number().min(0).max(3600).optional(),
                 object: z.string().max(120).optional(),
+              });
+              if (videoIntent) tools.render_video = tool({
+                description: "Only for explicit video creation or editing requests, never for discussion. Generate with optional attached image or edit/extend/upscale the last completed clip in this chat. For segment specify start in seconds. Keep the prompt self-contained. Use object only for localized video edits. No music. Last video: " +
+                                    (lastVideo?.status || "none"),
+                inputSchema: videoSchema,
               });
               const pageSchema = z.object({
                 title: z.string().min(1).max(180),
@@ -3203,15 +3231,6 @@ const app = new Elysia({
                       ? ({ [requestedTool]: tools[requestedTool] } as ToolSet)
                       : ({
                           ...tools,
-                          ...(musicIntent
-                            ? {
-                                generate_music: tool({
-                                  description:
-                                    "Only when explicitly asked to compose an original audio track. Never for discussion, lyrics alone or video requests. Use concise genre, instruments, tempo and mood tags. Omit lyrics for instrumental music. Use original or user supplied lyrics only. Duration in seconds, default 30.",
-                                  inputSchema: musicSpec,
-                                }),
-                              }
-                            : {}),
                           ...(videoIntent
                             ? {
                                 generate_storyboard: tool({
@@ -3234,12 +3253,6 @@ const app = new Elysia({
                                       }),
                                     }
                                   : {}),
-                                render_video: tool({
-                                  description:
-                                    "Only for explicit video creation or editing requests, never for discussion. Generate with optional attached image or edit/extend/upscale the last completed clip in this chat. For segment specify start in seconds. Keep the prompt self-contained. Use object only for localized video edits. No music. Last video: " +
-                                    (lastVideo?.status || "none"),
-                                  inputSchema: videoSchema,
-                                }),
                               }
                             : {}),
                           ask_choices: tool({
@@ -3514,11 +3527,13 @@ Use save_page with a text brief for websites, action update for the current site
                   }
                   if (musicIntent && part.toolName === "generate_music") {
                     const spec = musicSpec.parse(part.input);
-                    const event = add(chat, "assistant", spec.prompt);
-                    if (event) {
-                      enqueueMusic(owner, spec, event);
+                    db.transaction(() => {
+                      const event = add(chat, "assistant", spec.prompt);
+                      if (!event) throw Error(tr("Music unavailable"));
+                      const queued = enqueueMusic(owner, spec, event);
+                      if (queued instanceof Response) throw Error(tr("Music unavailable"));
                       trace(event);
-                    }
+                    })();
                     return;
                   }
                   if (videoIntent && part.toolName === "generate_storyboard") {
@@ -3601,6 +3616,7 @@ Use save_page with a text brief for websites, action update for the current site
                   }
                   if (part.toolName === "render_video" && videoIntent) {
                     const spec = videoSchema.parse(part.input);
+                    if(forceVideo) spec.operation="generate";
                     const parent =
                       spec.operation === "generate" ? undefined : lastVideo?.id;
                     if (
@@ -3608,24 +3624,17 @@ Use save_page with a text brief for websites, action update for the current site
                       lastVideo?.status !== "done"
                     )
                       throw Error("Wait for a completed clip in this chat");
-                    const reference =
-                      image ??
-                      (/(?:this image|essa imagem|esta imagem|animate it|anime a imagem)/iu.test(
-                        text,
-                      )
-                        ? latest
-                        : undefined);
-                    const source =
-                      reference && !parent
-                        ? new File(
-                            [await Bun.file(file(reference)).arrayBuffer()],
-                            "reference.png",
-                            { type: "image/png" },
-                          )
-                        : undefined;
+                    const refs = [...new Set([...(image ? [image] : []), ...(creation?.references ?? [])])];
+                    if (!refs.length && latest && /(?:this image|essa imagem|esta imagem|essa foto|esta foto|animate it|anime |^animate |transforme |converta |turn this)/iu.test(text))
+                      refs.push(latest);
+                    if (!canReference(owner,chat,refs)) throw Error(tr("Reference unavailable"));
+                    const [source,...extra] = parent ? [] : await Promise.all(refs.map(async id =>
+                      new File([await Bun.file(file(id)).arrayBuffer()], "reference.png", {type:"image/png"})
+                    ));
                     const result = await enqueueVideo(owner, {
                       parent,
                       source,
+                      extra,
                       prompt: spec.prompt,
                       portrait:
                         (spec.portrait ?? (parent && lastVideo?.portrait))
@@ -3638,7 +3647,7 @@ Use save_page with a text brief for websites, action update for the current site
                           : spec.operation,
                         audio: spec.audio,
                         start: spec.start,
-                        object: spec.object,
+                        object: parent ? spec.object : undefined,
                       }),
                     });
                     if (result instanceof Response)
@@ -3736,15 +3745,15 @@ Use save_page with a text brief for websites, action update for the current site
                       input.profile = { model: qwen.id, loras: [] };
                   }
                   if (controller.signal.aborted || !owned(chat, owner)) return;
-                  db.transaction(() => {
+                  withReferences(owner,chat,references ?? [],creation?.bindings,(local,bindings) => {
                     for (const id of batch(
                       chat,
-                      { ...input, op, imageId, maskId: mask, references },
+                      { ...input, op, imageId, maskId: mask, references:local.length ? local : undefined, bindings:local.length ? bindings : undefined },
                       creation?.count,
                       creation?.seed,
                     ))
                       trace(id);
-                  })();
+                  });
                   return;
                 }
               }
@@ -3835,6 +3844,10 @@ Use save_page with a text brief for websites, action update for the current site
             seed: t.Optional(t.Integer({ minimum: 0, maximum: 999999999999 })),
             count: t.Optional(t.Integer({ minimum: 1, maximum: 8 })),
             references: t.Optional(t.Array(uuid, { maxItems: 5 })),
+            bindings: t.Optional(t.Array(t.Object({
+              id:uuid, alias:t.Optional(t.String({maxLength:48})), role:t.Union(referenceRoles.map(r=>t.Literal(r))),
+              influence:t.Union(influences.map(r=>t.Literal(r)))
+            }),{maxItems:5})),
             aspectRatio: t.Union(ratios.map((v) => t.Literal(v))),
             profile: t.Optional(
               t.Object({

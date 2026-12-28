@@ -33,8 +33,7 @@ dialog.labDialog {
   padding: 0;
   min-width: 0;
 }
-.labDialog button,
-.labRefs label {
+.labDialog button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -152,38 +151,6 @@ dialog.labDialog {
 }
 .labDialog .labParams label {
   min-width: 0;
-}
-.labDialog .labRefs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-}
-.labDialog .labRefs button {
-  position: relative;
-  padding: 0;
-}
-.labDialog .labRefs img {
-  width: 52px;
-  height: 52px;
-  object-fit: cover;
-  border-radius: 10px;
-}
-.labDialog .labRefs svg {
-  position: absolute;
-  right: 1px;
-  top: 1px;
-  background: white;
-  border-radius: 50%;
-}
-.labDialog .labRefs input[type="file"] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-.labDialog .labRefs label:focus-within {
-  outline: 2px solid currentColor;
 }
 .labPad {
   padding: 26px 34px;

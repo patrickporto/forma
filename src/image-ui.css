@@ -872,3 +872,27 @@ dialog.modelLibrary header button {
   .pictureActions:has(.activityShortcut) button:first-child span { display: none; }
 }
 .pictureActions.responseControls button.activityShortcut { margin-left: auto; }
+
+.imageProgress > .activityShortcut {
+  position:absolute;
+  top:10px;
+  right:10px;
+  width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  color:var(--ink);
+  background:#ffffffde;
+  backdrop-filter:blur(14px);
+  box-shadow:0 1px 5px #0001;
+}
+.imageProgress > .activityShortcut:is(:hover,[aria-expanded=true]){
+  color:var(--accent);
+  background:white;
+}
+@media(prefers-reduced-motion:no-preference){
+  .imageProgress > .activityShortcut {transition:scale .15s,background-color .15s}
+  .imageProgress > .activityShortcut:active {scale:.93}
+  .imageProgress > .activityShortcut .activityPulse path {animation:barBeat 1.35s ease-in-out infinite}
+}

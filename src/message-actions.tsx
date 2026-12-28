@@ -212,7 +212,8 @@ export function MessageActions({
   );
 }
 
-export function ActivityShortcut({activity}: {
+export function ActivityShortcut({activity,iconOnly}: {
+  iconOnly?: boolean;
   activity?: {
     tools?: number;
     sources?: number;
@@ -257,6 +258,7 @@ export function ActivityShortcut({activity}: {
               <path key={i} d={`M${2 + i * 4} ${10 - h / 2}v${h}`} />
             ))}
           </svg>
+          {!iconOnly && <>
           <small>{activity.time}</small>
           {!!activity.tools && (
             <small className="traceCount">
@@ -271,6 +273,7 @@ export function ActivityShortcut({activity}: {
             </small>
           )}
           <ChevronDown className="activityCaret" aria-hidden />
+          </>}
         </button>
       )}
     </>

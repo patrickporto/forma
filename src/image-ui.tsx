@@ -1,6 +1,7 @@
+import {ReferenceButton} from "./reference-picker";
 import {PresetChoices,useStyles} from "./style-ui";
 import {blend} from "./style-presets";
-import {Palette} from "lucide-react";
+import {Palette,Video} from "lucide-react";
 import { CreationPopover, useCreationPopover } from "./creation-popover";
 import { ImageDownload } from "./image-download";
 import { copyValue } from "./clipboard";
@@ -16,7 +17,6 @@ import {
   X,
   ImagePlus,
   Sparkles,
-  Square,
   Brush,
   RefreshCw,
   Expand,
@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { ratios, styles, type ImageOptions } from "./image-options";
 import {styleLabels} from "./style-ui";
-import { Activity, rise, reveal, useQuiet } from "./motion";
+import { rise, reveal, useQuiet } from "./motion";
 import { Art } from "./art";
 import { showError } from "./dialog";
 import "./image-ui.css";
@@ -61,11 +61,12 @@ function Sample({ index }: { index: number }) {
   );
 }
 type OptionProps = {
+  video?:boolean;
   upload: (files: File[]) => Promise<string[]>;
   value: ImageOptions;
   change: (next?: ImageOptions) => void;
 };
-export function ImageOptionsBar({ value, change, upload }: OptionProps) {
+export function ImageOptionsBar({ value, change, upload, video }: OptionProps) {
   const pop = useCreationPopover();
   const list=useStyles();
   const selected=list.filter(p=>value.presets?.some(r=>r.id===p.id)).sort((a,b)=>(value.presets?.findIndex(r=>r.id===a.id)??0)-(value.presets?.findIndex(r=>r.id===b.id)??0));
@@ -86,14 +87,16 @@ export function ImageOptionsBar({ value, change, upload }: OptionProps) {
       >
         <button
           className="creationExit"
-          aria-label={tr("Exit image mode")}
+          aria-label={video?tr("Remove"):tr("Exit image mode")}
           onClick={() => change()}
         >
-          <ImagePlus />
-          <span>{tr("Create image")}</span>
+          {video?<Video/>:<ImagePlus />}
+          <span>{video?tr("Create video"):tr("Create image")}</span>
           <X />
         </button>
-        <BatchOptions value={value} change={change} upload={upload} />
+        <ReferenceButton value={value} change={change} upload={upload}/>
+        {!video&&<>
+        <BatchOptions value={value} change={change} />
         <ImagePicker
           value={value.profile??profile}
           presetFor={selected.length ? model=>blend(selected,value.intensity,model) : undefined}
@@ -123,6 +126,7 @@ export function ImageOptionsBar({ value, change, upload }: OptionProps) {
           <span>{selected.length?selected.map(p=>p.name).join(" + "):styleLabels[value.style]}</span>
           <ChevronDown />
         </button>
+        </>}
       </motion.div>
       <CreationPopover {...pop} className="visualOptions" label={title}>
         <section>
@@ -182,49 +186,6 @@ function ratioSize(r: string, size: number) {
     width: (size * w) / Math.max(w, h),
     height: (size * h) / Math.max(w, h),
   };
-}
-export function ImageProgress({
-  running,
-  cancel,
-  editing,
-}: {
-  running: boolean;
-  cancel: () => Promise<void>;
-  editing: boolean;
-}) {
-  const [waiting, set] = useState(false);
-  return (
-    <motion.div {...rise} className="imageProgress">
-      <div className="imageMist" aria-hidden />
-      <div className="jobBar">
-        <Activity
-          label={
-            running
-              ? editing
-                ? tr("Editing image")
-                : tr("Generating image")
-              : tr("Queued for generation")
-          }
-        />
-        <button
-          disabled={waiting}
-          aria-label={tr("Cancel generation")}
-          title={tr("Cancel generation")}
-          onClick={async () => {
-            set(true);
-            try {
-              await cancel();
-            } catch (e) {
-              set(false);
-              void showError(e);
-            }
-          }}
-        >
-          <Square />
-        </button>
-      </div>
-    </motion.div>
-  );
 }
 export function Picture({
   saveStyle,

@@ -82,7 +82,7 @@ export function drive(owner:string){
       parent:metadata?.parent??null,starred:group.some(v=>v.item.starred),
       tags:[...new Set(group.flatMap(v=>v.item.tags))],
       published:published?.published,publishedImage:published?.id,
-      imageEvents:group.map(v=>v.id),version:group.length>1?group.length:null
+      imageVersions:group.map(v=>v.item.id),imageEvents:group.map(v=>v.id),version:group.length>1?group.length:null
     });
   }
   return entries.flatMap(r=>r.kind!=="image"?[r]:visible.has(r.id)?[visible.get(r.id)]:[]);

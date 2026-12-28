@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Music, Download, Trash2 } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
 import { tr } from "./i18n";
 import { modal } from "./dialog";
 
@@ -20,16 +20,18 @@ async function request(url: string, init?: RequestInit) {
     throw Error((await r.text()).slice(0, 120) || tr("Music unavailable"));
   return r.json();
 }
-export function MusicStudio({ id }: { id?: string }) {
+export function MusicStudio({
+  id,
+  reuse,
+}: {
+  id?: string;
+  reuse?: (prompt: string) => void;
+}) {
   const [tracks, set] = useState<Track[]>([]),
     [error, fail] = useState(""),
     [revision, refresh] = useState(0);
-  const [vocals, sing] = useState(false);
-  const [prompt, describe] = useState(""),
-    [lyrics, write] = useState(""),
-    [seconds, duration] = useState(30),
-    [seed, choose] = useState(""),
-    [busy, wait] = useState(false);
+  const [busy, wait] = useState(false);
+  const [loaded, ready] = useState(false);
   useEffect(() => {
     let closed = false,
       timer: ReturnType<typeof setTimeout>;
@@ -40,6 +42,7 @@ export function MusicStudio({ id }: { id?: string }) {
         );
         if (closed) return;
         set(list);
+        ready(true);
         fail("");
         if (list.some(pending)) timer = setTimeout(load, 3500);
       } catch {
@@ -72,90 +75,10 @@ export function MusicStudio({ id }: { id?: string }) {
   }
   return (
     <div className="musicPanel">
-      {!id && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!busy)
-              void act("/music", "POST", {
-                prompt,
-                lyrics: vocals ? lyrics : "",
-                seconds,
-                seed: seed ? Number(seed) : undefined,
-              });
-          }}
-        >
-          <strong>
-            <Music size={17} /> ACE Music Flash
-          </strong>
-          <label>
-            {tr("Musical direction")}
-            <textarea
-              required
-              maxLength={1500}
-              value={prompt}
-              placeholder={tr("Genre, instruments, mood and tempo")}
-              onChange={(e) => describe(e.target.value)}
-            />
-          </label>
-          <div className="trackMode">
-            <button
-              type="button"
-              aria-pressed={!vocals}
-              onClick={() => sing(false)}
-            >
-              {tr("Instrumental")}
-            </button>
-            <button
-              type="button"
-              aria-pressed={vocals}
-              onClick={() => sing(true)}
-            >
-              {tr("With lyrics")}
-            </button>
-          </div>
-          {vocals && (
-            <label>
-              {tr("Lyrics")}
-              <textarea
-                required
-                maxLength={5000}
-                value={lyrics}
-                placeholder={tr("Lyrics")}
-                onChange={(e) => write(e.target.value)}
-              />
-            </label>
-          )}
-          <div>
-            <label>
-              {tr("Max duration")} · {seconds} s
-              <input
-                type="range"
-                min={10}
-                max={240}
-                value={seconds}
-                onChange={(e) => duration(+e.target.value)}
-              />
-            </label>
-            <label>
-              Seed
-              <input
-                type="number"
-                min={0}
-                max={4294967295}
-                value={seed}
-                placeholder={tr("Random")}
-                onChange={(e) => choose(e.target.value)}
-              />
-            </label>
-          </div>
-          <button
-            className="renderVideo"
-            disabled={busy || !prompt.trim() || (vocals && !lyrics.trim())}
-          >
-            {tr("Generate music")}
-          </button>
-        </form>
+      {!error && !tracks.length && (
+        <small role="status">
+          {loaded ? tr("No tracks yet.") : tr("Loading…")}
+        </small>
       )}
       {error && <small role="alert">{error}</small>}
       {tracks.map((t) => (
@@ -166,7 +89,7 @@ export function MusicStudio({ id }: { id?: string }) {
             <audio controls preload="metadata" src={"/music/" + t.id} />
           ) : (
             <div role="status">
-              {t.error || tr(t.status === "rendering" ? "Rendering" : "Queued")}
+              {t.error || tr(t.status === "rendering" ? "Generating music" : "Queued")}
               {pending(t) && (
                 <progress max={100} value={t.progress ?? undefined} />
               )}
@@ -181,14 +104,16 @@ export function MusicStudio({ id }: { id?: string }) {
             {!id && (
               <>
                 <button
-                  onClick={(e) => {
-                    describe(t.prompt);
-                    sing(!!t.lyrics);
-                    write(t.lyrics || "");
-                    duration(t.seconds);
-                    choose(String(t.seed));
-                    e.currentTarget.closest("section")?.scrollTo({ top: 0 });
-                  }}
+                  onClick={() =>
+                    reuse?.(
+                      [
+                        t.prompt,
+                        t.seconds + " s",
+                        "Seed " + t.seed,
+                        t.lyrics || tr("Instrumental"),
+                      ].join("\n"),
+                    )
+                  }
                 >
                   {tr("Reuse settings")}
                 </button>

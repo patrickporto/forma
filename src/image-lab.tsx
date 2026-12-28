@@ -1,3 +1,4 @@
+import {ReferencePicker} from "./reference-picker";
 import { palette } from "./palette";
 import { createPortal } from "react-dom";
 import {
@@ -27,64 +28,12 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { tr } from "./i18n";
-import { showError } from "./dialog";
+
 import type { ImageCatalog, ImageOptions } from "./image-options";
 import type { Task } from "./images";
 import "./image-lab.css";
-type Upload = (files: File[]) => Promise<string[]>;
+
 const url = (id: string) => "/image/" + id;
-function References({
-  ids,
-  change,
-  upload,
-}: {
-  ids: string[];
-  change: (ids: string[]) => void;
-  upload: Upload;
-}) {
-  const [busy, wait] = useState(false);
-  return (
-    <div className="labRefs">
-      {ids.map((id) => (
-        <button
-          key={id}
-          aria-label={tr("Remove")}
-          onClick={() => change(ids.filter((v) => v !== id))}
-        >
-          <img src={url(id)} alt="" />
-          <X />
-        </button>
-      ))}
-      <label>
-        {busy
-          ? tr("Preparing…")
-          : tr("Add references") + " · " + ids.length + "/5"}
-        <input
-          type="file"
-          multiple
-          accept="image/png,image/jpeg,image/webp"
-          disabled={busy || ids.length >= 5}
-          onChange={async (e) => {
-            const files = Array.from(e.target.files ?? []).slice(
-              0,
-              5 - ids.length,
-            );
-            e.target.value = "";
-            if (!files.length) return;
-            wait(true);
-            try {
-              change([...ids, ...(await upload(files))]);
-            } catch (e) {
-              void showError(e);
-            } finally {
-              wait(false);
-            }
-          }}
-        />
-      </label>
-    </div>
-  );
-}
 function Parameters({
   value,
   change,
@@ -126,11 +75,10 @@ function Parameters({
 export function BatchOptions({
   value,
   change,
-  upload,
 }: {
   value: ImageOptions;
   change: (v: ImageOptions) => void;
-  upload: Upload;
+
 }) {
   const pop = useCreationPopover();
   return (
@@ -142,7 +90,7 @@ export function BatchOptions({
       >
         <Images />
         {tr("Batch")} · {value.count ?? 1}
-        {value.references?.length ? " + " + value.references.length : ""}
+
       </button>
       <CreationPopover
         {...pop}
@@ -159,16 +107,6 @@ export function BatchOptions({
             <X />
           </button>
           <Parameters value={value} change={change} />
-          <References
-            ids={value.references ?? []}
-            upload={upload}
-            change={(references) => change({ ...value, references })}
-          />
-          <small>
-            {tr(
-              "References use Qwen Image 2.1. Each image increments the seed.",
-            )}
-          </small>
           <button className="dark" onClick={() => pop.hide()}>
             {tr("Done")}
           </button>
@@ -234,6 +172,7 @@ export function ImageLab({
     [busy, wait] = useState(false),
     [error, fail] = useState("");
   const [margins, pad] = useState(empty),
+    [bindings, bindRefs] = useState<ImageOptions["bindings"]>(),
     [refs, reference] = useState<string[]>([]),
     [guide, mode] = useState("references"),
     [strength, weight] = useState(0.7);
@@ -973,13 +912,9 @@ export function ImageLab({
                     </option>
                   </select>
                   {guide === "references" ? (
-                    <References
-                      ids={refs}
-                      change={reference}
-                      upload={(files) =>
-                        Promise.all(files.map((f) => upload(f, chat)))
-                      }
-                    />
+                    <ReferencePicker ids={refs} settings={bindings} exclude={image}
+                      change={(ids,next)=>{reference(ids);bindRefs(next)}}
+                      upload={files=>Promise.all(files.map(f=>upload(f,chat)))}/>
                   ) : (
                     <label>
                       {tr("Strength")} {Math.round(strength * 100)}%
@@ -1015,7 +950,7 @@ export function ImageLab({
                       act(() =>
                         run({
                           action: guide,
-                          references: refs,
+                          references: refs, bindings,
                           prompt,
                           strength,
                           count: params.count,

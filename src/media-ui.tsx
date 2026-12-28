@@ -41,11 +41,13 @@ export function MediaButton({
   image,
   apply,
   createImage,
+  createMusic,
 }: {
   composer?: boolean;
   image?: string;
   apply: (prompt: string) => void;
   createImage?: () => void;
+  createMusic:(prompt?:string)=>void;
 }) {
   const pop = useCreationPopover();
   const [mode, selectMode] = useState<Creation>();
@@ -94,7 +96,7 @@ export function MediaButton({
                 {tr("Create image")}
               </button>
             )}
-            <button onClick={() => choose("Music")}>
+            <button type="button" onClick={() => {pop.hide();createMusic()}}>
               <Music2 />
               {tr("Create music")}
             </button>
@@ -103,6 +105,7 @@ export function MediaButton({
               {tr("Create video")}
             </button>
             <hr />
+            <button type="button" onClick={()=>choose("Music")}><Music2/>{tr("Music library")}</button>
             <button onClick={() => choose("Style")}>
               <Palette />
               {tr("Style")}
@@ -119,13 +122,13 @@ export function MediaButton({
               <button onClick={back} aria-label={tr("Back")}>
                 <ChevronLeft />
               </button>
-              <strong>{tr("Create music")}</strong>
+              <strong>{tr("Music library")}</strong>
               <button aria-label={tr("Close")} onClick={pop.hide}>
                 <X />
               </button>
             </header>
             <section>
-              <MusicStudio />
+              <MusicStudio reuse={prompt=>{pop.hide();createMusic(prompt)}} />
             </section>
           </Activity>
         )}

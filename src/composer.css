@@ -28,6 +28,7 @@
   border-radius: 22px;
 }
 .layout .composeField footer > button.send {
+  touch-action: manipulation;
   width: 42px;
   height: 42px;
   display: flex;

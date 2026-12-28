@@ -1,0 +1,105 @@
+.creationPopover.referenceOptions {
+  padding: 14px;
+}
+.referenceOptions header {
+  justify-content: space-between;
+}
+.refLibrary {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 8px 0;
+}
+.refLibrary :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface, white);
+  color: inherit;
+  padding: 8px;
+  font: inherit;
+}
+.refGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 8px;
+  max-height: 230px;
+  overflow: auto;
+}
+.refGrid button {
+  display: grid;
+  gap: 4px;
+  padding: 3px;
+  min-width: 0;
+  border-radius: 10px;
+  text-align: left;
+}
+.refGrid button:hover {
+  background: var(--tint);
+}
+.refGrid img,
+.refBinding img,
+.mentionList img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.mentionList img {
+  width: 34px;
+}
+.refBinding {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background: var(--mist, #8881);
+  border-radius: 14px;
+}
+.refBinding > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.refBinding > div:not(.refControls) select {
+  width: auto;
+  flex: none;
+}
+.refGrid span,
+.refBinding strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  min-width: 0;
+}
+.refControls {
+  grid-column: 1/-1;
+}
+.refLibrary small {
+  color: var(--muted);
+}
+.refLibrary .refUpload {
+  position: relative;
+  display: block;
+  text-align: center;
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+  border: 1px dashed var(--line, #8886);
+}
+.refUpload:focus-within {
+  outline: 2px solid currentColor;
+}
+.refLibrary .refUpload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}

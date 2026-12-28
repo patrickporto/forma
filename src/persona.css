@@ -335,3 +335,62 @@ img.personaMark {
 .personaEditor footer {
   flex-wrap: wrap;
 }
+.composer .mentionList {
+  max-height:min(260px,calc(var(--screen-height,100dvh)*.34));
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  background:var(--surface,white);
+  box-shadow:0 5px 24px #1017280c;
+}
+.mentionSection,.mentionList [role=status] {
+  padding:6px 10px;
+  font-size:12px;
+  display:flex;
+  justify-content:space-between;
+  color:var(--muted);
+}
+.mentionSection {font-weight:600}
+.mentionList small {font-size:12px;opacity:.76;white-space:nowrap}
+.composer .mentionList button {padding:6px 10px;font-size:14px;font-weight:500}
+.composer .mentionList button svg {color:var(--accent);flex:none}
+.composer .mentionList button>svg:first-child {width:34px}
+.composer .mentionList button img {width:34px;height:34px;flex:none}
+.mentionThumbs {display:flex;padding-left:6px}
+.mentionThumbs img {width:23px;height:23px;object-fit:cover;border-radius:7px;margin-left:-6px;border:1px solid var(--surface,white)}
+@media (prefers-reduced-motion:no-preference){
+ .mentionList {animation:mentionReveal .14s ease-out}
+ .mentionList button {transition:background-color .12s}
+ @keyframes mentionReveal {from{opacity:0;translate:0 4px}}
+}
+.mentionField { position:relative;min-width:0;width:100% }
+.mentionField textarea { position:relative;width:100% }
+.mentionHighlights {
+  position:absolute;overflow:hidden;pointer-events:none;user-select:none;
+  box-sizing:border-box;color:transparent;
+}
+.mentionHighlights mark {
+  color:transparent;background:color-mix(in srgb,var(--accent) 14%,transparent);
+  border-radius:5px;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 14%,transparent);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;
+}
+.composer .mentionList .mentionSection {
+  align-items:center;justify-content:flex-start;gap:7px;padding:8px 10px;
+  font-size:12px;letter-spacing:.015em;
+}
+.mentionSection small {margin-left:auto;font-weight:400}
+.mentionList [role=presentation]:not(:first-child) .mentionSection {
+  border-top:1px solid var(--hairline,#8882);margin-top:5px;padding-top:10px
+}
+.mentionList .mentionTitle small {display:block;overflow:hidden;text-overflow:ellipsis;font-weight:400;margin-top:2px}
+.mentionAvatar {
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent) 10%,white);color:var(--accent);
+}
+.composer .mentionList button {min-height:48px;border-radius:11px}
+.composer .mentionList button[aria-selected=true] {background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.mentionList button:not([aria-selected=true]) .mentionReturn {visibility:hidden}
+@media(pointer:coarse){.mentionList .mentionReturn{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ .mentionHighlights mark {animation:mentionTint .2s ease-out}
+ @keyframes mentionTint {from{opacity:.2}}
+}

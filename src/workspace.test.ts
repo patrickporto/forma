@@ -194,6 +194,7 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     env: {
       ...process.env,
       PORT: "0",
+      COMFY_URL: "http://127.0.0.1:1",
       LLM_URL: mock.url.href + "v1",
       EMBEDDING_MODEL: "test",
     },
@@ -718,6 +719,11 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect((await work(a)).events.some((r: any) => r.chat === temp)).toBe(
       false,
     );
+    await (await a("chat", {chat,text:"Crie uma música instrumental",model:"test"})).text();
+    expect(imageChoice).toBe("generate_music");
+    const musicEvent=(await work(a)).events.find((e:any)=>e.chat===chat&&e.music);
+    expect(musicEvent?.music).toBeTruthy();
+    expect((await (await a("music?id="+musicEvent.music)).json() as any[])[0].id).toBe(musicEvent.music);
     await (
       await a("chat", {
         chat,

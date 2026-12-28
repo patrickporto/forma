@@ -1,3 +1,12 @@
+import {RenderMeter,RenderProgress,stepPercent} from "./render-progress";
+import {wantsMusic} from "./music-intent";
+import {Music2} from "lucide-react";
+import {wantsVideo} from "./video-intent";
+import {Video as VideoIcon} from "lucide-react";
+import {editMentions,mentionAt,insertMention,foldName} from "./mentions";
+import {MentionList,MentionHighlights} from "./mention-list";
+import {findImages,useArtifactImages} from "./reference-picker";
+import {bindingsFor,mentionRanges,type ImageArtifact} from "./artifact-references";
 import {imageHistories} from "./image-history";
 import {useImageViewport} from "./image-viewport";
 import {StyleEditor,type StyleDraft} from "./style-ui";
@@ -184,7 +193,7 @@ import "./themes.css";
 import { DeliveryButton } from "./delivery-button";
 import { MessageQueue } from "./message-queue";
 import "./composer.css";
-import { ImageOptionsBar, ImageProgress, Picture } from "./image-ui";
+import { ImageOptionsBar, Picture } from "./image-ui";
 import { Redo2, Eraser, Eye, SendHorizontal } from "lucide-react";
 type FileInfo = { id: string; name: string; event: string; chat: string };
 function FileLink({ item }: { item: FileInfo }) {
@@ -535,12 +544,12 @@ function Canvas({
         </div>
         {working && (
           <div className="editProgress">
-            <Activity
+            <RenderMeter percent={stepPercent(job?.step,job?.steps)}
               label={
                 saving
                   ? tr("Preparing…")
                   : job?.status === "running"
-                    ? job.steps
+                    ? job.steps && job.step!=null
                       ? tr("Step") +
                         " " +
                         job.step +
@@ -1206,13 +1215,55 @@ function App({
   }, [citedIndex, current.at(-1)?.id, busy, followSize]);
   const active = threads.find((c) => c.id === chat);
   useEffect(()=>{setMention(undefined)},[chat]);
-  const matching = !mention && /^@[^@\n]{0,80}$/.test(draft)
-    ? personas.filter(p=>p.name.toLowerCase().startsWith(draft.slice(1).toLowerCase())).slice(0,6) : [];
-  function mentionOnce(p:PersonaChoice) {
-    setMention(p);
-    type("");
+  const [musicMode,setMusicMode]=state(false);
+  function startMusic(prompt?:string){
+    setWeb(false);
+    createImage(undefined);
+    setMusicMode(true);
+    if(prompt)type(prev=>[prev,prompt].filter(Boolean).join("\n"));
+    area.current?.focus({preventScroll:true});
+    requestAnimationFrame(()=>area.current?.focus({preventScroll:true}));
+  }
+  const composerPrompt=musicMode&&!wantsMusic(draft)?tr("Create music")+": "+draft.trim():draft;
+  const [caret,setCaret]=state(-1);
+  const linkedMentions=mentionRanges(draft,creation?.bindings??[]);
+  const token=caret<0||linkedMentions.some(r=>caret>r.start&&caret<=r.end)?undefined:mentionAt(draft,caret,creation?.bindings?.flatMap(b=>b.alias?[b.alias]:[])??[]);
+  const canMentionImage = !musicMode && !!token && !mask && !image && !pendingFiles.length && busy!==chat && !active?.responding && (creation?.references?.length??0)<5;
+  const {items:mentionImages,status:mentionStatus}=useArtifactImages(canMentionImage);
+  const canMentionPersona=!musicMode&&!creation&&!mention&&token?.start===0;
+  const matching:(PersonaChoice|ImageArtifact)[] = [
+    ...(canMentionPersona && token ? personas.filter(p=>foldName(p.name).includes(foldName(token.query))).slice(0,6) : []),
+    ...(canMentionImage && token ? findImages(mentionImages,token.query,creation?.references??[]).slice(0,12):[])
+  ];
+  const menuVisible=!!token&&(canMentionImage||canMentionPersona)&&(matching.length>0||!token.query.includes(" "));
+  const activeMention=highlight<matching.length?highlight:0;
+  useEffect(()=>{
+    if(!menuVisible)return;
+    const outside=(e:PointerEvent)=>{
+      if(e.target!==area.current&&!(e.target as Element).closest(".mentionList"))setCaret(-1);
+    };
+    document.addEventListener("pointerdown",outside);
+    return ()=>document.removeEventListener("pointerdown",outside);
+  },[menuVisible]);
+  function mentionOnce(p:PersonaChoice|ImageArtifact) {
+    if(!token)return;
+    let selected:string|undefined;
+    if("kind" in p){
+      const references=[...(creation?.references??[]),p.id];
+      const bindings=bindingsFor(references,creation?.bindings);
+      const name=p.name.replace(/[@\n]/g," ").trim().slice(0,40).trim()||tr("Image");
+      let alias=name;
+      for(let n=2;bindings.some(b=>b.alias===alias);n++)alias=name+" "+n;
+      bindings[bindings.length-1].alias=alias;
+      createImage({aspectRatio:"1:1",style:"auto",...creation,references,bindings});
+      selected=alias;
+    }else setMention(p);
+    const next=insertMention(draft,token,selected);
+    type(next.text);
+    setCaret(-1);
     highlightPersona(0);
-    area.current?.focus();
+    area.current?.focus({preventScroll:true});
+    requestAnimationFrame(()=>area.current?.setSelectionRange(next.caret,next.caret));
   }
   async function choosePersona() {
     try {
@@ -1308,11 +1359,12 @@ function App({
       text:
         web && !draft.trim().startsWith("/")
           ? "/" + web + " " + draft.trim()
-          : draft.trim(),
+          : composerPrompt.trim(),
       temporary,
     };
     setCommands((prev) => (priority ? [command, ...prev] : [...prev, command]));
     type("");
+    setMusicMode(false);
     setWeb(false);
     setMention(undefined);
     if (!queued.length) pauseQueue(false);
@@ -1385,6 +1437,7 @@ function App({
   const [finding, find] = state(false);
   const [webEnabled, enableWeb] = state(access?.web);
   const [web, setWeb] = state<false|"search"|"research">(false);
+  const musicRequest=musicMode||(!mask&&!web&&wantsMusic(draft));
   async function selectSearch(mode:typeof web){
     if(mode&&!webEnabled){
       const setup=await modal({title:tr("Web search is disabled."),message:tr("Enable web search in instance settings."),action:user?.admin?tr("Settings"):tr("Close")});
@@ -1832,6 +1885,7 @@ function App({
     transferSet(undefined);
     drag(false);
     createImage(undefined);
+    setMusicMode(false);
     select(id);
     page("chat");
     attach(undefined);
@@ -1937,7 +1991,7 @@ function App({
       (!retry &&
         !reply &&
         !draft.trim() &&
-        (creation || !pendingFiles.length)) ||
+        (musicMode || creation || !pendingFiles.length)) ||
       busy ||
       !model ||
       uploading
@@ -1975,7 +2029,7 @@ function App({
       (web && !creation && draft.trim() && !draft.trim().startsWith("/")
         ? "/" + web + " " + draft.trim()
         : draft.trim()
-          ? draft
+          ? composerPrompt
           : tr("Summarize the attached documents."));
     const uploaded: FileInfo[] = [];
     explain("");
@@ -2088,6 +2142,7 @@ function App({
     showUI(undefined);
     if (!reply && !retry) {
       createImage(undefined);
+      setMusicMode(false);
       setWeb(false);
       type("");
       attach(undefined);
@@ -2269,23 +2324,23 @@ function App({
     if (recipe && !traceLog?.tools?.some(call => call.name === recipe.op)) {
       traceLog ??= { model: "ComfyUI", effort: "auto", elapsed: recipe.renderMs ?? 0, steps: [] };
       (traceLog.tools ??= []).push({
-        name: recipe.op, start: 0, state: "done", duration: recipe.renderMs,
+        name: recipe.op, start: 0, state: pending(r) ? undefined : "done", duration: recipe.renderMs,
         args: toolPreview({ prompt: recipe.prompt, aspectRatio: recipe.aspectRatio, imageId: recipe.imageId,
           maskId: recipe.maskId, references: recipe.references, presets:recipe.presets,intensity:recipe.intensity,loras: recipe.profile?.loras }),
       });
     }
     const mediaCall=traceLog?.tools?.findLast(call=>/^(render_video|render_timeline|generate_music|generate_image|edit_image|upscale_image|inpaint_image|outpaint_image)$/.test(call.name))
     if(mediaCall&&(r.mediaState||r.image||["queued","running","failed"].includes(r.status))){
-      mediaCall.job={model:recipe?.executedModel,seed:recipe?.op === "upscale_image" ? undefined : recipe?.seed,renderMs:recipe?.renderMs,status:r.mediaState??r.status,progress:r.mediaProgress??(r.steps&&r.step!=null?Math.floor(100*r.step/r.steps):undefined)}
+      mediaCall.job={model:recipe?.executedModel??recipe?.profile?.model,seed:recipe?.op === "upscale_image" ? undefined : recipe?.seed,renderMs:recipe?.renderMs,status:r.mediaState??r.status,progress:r.mediaProgress??(r.steps&&r.step!=null?Math.floor(100*r.step/r.steps):undefined)}
     }
     const deletedArtifact = r.status==="artifact_deleted" ||
       (r.role==="assistant" && r.status==="done" && !r.doc && !r.image &&
        ["Image deleted", "Document deleted", "Artifact deleted", "Imagem excluída",
         "Documento excluído", "Artefato excluído"].includes(r.body.trim()));
-    const compactActivity = !deletedArtifact && r.role === "assistant" && r.status === "done" && (!!r.image || !!r.body.trim()) && !!traceLog;
+    const compactActivity = !deletedArtifact && r.role === "assistant" && !!traceLog && (pending(r) || (r.status === "done" && (!!r.image || !!r.body.trim())));
     const activityShortcut = compactActivity && (
-      <ActivityShortcut activity={{
-        time: duration(traceLog?.elapsed ?? 0),
+      <ActivityShortcut iconOnly={pending(r)} activity={{
+        time: pending(r) ? "" : duration(traceLog?.elapsed ?? 0),
         tools: traceLog?.tools?.length,
         sources: traceLog?.references?.length,
         expanded: expandedActivity === id,
@@ -2480,9 +2535,10 @@ function App({
             ) : r.status === "data" ? (
               <DataView key={r.id} body={r.body} />
             ) : pending(r) ? (
-              <ImageProgress
-                running={r.status === "running"}
-                editing={!!r.parent}
+              <RenderProgress
+                activity={activityShortcut}
+                label={r.status==="running" ? r.parent ? tr("Editing image") : tr("Generating image") : tr("Queued for generation")}
+                percent={stepPercent(r.step,r.steps)}
                 cancel={async () => {
                   const result = await fetch("/cancel/" + id, {
                     method: "POST",
@@ -3156,6 +3212,12 @@ function App({
             />
           ) : view === "artifacts" ? (
             <Drive
+              useReference={id=>{
+                go(v7());
+                projectSet(driveProject);
+                createImage({aspectRatio:"1:1",style:"auto",references:[id],bindings:bindingsFor([id])});
+                requestAnimationFrame(()=>area.current?.focus());
+              }}
               createDocument={(kind) => {
                 const source = kind === "website" ? reactStarter : undefined;
                 edit([{
@@ -3172,6 +3234,7 @@ function App({
               createPersona={()=>editPersona({})}
               media={
                 <MediaButton
+                  createMusic={prompt=>{go(v7());startMusic(prompt)}}
                   apply={(v) => {
                     go(chat);
                     type((prev) => [prev, v].filter(Boolean).join("\n"));
@@ -3521,14 +3584,18 @@ function App({
                 <AnimatePresence>
                   {creation && (
                     <ImageOptionsBar
+                      video={wantsVideo(draft)}
                       upload={async (files) => {
                         await ensure();
                         return Promise.all(files.map((f) => upload(f, chat)));
                       }}
                       value={creation}
                       change={(next) => {
+                        const remaining=next?.bindings??[];
+                        const removed=linkedMentions.filter(r=>!remaining.some(b=>b.alias===creation.bindings?.[r.number-1].alias));
+                        if(removed.length)type(removed.reverse().reduce((s,r)=>s.slice(0,r.start)+s.slice(r.end).replace(/^ /,""),draft));
                         createImage(next);
-                        if (!document.activeElement?.closest(".creationPopover input")) area.current?.focus();
+                        if (!document.activeElement?.closest(".creationPopover")) area.current?.focus();
                       }}
                     />
                   )}
@@ -3578,17 +3645,16 @@ function App({
                     }
                   />
                 )}
-                {!!matching.length && <div className="mentionList" role="listbox" aria-label={tr("Personas")}>
-                  {matching.map((p,i)=><button key={p.id} role="option" aria-selected={i===highlight} onMouseDown={e=>e.preventDefault()} onClick={()=>mentionOnce(p)}>
-                    <span>{p.name}</span><small>{p.starred?"★ ":""}{p.mode==="expert"?tr("Expert"):tr("Character")}</small>
-                  </button>)}
-                </div>}
+                {menuVisible&&<MentionList matches={matching} active={activeMention} choose={mentionOnce} status={mentionStatus}/>}
                 <div className="composeField">
+                  {musicMode&&<button type="button" className="mentionChip" aria-label={tr("Exit music mode")} onClick={()=>{setMusicMode(false);area.current?.focus()}}><Music2 size={16}/>{tr("Create music")}<X size={14}/></button>}
                   {web&&!creation&&<button className="mentionChip researchChip" onClick={()=>selectSearch(false)} aria-label={tr("Remove search mode")}>
                     {web==="research"?tr("Deep research"):tr("Web search")} <X size={14}/>
                   </button>}
                   {mention && <button className="mentionChip" aria-label={tr("Remove mention")} onClick={()=>{setMention(undefined);area.current?.focus()}}>@{mention.name} <X size={14}/></button>}
-                  <textarea
+                  <div className="mentionField">
+                  {linkedMentions.length>0&&<MentionHighlights key="highlights" text={draft} ranges={linkedMentions}/>}
+                  <textarea key="message"
                     aria-label={tr("Message")}
                     onPaste={(e) => {
                       if (e.clipboardData.files.length) {
@@ -3599,13 +3665,32 @@ function App({
                     ref={area}
                     rows={1}
                     value={draft}
-                    onChange={(e) => {type(e.target.value);highlightPersona(0)}}
+                    aria-autocomplete="list"
+                    aria-controls={menuVisible?"composer-mentions":undefined}
+                    aria-activedescendant={menuVisible&&matching.length?"mention-"+activeMention:undefined}
+                    onSelect={e=>setCaret(e.currentTarget.selectionStart===e.currentTarget.selectionEnd?e.currentTarget.selectionStart:-1)}
+                    onChange={(e) => {
+                      const field=e.currentTarget;
+                      const edit=editMentions(draft,field.value,field.selectionStart,creation?.bindings??[]);
+                      if(creation&&edit.removed.length){
+                        const references=creation.references?.filter(id=>!edit.removed.includes(id))??[];
+                        createImage({...creation,references,bindings:bindingsFor(references,creation.bindings)});
+                      }
+                      if(edit.text!==field.value){
+                        field.value=edit.text;
+                        field.setSelectionRange(edit.caret,edit.caret);
+                      }
+                      type(edit.text);
+                      setCaret(edit.caret);
+                      highlightPersona(0);
+                    }}
                     onKeyDown={(e) => {
-                      if(matching.length&&!e.nativeEvent.isComposing){
+                      if(menuVisible&&e.key==="Escape"){e.preventDefault();e.stopPropagation();setCaret(-1);return}
+                      if(menuVisible&&matching.length&&!e.nativeEvent.isComposing){
                         if(e.key==="ArrowDown"||e.key==="ArrowUp"){
-                          e.preventDefault();highlightPersona((highlight+(e.key==="ArrowDown"?1:-1)+matching.length)%matching.length);return;
+                          e.preventDefault();highlightPersona((activeMention+(e.key==="ArrowDown"?1:-1)+matching.length)%matching.length);return;
                         }
-                        if(e.key==="Tab"||(e.key==="Enter"&&!e.shiftKey)){
+                        if(!e.shiftKey&&(e.key==="Tab"||e.key==="Enter")){
                           e.preventDefault();mentionOnce(matching[highlight]??matching[0]);return;
                         }
                       }
@@ -3624,6 +3709,7 @@ function App({
                     placeholder={
                       responding
                         ? tr("Steer or queue a message…")
+                        : musicMode ? tr("Describe the music, mood and duration…")
                         : web && !creation
                           ? web==="research"?tr("What should I research?"):tr("Search the web…")
                           : creation
@@ -3651,6 +3737,7 @@ function App({
                                         )
                     }
                   />
+                  </div>
                   {responding ? (
                     <footer className="runActions">
                       <motion.button
@@ -3677,8 +3764,9 @@ function App({
                   ) : (
                     <footer>
                       <Attachment onFiles={attachFiles} />
-                      {!creation && !mask && !temporary && (
+                      {!musicMode && !creation && !mask && !temporary && (
                         <MediaButton
+                          createMusic={startMusic}
                           composer
                           createImage={()=>{
                             setWeb(false);
@@ -3693,7 +3781,7 @@ function App({
                           }}
                         />
                       )}
-                      {!creation && !mask && (
+                      {!musicMode && !creation && !mask && (
                         <WebMode
                           active={web}
                           enabled={!!webEnabled}
@@ -3735,8 +3823,18 @@ function App({
                       <motion.button
                         whileTap={{ scale: 0.92 }}
                         className="send"
+                        type="button"
+                        onPointerDown={(event) => {
+                          // Keep the keyboard and layout stable until the native click.
+                          if (event.button === 0 && document.activeElement === area.current)
+                            event.preventDefault();
+                        }}
+                        onMouseDown={(event) => {
+                          if (event.button === 0 && document.activeElement === area.current)
+                            event.preventDefault();
+                        }}
                         aria-label={
-                          creation ? tr("Generate image") : tr("Send")
+                          musicRequest ? tr("Generate music") : !mask && wantsVideo(draft) ? tr("Create video") : creation ? tr("Generate image") : tr("Send")
                         }
                         disabled={
                           !online ||
@@ -3745,11 +3843,11 @@ function App({
                           uploading ||
                           !model ||
                           (!draft.trim() &&
-                            (!!creation || !pendingFiles.length))
+                            (musicMode || !!creation || !pendingFiles.length))
                         }
                         onClick={() => send()}
                       >
-                        {creation ? <ImagePlus /> : <ArrowUp />}
+                        {musicRequest ? <Music2/> : !mask && wantsVideo(draft) ? <VideoIcon/> : creation ? <ImagePlus /> : <ArrowUp />}
                       </motion.button>
                     </footer>
                   )}

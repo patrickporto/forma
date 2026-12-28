@@ -225,6 +225,7 @@ function Tags({
   );
 }
 type Props = {
+  useReference:(id:string)=>void;
   createDocument: (kind: "doc" | "website") => void;
   createStyle:()=>void;
   createKnowledge:()=>void;
@@ -246,6 +247,7 @@ type Props = {
   navigate: (id: string | null) => void;
 };
 export function Drive({
+  useReference,
   createDocument,
   createStyle,
   createKnowledge,
@@ -479,6 +481,7 @@ export function Drive({
       a.click();
       return;
     }
+    if (action === "reference") return useReference(first.id);
     if (action === "origin") return origin(first.chat);
     if (action === "versions") {
       const v = await modal({
@@ -573,6 +576,7 @@ export function Drive({
     if (i.kind === "image" || i.kind === "file")
       options.push(["download", tr("Download")]);
     if (i.chat) options.unshift(["origin", tr("Open original chat")]);
+    if(i.kind==="image") options.unshift(["reference",tr("Use as reference")]);
     options.push(["delete", tr("Delete")]);
     return options.map(([id, label]) => ({
       id,

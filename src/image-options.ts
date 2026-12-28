@@ -14,6 +14,7 @@ export type ImageOptions = {
   count?: number;
   seed?: number;
   references?: string[];
+  bindings?: import("./artifact-references").ReferenceBinding[];
   aspectRatio: (typeof ratios)[number];
   style: keyof typeof styles;
   profile?: ImageProfile;

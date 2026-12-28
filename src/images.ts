@@ -1,3 +1,4 @@
+import {referencePrompt} from "./artifact-references";
 import { upscaleSize } from "./image-options";
 import { studioGraph, guideGraph } from "./studio-graphs";
 import { imagePrompt, type ArtDirection } from "./image-direction";
@@ -32,6 +33,7 @@ export type Task = {
   renderMs?: number;
   seed?: number;
   references?: string[];
+  bindings?: import("./artifact-references").ReferenceBinding[];
   referenceMode?: "structure" | "style";
   guide?: "structure" | "style";
   strength?: number;
@@ -415,7 +417,7 @@ export async function workflow(
     $width: width,
     $height: height,
     $image: name,
-    $prompt:
+    $prompt: referencePrompt(task.bindings,task.imageId ? 1 : 0) +
       (task.referenceMode
         ? "Use reference image 1 only for " +
           (task.referenceMode === "structure"

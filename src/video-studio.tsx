@@ -1,3 +1,4 @@
+import {RenderProgress} from "./render-progress";
 import { useState, useEffect, useRef } from "react";
 import { videoOptions, moves, type VideoOptions } from "./video-options";
 import type { Cut } from "./video-export";
@@ -37,8 +38,15 @@ export async function videoApi(path: string, body?: unknown) {
   if (!r.ok) throw Error((await r.text()).slice(0, 300));
   return await r.json();
 }
+function VideoProgress({clip,cancel}:{clip:Clip;cancel:()=>Promise<void>}){
+  return <RenderProgress video label={clip.started||clip.status==="rendering"?tr("Generating video"):tr("Queued for generation")}
+    percent={clip.progress??undefined}
+    preview={clip.preview?"/videos/"+clip.id+"/preview?t="+(clip.progress??0):undefined}
+    cancel={cancel}/>;
+}
 export function VideoMessage({ id }: { id: string }) {
   const [clip, set] = useState<Clip>();
+  const [revision,reload]=useState(0);
   useEffect(() => {
     let stop = false;
     let timer: number;
@@ -47,7 +55,7 @@ export function VideoMessage({ id }: { id: string }) {
         const result = await videoApi("/media");
         if (stop) return;
         const current = result.videos.find((v: Clip) => v.id === id);
-        set(current);
+        set(current??{id,status:"failed",error:tr("Unavailable")});
         if (!current || ["failed", "done"].includes(current.status)) return;
       } catch {}
       if (!stop) timer = window.setTimeout(refresh, 4000);
@@ -57,15 +65,17 @@ export function VideoMessage({ id }: { id: string }) {
       stop = true;
       clearTimeout(timer);
     };
-  }, [id]);
+  }, [id,revision]);
   return (
     <div className="videoMessage">
       {clip?.status === "done" ? (
         <video playsInline controls preload="metadata" src={"/videos/" + id} />
       ) : (
-        clip?.error || (
-          <progress max={100} value={clip?.progress || undefined} />
-        )
+        clip?.status==="failed" ? <span role="alert">{clip.error||tr("Unavailable")}</span> :
+        <VideoProgress clip={clip??{id,frames:0,portrait:0,prompt:""}} cancel={async()=>{
+          await videoApi("/videos/"+id+"/manage/cancel",{});
+          reload(v=>v+1);
+        }}/>
       )}
     </div>
   );
@@ -416,19 +426,14 @@ export function JobTools({
     <div className="jobTools">
       {!["done", "failed"].includes(v.status!) ? (
         <>
-          {v.preview && (
-            <img src={"/videos/" + v.id + "/preview?t=" + Date.now()} alt="" />
-          )}
-          <progress max={100} value={v.progress || undefined} />
-          <small>
-            {v.progress ? v.progress + "%" : ""} {eta ? "~ " + eta + " s" : ""}
-          </small>
+          <VideoProgress clip={v} cancel={()=>manage("cancel")}/>
+          {eta>0&&<small>~ {eta} s</small>}
           {!v.started && (
             <button onClick={() => manage("priority")}>
               {v.priority === 2 ? "↑" : tr("Prioritize")}
             </button>
           )}
-          <button onClick={() => manage("cancel")}>{tr("Cancel")}</button>
+
         </>
       ) : (
         <>
