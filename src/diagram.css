@@ -1,0 +1,146 @@
+.flowView {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hairline, #ddd);
+  border-radius: 16px;
+  overflow: hidden;
+  background: white;
+  color: #243042;
+  margin: 14px 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.flowView.flowFull {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  margin: 0;
+  border-radius: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.flowView :is(header, footer) {
+  position: static;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 5px 8px;
+  gap: 2px;
+  background: white;
+  height: auto;
+  border: 0;
+}
+.flowView header strong,
+.flowView footer span {
+  flex: 1;
+  min-width: 32px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  padding-inline: 6px;
+}
+.flowView button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  min-width: 38px;
+  min-height: 40px;
+  border-radius: 9px;
+  color: inherit;
+  font: 600 12px system-ui;
+  padding: 5px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transition:
+    background 0.16s,
+    transform 0.16s;
+}
+.flowView button:hover {
+  background: #eff3fa;
+}
+.flowView button:active {
+  transform: scale(0.96);
+}
+.flowView button svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.flowScroll,
+.flowView textarea {
+  background: #fafbfc;
+  max-height: 480px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 120px;
+  border-block: 1px solid #e6eaf0;
+}
+.flowView textarea {
+  font: 15px/1.6 monospace;
+  padding: 14px;
+  width: 100%;
+  height: 280px;
+  resize: vertical;
+  color: inherit;
+}
+.flowView small {
+  padding: 10px;
+  color: #a63824;
+}
+.flowSheet {
+  position: relative;
+  margin: auto;
+  cursor: grab;
+}
+.flowView .flowSheet img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  user-select: none;
+}
+.flowView .flowSheet button {
+  position: absolute;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+}
+.flowSheet button:is(:hover, [aria-pressed="true"]) {
+  background: #3366ff12;
+  outline: 2px solid #4578da;
+  outline-offset: -2px;
+}
+.flowFull :is(.flowScroll, textarea) {
+  max-height: none;
+  flex: 1;
+}
+@media (max-width: 520px) {
+  .flowView button {
+    min-width: 34px;
+  }
+  .flowView textarea {
+    font-size: 16px;
+  }
+  .flowView :is(header, footer) {
+    padding-inline: 4px;
+  }
+}
+.flowView .diagramFields label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  font: 600 13px system-ui;
+}
+.flowView .diagramFields input {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+  padding: 8px;
+  border: 1px solid #dce2ea;
+  border-radius: 8px;
+}

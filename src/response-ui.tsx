@@ -1,3 +1,5 @@
+import { mermaid } from "./diagram";
+import { Diagram, DiagramActions } from "./diagram-view";
 import { useQuiet } from "./motion";
 import { CitationLink, CitationContext } from "./citations";
 import type { Root, Parent, PhrasingContent } from "mdast";
@@ -29,49 +31,6 @@ import "./response-ui.css";
 const plugins = { math: createMathPlugin({ singleDollarTextMath: true }) };
 const Page = createContext<(source: string) => void>(() => {});
 const Streaming = createContext(false);
-function Diagram({ code }: { code: string }) {
-  const frame = useRef<HTMLIFrameElement>(null);
-  const [nonce] = useState(() =>
-    Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) =>
-      x.toString(16).padStart(2, "0"),
-    ).join(""),
-  );
-  const [failed, fail] = useState(false);
-  useEffect(() => {
-    const element = frame.current;
-    if (!element) return;
-    const receive = (event: MessageEvent) => {
-      if (event.source !== element.contentWindow) return;
-      if (event.data?.error) fail(true);
-      if (Number.isFinite(event.data?.height))
-        element.style.height =
-          Math.max(80, Math.min(640, event.data.height)) + "px";
-    };
-    window.addEventListener("message", receive);
-    return () => window.removeEventListener("message", receive);
-  }, []);
-  const src = new URL("/assets/mermaid.min.js", location.origin).href;
-  const doc = `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'nonce-${nonce}';style-src 'unsafe-inline';img-src data:"><style>body{margin:0;text-align:center;font:14px system-ui}svg{max-width:100%;height:auto}</style><div></div><script nonce="${nonce}" src="${src}"></script><script nonce="${nonce}">
- (async()=>{try{
- mermaid.initialize({startOnLoad:false,securityLevel:"strict",maxTextSize:16000,flowchart:{htmlLabels:false}});
- const result=await mermaid.render("diagram",${JSON.stringify(code).replaceAll("<", "\\u003c")});
- document.querySelector("div").innerHTML=result.svg;
- new ResizeObserver(()=>parent.postMessage({height:document.body.offsetHeight+8},"*")).observe(document.body);
- }catch{parent.postMessage({error:true},"*")}})()</script>`;
-  return failed ? (
-    <CodeSnippet code={code} language="mermaid" open={() => {}} />
-  ) : (
-    <div className="diagram">
-      <iframe
-        ref={frame}
-        title={tr("Diagram")}
-        sandbox="allow-scripts"
-        srcDoc={doc}
-      />
-      <CopyButton code={code} />
-    </div>
-  );
-}
 function Fence({ children }: { children?: React.ReactNode }) {
   const open = useContext(Page);
   const live = useContext(Streaming);
@@ -272,6 +231,7 @@ function Comparison({
   );
 }
 export function ResponseUI({
+  event,
   text,
   ui,
   open,
@@ -284,6 +244,7 @@ export function ResponseUI({
   ui?: UIResponse;
   open: (source: string) => void;
   live?: boolean;
+  event?: string;
   actions?: import("./table-data").TableActions;
   send?: (text: string) => void;
   save?: (block: number, item: number, checked: boolean) => Promise<void>;
@@ -293,127 +254,148 @@ export function ResponseUI({
   const blocks = useMemo(() => ui?.blocks ?? [], [ui]);
   const intro = ui?.intro ?? text;
   return (
-    <Page.Provider value={open}>
-      <Streaming.Provider value={live}>
-        <div className={"responseUI" + (live ? " streaming" : "")}>
-          {intro && <Markdown text={intro} />}
-          {blocks.map((b, i) => {
-            switch (b.type) {
-              case "markdown":
-                return <Markdown key={i} text={b.text} />;
-              case "metrics":
-                return (
-                  <div className="uiMetrics" key={i}>
-                    {b.items.map((m, j) => (
-                      <div key={j}>
-                        <small>{m.label}</small>
-                        <strong>{m.value}</strong>
-                        {m.note && <small>{m.note}</small>}
-                      </div>
-                    ))}
-                  </div>
-                );
-              case "data":
-                return <DataView actions={actions} key={i} body={JSON.stringify(b.data)} />;
-              case "details":
-                return (
-                  <section className="uiCard" key={i}>
-                    <strong>{b.title}</strong>
-                    {b.items.map((m, j) => (
-                      <details key={j}>
-                        <summary onClick={toggleDisclosure}>{m.label}</summary>
-                        <Markdown text={m.text} />
-                      </details>
-                    ))}
-                  </section>
-                );
-              case "comparison":
-                return <Comparison key={i} block={b} />;
-              case "timeline":
-              case "checklist": {
-                const count = b.items.filter(
-                  (_, j) => checked?.[i + "-" + j],
-                ).length;
-                return (
-                  <section
-                    className={
-                      b.type === "timeline" ? "uiCard uiTimeline" : "uiCard"
-                    }
-                    key={i}
-                  >
-                    <div className="uiProgress">
-                      <ListChecks />
-                      <strong>{b.title}</strong>
-                      <small>
-                        {count} / {b.items.length}
-                      </small>
+    <DiagramActions.Provider value={actions}>
+      <Page.Provider value={open}>
+        <Streaming.Provider value={live}>
+          <div className={"responseUI" + (live ? " streaming" : "")}>
+            {intro && <Markdown text={intro} />}
+            {blocks.map((b, i) => {
+              switch (b.type) {
+                case "markdown":
+                  return <Markdown key={i} text={b.text} />;
+                case "metrics":
+                  return (
+                    <div className="uiMetrics" key={i}>
+                      {b.items.map((m, j) => (
+                        <div key={j}>
+                          <small>{m.label}</small>
+                          <strong>{m.value}</strong>
+                          {m.note && <small>{m.note}</small>}
+                        </div>
+                      ))}
                     </div>
-                    <progress
-                      aria-label={b.title}
-                      value={count}
-                      max={b.items.length}
+                  );
+                case "flow":
+                  return (
+                    <Diagram key={i} title={b.title} code={mermaid(b.graph)} />
+                  );
+                case "diagram":
+                  return <Diagram key={i} title={b.title} code={b.code} />;
+                case "data":
+                  return (
+                    <DataView
+                      event={event}
+                      block={i}
+                      actions={actions}
+                      key={i}
+                      body={JSON.stringify(b.data)}
                     />
-                    {b.items.map((item, j) => (
-                      <label key={j}>
-                        <input
-                          type="checkbox"
-                          disabled={!save || !!pending}
-                          checked={!!checked?.[i + "-" + j]}
-                          onChange={async (e) => {
-                            if (!save) return;
-                            set({
-                              ...checked,
-                              [i + "-" + j]: e.target.checked,
-                            });
-                            try {
-                              await save(i, j, e.target.checked);
-                            } catch (err) {
-                              void showError(err);
-                            } finally {
-                              set(undefined);
-                            }
-                          }}
-                        />
-                        <span>
-                          {typeof item === "string" ? (
-                            item
-                          ) : (
-                            <>
-                              <small>{item.when}</small>
-                              <strong>{item.label}</strong>
-                              {item.detail && <span>{item.detail}</span>}
-                            </>
-                          )}
-                        </span>
-                      </label>
-                    ))}
-                  </section>
-                );
+                  );
+                case "details":
+                  return (
+                    <section className="uiCard" key={i}>
+                      <strong>{b.title}</strong>
+                      {b.items.map((m, j) => (
+                        <details key={j}>
+                          <summary onClick={toggleDisclosure}>
+                            {m.label}
+                          </summary>
+                          <Markdown text={m.text} />
+                        </details>
+                      ))}
+                    </section>
+                  );
+                case "comparison":
+                  return <Comparison key={i} block={b} />;
+                case "timeline":
+                case "checklist": {
+                  const count = b.items.filter(
+                    (_, j) => checked?.[i + "-" + j],
+                  ).length;
+                  return (
+                    <section
+                      className={
+                        b.type === "timeline" ? "uiCard uiTimeline" : "uiCard"
+                      }
+                      key={i}
+                    >
+                      <div className="uiProgress">
+                        <ListChecks />
+                        <strong>{b.title}</strong>
+                        <small>
+                          {count} / {b.items.length}
+                        </small>
+                      </div>
+                      <progress
+                        aria-label={b.title}
+                        value={count}
+                        max={b.items.length}
+                      />
+                      {b.items.map((item, j) => (
+                        <label key={j}>
+                          <input
+                            type="checkbox"
+                            disabled={!save || !!pending}
+                            checked={!!checked?.[i + "-" + j]}
+                            onChange={async (e) => {
+                              if (!save) return;
+                              set({
+                                ...checked,
+                                [i + "-" + j]: e.target.checked,
+                              });
+                              try {
+                                await save(i, j, e.target.checked);
+                              } catch (err) {
+                                void showError(err);
+                              } finally {
+                                set(undefined);
+                              }
+                            }}
+                          />
+                          <span>
+                            {typeof item === "string" ? (
+                              item
+                            ) : (
+                              <>
+                                <small>{item.when}</small>
+                                <strong>{item.label}</strong>
+                                {item.detail && <span>{item.detail}</span>}
+                              </>
+                            )}
+                          </span>
+                        </label>
+                      ))}
+                    </section>
+                  );
+                }
+                case "suggestions":
+                  return (
+                    <div className="uiActions" key={i}>
+                      {b.items.map((item, j) => (
+                        <button
+                          key={j}
+                          disabled={!send}
+                          onClick={() => send?.(item)}
+                        >
+                          {item}
+                          <ArrowUpRight />
+                        </button>
+                      ))}
+                    </div>
+                  );
               }
-              case "suggestions":
-                return (
-                  <div className="uiActions" key={i}>
-                    {b.items.map((item, j) => (
-                      <button
-                        key={j}
-                        disabled={!send}
-                        onClick={() => send?.(item)}
-                      >
-                        {item}
-                        <ArrowUpRight />
-                      </button>
-                    ))}
-                  </div>
-                );
-            }
-          })}
-          {!live && ui && (
-            <div className="answerTools">
-              <CopyButton label={tr("Copy response")} code={responseText(ui)} />
-            </div>
-          )}
-        </div>
-      </Streaming.Provider>
-    </Page.Provider>
+            })}
+            {!live && ui && (
+              <div className="answerTools">
+                <CopyButton
+                  label={tr("Copy response")}
+                  code={responseText(ui)}
+                />
+              </div>
+            )}
+          </div>
+        </Streaming.Provider>
+      </Page.Provider>
+    </DiagramActions.Provider>
   );
 }

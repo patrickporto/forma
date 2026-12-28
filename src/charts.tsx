@@ -2,7 +2,7 @@ import { usePages } from "./source-pages";
 import { RecordTable } from "./record-table";
 import { filterData, type TableActions } from "./table-data";
 import { dismissDialog } from "./dialog-motion";
-import { language } from "./i18n";
+import { sortRows } from "./table-data";
 import { tr } from "./i18n";
 import { useEffect, useState, useMemo, useRef, useLayoutEffect } from "react";
 import {
@@ -91,23 +91,7 @@ function Plot({ data, kind }: { data: ChartData; kind: Kind }) {
 
 function useSorted(data: ChartData) {
   const [sort, order] = useState({ index: -1, dir: 1 });
-  const sortedRows = (data: ChartData) =>
-    sort.index < 0
-      ? data.rows
-      : [...data.rows].sort((a, b) => {
-          const x = a[sort.index],
-            y = b[sort.index];
-          if (x === null || y === null)
-            return Number(x === null) - Number(y === null);
-          return (
-            sort.dir *
-            (typeof x === "number" && typeof y === "number"
-              ? x - y
-              : String(x).localeCompare(String(y), language, {
-                  numeric: true,
-                }))
-          );
-        });
+  const sortedRows = (data: ChartData) => sortRows(data, sort);
   const rows = useMemo(() => sortedRows(data), [data, sort]);
   return { rows, sort, order, sortedRows };
 }
@@ -143,10 +127,12 @@ function Expanded({
 export function DataView({
   body,
   event,
+  block,
   actions,
 }: {
   body: string;
   event?: string;
+  block?: number;
   actions?: TableActions;
 }) {
   const initial = useMemo(() => JSON.parse(body) as ChartData, [body]);
@@ -277,6 +263,8 @@ export function DataView({
         </div>
         {table ? (
           <RecordTable
+            event={event}
+            block={block}
             data={data}
             {...sorted}
             actions={actions}

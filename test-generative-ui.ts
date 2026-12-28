@@ -18,6 +18,11 @@ const first = {
 const blocks = [
   first,
   {
+    type: "diagram",
+    title: "Pipeline",
+    code: "flowchart LR\nA[Client] --> B[Azure]",
+  },
+  {
     type: "markdown",
     text: "**Steps** with $x^2$ and [docs](https://example.org)",
   },
@@ -185,7 +190,9 @@ try {
   p.setDefaultTimeout(6000);
   const password = crypto.randomUUID();
   async function submit(page: typeof p, email: string) {
-    if (await page.locator("[name=name]").count()) await page.fill("[name=name]", "Test User");
+    await page.locator("[name=email]").waitFor();
+    if (await page.locator("[name=name]").count())
+      await page.fill("[name=name]", "Test User");
     await page.fill("[name=email]", email);
     await page.fill("[name=password]", password);
     if (await page.locator("[name=confirm]").count())
@@ -213,160 +220,234 @@ try {
       };
     });
     await p.setViewportSize({ width: 390, height: 598 });
-    await field.fill("Make a release checklist");
-    await p.getByRole("button",{name:"Send",exact:true}).click();
-    const waiting = p
-      .locator(".activityTrigger")
-      .filter({ hasText: "Preparing response" });
-    await waiting.locator("small").filter({ hasText: "1 s" }).waitFor();
-    assert(
-      await waiting
-        .locator(".activityName")
-        .evaluate(
-          (el) =>
-            el.clientHeight <=
-              parseFloat(getComputedStyle(el).lineHeight) + 1 ||
-            el.clientHeight < 25,
+    await field.fill("Explain release planning with metrics and a comparison");
+    await p.getByRole("button", { name: "Send", exact: true }).click();
+    if (process.env.TEST_DIAGRAM) {
+      const panel = p.locator(".flowView").first();
+      await panel.locator("img").waitFor({ timeout: 13000 });
+      const action = (name: string) =>
+        panel.getByRole("button", { name, exact: true }).click();
+      await action("Zoom in");
+      await action("Reset zoom");
+      await action("Azure");
+      await p.screenshot({ path: "/tmp/forma-flow-mobile.png" });
+      await action("Expand");
+      await p.keyboard.press("Escape");
+      await p.setViewportSize({ width: 1300, height: 880 });
+      await action("Code");
+      await panel
+        .locator("textarea")
+        .fill("sequenceDiagram\nAlice->>Bob: Hello");
+      await action("Preview");
+      await panel.locator("img").waitFor();
+      await p.waitForFunction(
+        () =>
+          document.querySelector<HTMLImageElement>(".flowView img")
+            ?.naturalWidth,
+      );
+      const png = p.waitForEvent("download");
+      await action("PNG");
+      assert((await (await png).suggestedFilename()).endsWith(".png"));
+      await action("Presentation");
+      const frame = p.frameLocator("iframe[title=Presentation]");
+      await frame
+        .locator("img[alt=Diagram]")
+        .first()
+        .waitFor({ state: "attached" });
+      await frame
+        .locator("img[alt=Diagram]")
+        .first()
+        .evaluate((e: HTMLImageElement) => e.decode());
+      assert(
+        await frame
+          .locator("img[alt=Diagram]")
+          .first()
+          .evaluate((e: HTMLImageElement) => e.naturalWidth > 0),
+      );
+      if (await frame.getByLabel("More tools").isVisible())
+        await frame.getByLabel("More tools").click();
+      await frame.getByRole("button", { name: "Export", exact: true }).click();
+      const ppt = p.waitForEvent("download");
+      await frame.getByText("PowerPoint (.pptx)").click();
+      const file = await ppt;
+      assert((await Bun.file((await file.path())!).bytes()).length > 10000);
+      console.log(
+        "Diagram mobile, selection, Mermaid editing, PNG, slide conversion OK",
+      );
+    } else {
+      const waiting = p
+        .locator(".activityTrigger")
+        .filter({ hasText: "Preparing response" });
+      await waiting.locator("small").filter({ hasText: "1 s" }).waitFor();
+      assert(
+        await waiting
+          .locator(".activityName")
+          .evaluate(
+            (el) =>
+              el.clientHeight <=
+                parseFloat(getComputedStyle(el).lineHeight) + 1 ||
+              el.clientHeight < 25,
+          ),
+      );
+      await p.screenshot({ path: "/tmp/waiting-mobile.png" });
+      await p.setViewportSize({ width: 1280, height: 720 });
+      await p.getByRole("button", { name: /Thinking/ }).click();
+      await p
+        .locator(".activityBody li[data-running=true]")
+        .getByText("Thinking")
+        .waitFor();
+      await p.waitForTimeout(300);
+      await p.screenshot({ path: "/tmp/thinking.png" });
+      await p.locator(".streaming .uiMetrics").waitFor();
+      await p
+        .locator(".activityBody .markdown strong")
+        .filter({ hasText: "Release criteria" })
+        .first()
+        .waitFor();
+      assert(offered);
+      const check = p.getByRole("checkbox", { name: "Run tests" });
+      await check.check();
+      await p.locator(".uiProgress small").getByText("1 / 2").waitFor();
+      await p.locator(".katex").first().waitFor();
+      await p.getByText("Instructions", { exact: true }).click();
+      await p.getByText("staging", { exact: true }).waitFor();
+      await p.getByRole("searchbox", { name: "Filter rows" }).fill("sao");
+      assert.equal(await p.locator(".records [data-index]").count(), 1);
+      const downloading = p.waitForEvent("download");
+      await p
+        .locator(".records")
+        .getByRole("button", { name: "Export", exact: true })
+        .click();
+      await p.getByRole("button", { name: "CSV", exact: true }).click();
+      const csv = await Bun.file(await (await downloading).path()).text();
+      assert(csv.includes("São Paulo") && !csv.includes("One"));
+      await p.getByRole("checkbox", { name: "Only differences" }).check();
+      assert.equal(await p.locator(".uiMatrix tbody tr").count(), 1);
+      await p.locator(".uiOptions button").last().click();
+      assert.equal(await p.locator(".uiMatrix thead th").count(), 3);
+      await p.locator(".uiTimeline input").first().check();
+      await p.locator(".uiTimeline input:enabled").first().waitFor();
+      await p.screenshot({ path: "/tmp/ui-response.png" });
+      await p.locator(".uiCard input:enabled").first().waitFor();
+      const workspace = await (await p.request.get(base + "workspace")).json();
+      const event = workspace.events.find((e: any) => e.status === "ui");
+      assert(!JSON.stringify(workspace).includes("PRIVATE_TEST_MARKER"));
+      assert(!event.body.includes("<summary>"));
+      const stream = await p.evaluate(
+        () => (window as any).chatStream as Promise<string>,
+      );
+      assert(
+        stream.includes("reasoning") && !stream.includes("PRIVATE_TEST_MARKER"),
+      );
+      const log = JSON.parse(event.activity);
+      assert(log.steps.some((s: any) => s.phase === "reasoning"));
+      assert(log.steps.some((s: any) => s.phase === "interactive"));
+      assert(
+        log.tools.some(
+          (t: any) => t.name === "render_ui" && t.state === "done",
         ),
-    );
-    await p.screenshot({ path: "/tmp/waiting-mobile.png" });
-    await p.setViewportSize({ width: 1280, height: 720 });
-    await p.getByRole("button", { name: /Thinking/ }).click();
-    await p
-      .locator(".activityBody li[data-running=true]")
-      .getByText("Thinking")
-      .waitFor();
-    await p.waitForTimeout(300);
-    await p.screenshot({ path: "/tmp/thinking.png" });
-    await p.locator(".streaming .uiMetrics").waitFor();
-    await p
-      .locator(".activityBody .markdown strong")
-      .filter({ hasText: "Release criteria" })
-      .first()
-      .waitFor();
-    assert(offered);
-    const check = p.getByRole("checkbox", { name: "Run tests" });
-    await check.check();
-    await p.locator(".uiProgress small").getByText("1 / 2").waitFor();
-    await p.locator(".katex").first().waitFor();
-    await p.getByText("Instructions", { exact: true }).click();
-    await p.getByText("staging", { exact: true }).waitFor();
-    await p.getByRole("searchbox", { name: "Filter rows" }).fill("sao");
-    assert.equal(await p.locator(".plotTable tbody tr").count(), 1);
-    const downloading = p.waitForEvent("download");
-    await p.getByRole("button", { name: "Download CSV" }).click();
-    const csv = await Bun.file(await (await downloading).path()).text();
-    assert(csv.includes("São Paulo") && !csv.includes("One"));
-    await p.getByRole("checkbox", { name: "Only differences" }).check();
-    assert.equal(await p.locator(".uiMatrix tbody tr").count(), 1);
-    await p.locator(".uiOptions button").last().click();
-    assert.equal(await p.locator(".uiMatrix thead th").count(), 3);
-    await p.locator(".uiTimeline input").first().check();
-    await p.locator(".uiTimeline input:enabled").first().waitFor();
-    await p.screenshot({ path: "/tmp/ui-response.png" });
-    await p.locator(".uiCard input:enabled").first().waitFor();
-    const workspace = await (await p.request.get(base + "workspace")).json();
-    const event = workspace.events.find((e: any) => e.status === "ui");
-    assert(!JSON.stringify(workspace).includes("PRIVATE_TEST_MARKER"));
-    assert(!event.body.includes("<summary>"));
-    const stream = await p.evaluate(
-      () => (window as any).chatStream as Promise<string>,
-    );
-    assert(
-      stream.includes("reasoning") && !stream.includes("PRIVATE_TEST_MARKER"),
-    );
-    const log = JSON.parse(event.activity);
-    assert(log.steps.some((s: any) => s.phase === "reasoning"));
-    assert(log.steps.some((s: any) => s.phase === "interactive"));
-    assert(log.tools.some((t:any)=>t.name==="render_ui"&&t.state==="done"))
-    const guest = await browser.newPage();
-    await guest.goto(base);
-    await guest
-      .locator("textarea[aria-label=Message]")
-      .waitFor({ timeout: 5000 });
-    const endpoint = base + "responses/" + event.id + "/check";
-    assert.equal(
-      (
-        await guest.request.post(endpoint, {
-          data: { block: 2, item: 0, checked: false },
-        })
-      ).status(),
-      404,
-    );
-    assert.equal(
-      (
-        await p.request.post(endpoint, {
-          data: { block: 0, item: 0, checked: false },
-        })
-      ).status(),
-      404,
-    );
-    await guest.close();
-    await p.reload();
-    assert(await check.isChecked());
-    await p
-      .getByRole("button", { name: /Reasoning/ })
-      .first()
-      .click();
-    await p
-      .locator(".activityBody .markdown strong")
-      .filter({ hasText: "Release criteria" })
-      .waitFor();
-    assert.equal(await p.locator(".activityBody .markdown ol li").count(), 2);
-    assert.equal(
-      await p.locator(".activityBody .markdown code").textContent(),
-      "bun test",
-    );
-    await p.locator(".activityBody").scrollIntoViewIfNeeded();
-    await p.waitForTimeout(320);
-    await p.screenshot({ path: "/tmp/answer-complete.png" });
-    assert(await p.locator(".uiTimeline input").first().isChecked());
-    await p.setViewportSize({ width: 390, height: 770 });
-    await p.locator(".activityBody").scrollIntoViewIfNeeded();
-    await p.waitForTimeout(300);
-    assert(
+      );
+      const guest = await browser.newPage();
+      await guest.goto(base);
+      await guest
+        .locator("textarea[aria-label=Message]")
+        .waitFor({ timeout: 5000 });
+      const endpoint = base + "responses/" + event.id + "/check";
+      assert.equal(
+        (
+          await guest.request.post(endpoint, {
+            data: { block: 2, item: 0, checked: false },
+          })
+        ).status(),
+        404,
+      );
+      assert.equal(
+        (
+          await p.request.post(endpoint, {
+            data: { block: 0, item: 0, checked: false },
+          })
+        ).status(),
+        404,
+      );
+      await guest.close();
+      await p.reload();
+      assert(await check.isChecked());
       await p
-        .locator(".activityBody")
-        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-    );
-    const call=p.locator(".stepHistory .traceCall").filter({hasText:"Interactive response"}).first()
-    await call.locator("summary").first().click()
-    await call.getByText("Technical details",{exact:true}).click()
-    await call.getByText("Arguments",{exact:true}).waitFor()
-    await call.getByText("Result",{exact:true}).waitFor()
-    assert(await p.locator(".activityBody").evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-    await call.locator("summary").first().click()
-    await call.scrollIntoViewIfNeeded()
-    await p.waitForTimeout(250)
-    await p.screenshot({ path: "/tmp/activity-mobile.png" });
-    await p.locator(".uiCompare").scrollIntoViewIfNeeded();
-    await p.waitForTimeout(300);
-    assert(
+        .getByRole("button", { name: /Reasoning/ })
+        .first()
+        .click();
       await p
-        .locator(".uiCompare")
-        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-    );
-    assert(
+        .locator(".activityBody .markdown strong")
+        .filter({ hasText: "Release criteria" })
+        .waitFor();
+      assert.equal(await p.locator(".activityBody .markdown ol li").count(), 2);
+      assert.equal(
+        await p.locator(".activityBody .markdown code").textContent(),
+        "bun test",
+      );
+      await p.locator(".activityBody").scrollIntoViewIfNeeded();
+      await p.waitForTimeout(320);
+      await p.screenshot({ path: "/tmp/answer-complete.png" });
+      assert(await p.locator(".uiTimeline input").first().isChecked());
+      await p.setViewportSize({ width: 390, height: 770 });
+      await p.locator(".activityBody").scrollIntoViewIfNeeded();
+      await p.waitForTimeout(300);
+      assert(
+        await p
+          .locator(".activityBody")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      );
+      const call = p
+        .locator(".stepHistory .traceCall")
+        .filter({ hasText: "Interactive response" })
+        .first();
+      await call.locator("summary").first().click();
+      await call.getByText("Technical details", { exact: true }).click();
+      await call.getByText("Arguments", { exact: true }).waitFor();
+      await call.getByText("Result", { exact: true }).waitFor();
+      assert(
+        await p
+          .locator(".activityBody")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      );
+      await call.locator("summary").first().click();
+      await call.scrollIntoViewIfNeeded();
+      await p.waitForTimeout(250);
+      await p.screenshot({ path: "/tmp/activity-mobile.png" });
+      await p.locator(".uiCompare").scrollIntoViewIfNeeded();
+      await p.waitForTimeout(300);
+      assert(
+        await p
+          .locator(".uiCompare")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      );
+      assert(
+        await p
+          .locator(".uiMatrix")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      );
+      await p.screenshot({ path: "/tmp/ui-mobile.png" });
+      await p.getByText("Show code", { exact: true }).click();
       await p
-        .locator(".uiMatrix")
-        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-    );
-    await p.screenshot({ path: "/tmp/ui-mobile.png" });
-    await p.getByText("Show code", { exact: true }).click();
-    await p
-      .locator(".streaming strong")
-      .filter({ hasText: "Working" })
-      .waitFor();
-    assert(previous.includes("[x] Run tests"));
-    assert(previous.includes("[x] Week 1"));
-    await p.locator(".shiki").first().waitFor();
-    await p.locator(".diagram iframe").waitFor();
-    await p.frameLocator(".diagram iframe").locator("svg").first().waitFor();
-    await p.getByText("Preview HTML", { exact: true }).waitFor();
-    await p.screenshot({ path: "/tmp/ui-code.png" });
-    console.log(
-      "Structured streaming, saved state, history, math, HTML, Shiki and Mermaid OK",
-    );
+        .locator(".streaming strong")
+        .filter({ hasText: "Working" })
+        .waitFor();
+      assert(previous.includes("[x] Run tests"));
+      assert(previous.includes("[x] Week 1"));
+      await p.locator(".shiki").first().waitFor();
+      await p.locator(".flowView img").first().waitFor();
+      assert(
+        await p
+          .locator(".flowView img")
+          .first()
+          .evaluate((el: HTMLImageElement) => el.naturalWidth > 0),
+      );
+      await p.getByText("Preview HTML", { exact: true }).waitFor();
+      await p.screenshot({ path: "/tmp/ui-code.png" });
+      console.log(
+        "Structured streaming, saved state, history, math, HTML, Shiki and Mermaid OK",
+      );
+    }
   } catch (e) {
     console.error((await p.locator("body").innerText()).slice(-500));
     await p.screenshot({ path: "/tmp/ui-fail.png" });

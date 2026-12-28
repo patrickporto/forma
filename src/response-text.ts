@@ -1,3 +1,4 @@
+import { mermaid } from "./diagram";
 import type { UIBlock } from "./ui-schema";
 export type UIResponse = {
   intro?: string;
@@ -45,6 +46,10 @@ export function responseText(ui: UIResponse, forIndex = false) {
           return [b.title, ...b.items.map((m) => m.label + "\n" + m.text)].join(
             "\n",
           );
+        case "flow":
+          return b.title + "\n```mermaid\n" + mermaid(b.graph) + "\n```";
+        case "diagram":
+          return b.title + "\n```mermaid\n" + b.code + "\n```";
         case "data":
           return [
             b.data.title,

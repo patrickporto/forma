@@ -54,7 +54,8 @@ const key = z.string().uuid();
 const element = z
   .object({
     id: key,
-    type: z.enum(["text", "image", "shape"]),
+    type: z.enum(["text", "image", "shape", "diagram"]),
+    diagram: z.string().min(1).max(16000).optional(),
     role: z.enum(["title", "body", "extra"]).optional(),
     x: z.number().min(0).max(960),
     y: z.number().min(0).max(540),
@@ -72,6 +73,7 @@ const element = z
       .optional(),
     round: z.boolean().optional(),
   })
+  .refine((e) => e.type !== "diagram" || !!e.diagram)
   .refine((e) => e.type !== "image" || !!e.image);
 const slide = z.object({
   id: key,
@@ -199,6 +201,7 @@ export const deckInput = z.object({
       z.object({
         id: key.optional(),
         layout: layout.optional(),
+        diagram: z.string().max(16000).optional(),
         title: z.string().max(300),
         body: z.string().max(5000),
         notes: z.string().max(6000).optional(),
@@ -225,6 +228,44 @@ export function composeDeck(
       s.body,
       s.notes ?? old?.notes,
     );
+    if (s.diagram) {
+      const base = makeSlide("list", s.title, "", slide.notes);
+      const title = base.items[0];
+      title.h = 75;
+      title.size = 34;
+      const prev = old?.items.find((e) => e.type === "diagram");
+      const graphic: Item = {
+        id: v7(),
+        type: "diagram",
+        role: "extra",
+        x: 64,
+        y: 142,
+        w: s.body ? 500 : 832,
+        h: 355,
+        ...prev,
+        diagram: s.diagram,
+      };
+      const copy: Item[] = s.body
+        ? [{ ...base.items[1], x: 590, y: 142, w: 305, h: 355, size: 21 }]
+        : [];
+      return {
+        ...base,
+        ...old,
+        layout: "list" as const,
+        notes: slide.notes,
+        items: [
+          {
+            ...title,
+            id: old?.items.find((e) => e.role === "title")?.id ?? title.id,
+          },
+          ...copy,
+          graphic,
+          ...(old?.items.filter(
+            (e) => e.role === "extra" && e.id !== graphic.id,
+          ) ?? []),
+        ],
+      };
+    }
     if (!old) return slide;
     const items =
       slide.layout === old.layout
@@ -286,7 +327,7 @@ export function deckContext(d: Deck) {
       notes,
       extra: items
         .filter((e) => e.role === "extra")
-        .map((e) => e.text || e.type),
+        .map((e) => e.diagram || e.text || e.type),
     })),
   };
 }
@@ -302,7 +343,7 @@ export function requestsDeck(text: string) {
   );
 }
 export const deckGuide =
-  "Create an editable presentation. Return the entire ordered deck, one clear idea per slide, short title, body as plain text with newlines and • bullets, optional speaker notes. Choose a coherent theme matching the requested style. Paper editorial, Midnight technology, Studio creative, Forest organic, Signal warm, Mono minimal. Use cover, list, split or quote layouts. On update reuse exact IDs for all retained slides. Omit IDs on new slides. Never invent facts or numbers.";
+  "Create an editable presentation. For diagrams, architecture or processes set slide.diagram to valid Mermaid code. Prefer a short flowchart LR with at most six nodes, no directives, one edge per line. Use an empty body for full width or a short caption to its right. Never put Mermaid in body. Return the entire ordered deck, one clear idea per slide, short title, body as plain text with newlines and • bullets, optional speaker notes. Choose a coherent theme matching the requested style. Paper editorial, Midnight technology, Studio creative, Forest organic, Signal warm, Mono minimal. Use cover, list, split or quote layouts. On update reuse exact IDs for all retained slides. Omit IDs on new slides. Never invent facts or numbers.";
 
 // Merge independent field edits by object identity, including reordered slides.
 export function mergeDeck(

@@ -3,7 +3,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "bun run build && bun src/server.ts",
-    "build": "bun build src/app.tsx --outdir public --production && cp node_modules/mermaid/dist/mermaid.min.js public/mermaid.min.js && bun build src/highlight.ts --outdir public --production --minify && bun build src/plot.ts --outdir public --production && cp node_modules/three/build/three.min.js public/three-r128.min.js && cp node_modules/pdfjs-dist/legacy/build/pdf.mjs public/pdf.js && cp node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs public/pdf.worker.js && bun build src/board-assets.ts src/board-canvas.tsx src/deck-studio.tsx --production --conditions=production --outdir public && cp -R node_modules/@excalidraw/excalidraw/dist/prod/fonts public/ && bun pwa/build.ts",
+    "build": "bun build src/app.tsx --outdir public --production && cp node_modules/mermaid/dist/mermaid.min.js public/mermaid.min.js && cp node_modules/elkjs/lib/elk-worker.min.js src/diagram-frame.js public/ && bun build src/highlight.ts --outdir public --production --minify && bun build src/plot.ts --outdir public --production && cp node_modules/three/build/three.min.js public/three-r128.min.js && cp node_modules/pdfjs-dist/legacy/build/pdf.mjs public/pdf.js && cp node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs public/pdf.worker.js && bun build src/board-assets.ts src/board-canvas.tsx src/deck-studio.tsx --production --conditions=production --outdir public && cp -R node_modules/@excalidraw/excalidraw/dist/prod/fonts public/ && bun pwa/build.ts",
     "check": "tsc --noEmit"
   },
   "dependencies": {
@@ -25,6 +25,7 @@
     "@floating-ui/dom": "1.8.1",
     "@fontsource-variable/manrope": "^5.3.2",
     "@hello-pangea/dnd": "^18.0.1",
+    "@iconify-json/logos": "^1.2.21",
     "@mantine/core": "^9.9.2",
     "@mantine/hooks": "^9.9.2",
     "@streamdown/math": "^1.1.0",
@@ -35,7 +36,9 @@
     "ai": "^7.1.20",
     "codemirror": "^6.0.2",
     "diff": "8.0.4",
+    "dompurify": "^3.5.2",
     "echarts": "^6.1.0",
+    "elkjs": "^0.12.2",
     "elysia": "^1.4.34",
     "esbuild": "0.27.7",
     "highlight.js": "^11.13.0",

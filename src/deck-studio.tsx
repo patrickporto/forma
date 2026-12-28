@@ -1,3 +1,6 @@
+import { DiagramFields } from "./diagram-fields";
+import { renderDiagram, diagramPNG } from "./diagram-render";
+import { Workflow } from "lucide-react";
 import {
   useEffect,
   useState,
@@ -105,7 +108,61 @@ function look(d: Deck, s: Slide) {
     "--accent": d.accent ?? p.accent,
   } as CSSProperties;
 }
+function SlideDiagram({ code }: { code: string }) {
+  const [url, set] = useState("");
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(
+      () =>
+        renderDiagram(code).then(
+          (r) => {
+            if (active) set(r.src);
+          },
+          () => {
+            if (active) set("error");
+          },
+        ),
+      180,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [code]);
+  if (url === "error")
+    return <span>{t("Check Mermaid syntax", "Revise a sintaxe Mermaid")}</span>;
+  return url ? (
+    <img
+      style={{ objectFit: "contain", width: "100%", height: "100%" }}
+      draggable={false}
+      src={url}
+      alt={t("Diagram", "Diagrama")}
+    />
+  ) : (
+    <span>…</span>
+  );
+}
+async function exportDiagrams(deck: Deck) {
+  const copy = structuredClone(deck);
+  for (const s of copy.slides)
+    for (const e of s.items)
+      if (e.type === "diagram") {
+        const rendered = await renderDiagram(e.diagram!);
+        const img = new Image();
+        img.src = rendered.src;
+        await img.decode();
+        const ratio = Math.min(e.w / img.width, e.h / img.height);
+        e.x += (e.w - img.width * ratio) / 2;
+        e.y += (e.h - img.height * ratio) / 2;
+        e.w = img.width * ratio;
+        e.h = img.height * ratio;
+        e.type = "image";
+        e.image = await diagramPNG(rendered);
+      }
+  return copy;
+}
 function content(e: Item, hint = false) {
+  if (e.type === "diagram") return <SlideDiagram code={e.diagram!} />;
   if (e.type === "image") return <img draggable={false} src={e.image} alt="" />;
   if (e.type === "shape")
     return (
@@ -695,6 +752,18 @@ function Editor(props: DeckProps) {
               if ((e.target as Element).closest("button")) setMore(false);
             }}
           >
+            {btn(t("Diagram", "Diagrama"), <Workflow />, () =>
+              add({
+                id: v7(),
+                type: "diagram",
+                role: "extra",
+                x: 70,
+                y: 155,
+                w: 820,
+                h: 320,
+                diagram: "flowchart LR\nA[Start] --> B[Process]\nB --> C[End]",
+              }),
+            )}
             {btn(t("Shape", "Forma"), <Square />, () =>
               add({
                 type: "shape",
@@ -939,6 +1008,28 @@ function Editor(props: DeckProps) {
               </div>
               {panel === "edit" && item && (
                 <>
+                  {item.type === "diagram" && (
+                    <>
+                      <DiagramFields
+                        code={item.diagram!}
+                        pt={pt}
+                        change={(diagram) => update({ diagram }, item.id)}
+                      />
+                      <label>
+                        Mermaid
+                        <textarea
+                          key={item.id}
+                          className="copy"
+                          style={{ fontFamily: "monospace", minHeight: 165 }}
+                          maxLength={16000}
+                          value={item.diagram}
+                          onChange={(e) =>
+                            update({ diagram: e.target.value || " " }, item.id)
+                          }
+                        />
+                      </label>
+                    </>
+                  )}
                   {item.type === "text" && (
                     <>
                       <textarea
@@ -1000,7 +1091,7 @@ function Editor(props: DeckProps) {
                       </div>
                     </>
                   )}
-                  {item.type !== "image" && (
+                  {item.type !== "image" && item.type !== "diagram" && (
                     <label>
                       {t("Color", "Cor")}
                       <input
@@ -1210,7 +1301,10 @@ function Editor(props: DeckProps) {
                   <button
                     onClick={async () => {
                       try {
-                        await powerPoint(deck, props.title).writeFile({
+                        await powerPoint(
+                          await exportDiagrams(deck),
+                          props.title,
+                        ).writeFile({
                           fileName: (props.title || "Presentation") + ".pptx",
                         });
                       } catch {

@@ -1,4 +1,11 @@
 {
+  "Repair Mermaid syntax": "Corrija a sintaxe Mermaid",
+  "Reset zoom": "Redefinir zoom",
+  "Check the diagram syntax or ask AI to repair it.": "Verifique a sintaxe do diagrama ou peça à IA para corrigir.",
+  "Edit this diagram": "Edite este diagrama",
+  "About this table": "Sobre esta tabela",
+  "Ask about this table": "Perguntar sobre esta tabela",
+  "Sheet limit exceeded. Filter to 999 records and 52 columns.": "Limite da planilha excedido. Filtre para até 999 registros e 52 colunas.",
   "Read-only access to chats, teams, mail and calendar.": "Acesso somente leitura a conversas, equipes, e-mails e calendário.",
   "Sign-in failed. Try again with your assigned Microsoft account.": "Falha ao entrar. Use a conta Microsoft vinculada.",
   "Enter this code at Microsoft": "Insira este código na Microsoft",

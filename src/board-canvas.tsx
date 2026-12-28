@@ -1,3 +1,4 @@
+import { boardFlow } from "./diagram";
 import {
   exportToSvg,
   serializeAsJSON,
@@ -339,7 +340,7 @@ function Canvas({
     speech.start();
     listen(true);
   }
-  async function download(format: "png" | "svg" | "excalidraw") {
+  async function download(format: "mmd" | "png" | "svg" | "excalidraw") {
     if (!api) return;
     try {
       const options = {
@@ -348,23 +349,25 @@ function Canvas({
         appState: { ...api.getAppState(), exportBackground: true },
       };
       const blob =
-        format === "excalidraw"
-          ? new Blob(
-              [
-                serializeAsJSON(
-                  options.elements,
-                  options.appState,
-                  options.files,
-                  "local",
-                ),
-              ],
-              { type: "application/json" },
-            )
-          : format === "svg"
-            ? new Blob([(await exportToSvg(options)).outerHTML], {
-                type: "image/svg+xml",
-              })
-            : await exportToBlob({ ...options, mimeType: "image/png" });
+        format === "mmd"
+          ? new Blob([boardFlow(live.current)], { type: "text/plain" })
+          : format === "excalidraw"
+            ? new Blob(
+                [
+                  serializeAsJSON(
+                    options.elements,
+                    options.appState,
+                    options.files,
+                    "local",
+                  ),
+                ],
+                { type: "application/json" },
+              )
+            : format === "svg"
+              ? new Blob([(await exportToSvg(options)).outerHTML], {
+                  type: "image/svg+xml",
+                })
+              : await exportToBlob({ ...options, mimeType: "image/png" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = (title || "Whiteboard") + "." + format;
@@ -650,10 +653,14 @@ function Canvas({
               </a>
             )
           )}
-          {(["png", "svg", "excalidraw"] as const).map((format) => (
+          {(["png", "svg", "excalidraw", "mmd"] as const).map((format) => (
             <button key={format} onClick={() => download(format)}>
               <Download />
-              {format === "excalidraw" ? "Excalidraw" : format.toUpperCase()}
+              {format === "mmd"
+                ? "Mermaid"
+                : format === "excalidraw"
+                  ? "Excalidraw"
+                  : format.toUpperCase()}
             </button>
           ))}
         </section>

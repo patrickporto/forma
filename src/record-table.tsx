@@ -31,6 +31,8 @@ import { showError } from "./dialog";
 import "./record-table.css";
 
 type Props = {
+  event?: string;
+  block?: number;
   data: ChartData;
   rows: Cell[][];
   actions?: TableActions;
@@ -46,6 +48,8 @@ type Props = {
   close: () => void;
 };
 export function RecordTable({
+  event,
+  block,
   data,
   rows,
   actions,
@@ -82,6 +86,25 @@ export function RecordTable({
     pages = Math.max(1, Math.ceil(rows.length / size)),
     current = Math.min(page, pages - 1),
     items = rows.slice(current * size, current * size + size);
+  const viewState = JSON.stringify({
+    event,
+    block,
+    query,
+    filters,
+    sort,
+    page: source?.index ?? current,
+    remote: source?.filters,
+    token: source?.pageToken,
+    selected:
+      selected && items.includes(selected)
+        ? items.indexOf(selected)
+        : undefined,
+  });
+  const lastView = useRef(viewState);
+  useLayoutEffect(() => {
+    if (event && lastView.current !== viewState) actions?.view?.(viewState);
+    lastView.current = viewState;
+  }, [viewState, event, actions]);
   const virtual = useVirtualizer({
     count: items.length,
     getScrollElement: () => viewport.current,
@@ -173,6 +196,7 @@ export function RecordTable({
   const active = Object.keys(filters).length;
   const path = data.fluxPath?.replace(/flux_list_cards$/, "flux_get_card");
   function draft(text: string) {
+    actions?.view?.(viewState);
     close();
     actions?.draft(text);
   }
@@ -329,6 +353,28 @@ export function RecordTable({
                 {tr("All pages")} · Excel
               </button>
             </>
+          )}
+          {actions && source?.multiple && (
+            <button
+              disabled={saving || source.busy}
+              onClick={async () => {
+                save(true);
+                try {
+                  const all = await exportRows();
+                  if (all) {
+                    await actions.sheet({ ...sorted, rows: all });
+                    close();
+                  }
+                } catch (e) {
+                  void showError(e);
+                } finally {
+                  save(false);
+                }
+              }}
+            >
+              <TableProperties />
+              {tr("All pages")} · {tr("Create spreadsheet")}
+            </button>
           )}
           {actions && (
             <button
@@ -556,6 +602,18 @@ export function RecordTable({
           </table>
         )}
       </div>
+      {actions && event && (
+        <div className="recordPanel recordFollowup">
+          <button
+            onClick={() =>
+              draft(tr("About this table") + " “" + data.title + "” ")
+            }
+          >
+            <MessageSquare />
+            {tr("Ask about this table")}
+          </button>
+        </div>
+      )}
       {pages > 1 && (
         <div className="recordPages">
           {button(

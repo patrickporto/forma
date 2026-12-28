@@ -102,6 +102,7 @@ export function usePages(data: ChartData, event?: string) {
     ? {
         controls: remote.controls,
         current,
+        pageToken: index ? pages[index - 1].next : undefined,
         count,
         total: pages.find((p) => p.total != null)?.total,
         index,

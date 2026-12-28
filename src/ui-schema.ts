@@ -1,3 +1,4 @@
+import { graphSchema } from "./diagram";
 import { z } from "zod";
 import { kinds } from "./chart-data";
 export const dataSchema = z.object({
@@ -90,6 +91,12 @@ export const uiBlock = z
         )
         .min(1)
         .max(18),
+    }),
+    z.object({ type: z.literal("flow"), title, graph: graphSchema }),
+    z.object({
+      type: z.literal("diagram"),
+      title,
+      code: z.string().trim().min(1).max(16000),
     }),
     z.object({ type: z.literal("data"), data: dataSchema }),
     z.object({

@@ -144,3 +144,9 @@ On Linux, install Node.js 22+, npm and Bubblewrap with user namespaces available
 Packages persist under the service account’s `~/.local/share/forma-mcp`. Installation skips lifecycle scripts. Each stdio process runs with read-only package and system mounts, temporary storage and network access. Only administrators can install these servers. By default administrators can invoke them. Selecting a single account under Who can use this server replaces administrator access. For host Azure sessions, data/azure-devops.owner must contain the authorized account UUID. A missing binding disables access. Removing a connection leaves the package on disk.
 
 For Azure DevOps, enter the organization slug and optional default project. Set a minimally scoped personal access token in the connection. Tool discovery does not verify authentication. Test with `/mcp azure-devops/core_list_projects {}`. A host configured with the CLI option uses the service account’s Azure CLI session when no PAT is set.
+
+### Diagrams
+
+Use a Mermaid code fence or a structured diagram in chat. Flowcharts with supported nodes and connectors use ELK for layout and can be transferred to an editable whiteboard. Other Mermaid diagrams are rendered in a sandbox and transferred to boards as a PNG. Presentations keep the diagram source for editing. PowerPoint exports embed a static image.
+
+Run `TEST_DIAGRAM=1 bun test-generative-ui.ts` after building to exercise mobile controls, PNG downloads, slide conversion and PowerPoint export. Technology marks are a local subset of [SVG Logos](https://github.com/gilbarbara/logos) from Iconify.

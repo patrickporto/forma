@@ -1,11 +1,13 @@
+import {diagramPNG} from "./diagram-render"
+import {boardFromDrawing} from "./diagram"
 import {sheetValues,type TableActions} from "./table-data";
 import {ListChecks} from "lucide-react";
 import {todoBlock} from "./todo";
 import {Collaboration} from "./live";
 import {GalleryHorizontal} from "lucide-react";
-import {deckBlock} from "./deck";
+import {deckBlock,composeDeck} from "./deck";
 import {Presentation} from "lucide-react";
-import {boardBlock} from "./whiteboard";
+import {boardSchema,boardBlock} from "./whiteboard";
 import {sheetBlock} from "./sheet";
 import {Sheet as SheetIcon} from "lucide-react";
 import {useSendGesture} from "./send-gesture";
@@ -858,6 +860,7 @@ function App({
     [uploadProgress, setUploadProgress] = state(""),
     [uploading, sendingFiles] = state(false);
   const chatRef = useRef("");
+  const tableView=useRef<{chat:string;state:string}|null>(null);
   const [historyLimit, setHistoryLimit] = state(0);
   const [rows, set] = state<Row[]>([]),
     [chat, select] = state<string>(() => v7()),
@@ -1849,7 +1852,29 @@ function App({
     }
   }
   const tableActions:TableActions={
+    async diagram(kind,title,result){
+      if(!(await discard()))return
+      const name=title.slice(0,160)
+      async function asBoard() {
+        if (result.drawing) return boardFromDrawing(result.drawing,name)
+        const id=v7()
+        const image=new Image()
+        image.src=result.src
+        await image.decode()
+        const scale=Math.min(850/image.naturalWidth,550/image.naturalHeight)
+        return boardSchema.parse({
+          background:"#ffffff",files:{[id]:{id,mimeType:"image/png",created:Date.now(),dataURL:await diagramPNG(result)}},
+          elements:[{id:v7(),type:"image",x:0,y:0,width:image.naturalWidth*scale,height:image.naturalHeight*scale,link:null,fileId:id,status:"saved",scale:[1,1]}]
+        })
+      }
+      const block=kind==="board"?boardBlock(await asBoard()):deckBlock(composeDeck({title:name,action:"create",slides:[{title:name,body:"",diagram:result.code}]}))
+      const saved=await post("/docs",{chat,title:name,blocks:[block],base:0})
+      const latest=(await refresh()).find(r=>r.doc===saved.doc)
+      if(latest&&chatRef.current===chat)await showDocument(latest)
+    },
+    view(state){tableView.current={chat,state}},
     async sheet(data){
+      if(data.rows.length>999||data.columns.length>52)throw Error(tr("Sheet limit exceeded. Filter to 999 records and 52 columns."))
       if(!(await discard())) return
       const result=await post("/docs",{chat,title:data.title.slice(0,180),blocks:[sheetBlock(sheetValues(data))],base:0})
       const latest=(await refresh()).find(r=>r.doc===result.doc)
@@ -2202,6 +2227,7 @@ function App({
       ? { ...retry, model }
       : {
           messageId,
+          tableView:tableView.current?.chat===chat?tableView.current.state:undefined,
           chat,
           text: message,
           decision,
@@ -2518,7 +2544,7 @@ function App({
                 {r.body && (
                   <>
                     <small>{tr("Partial response")}</small>
-                    <ResponseUI text={r.body} open={openPage} />
+                    <ResponseUI text={r.body} actions={tableActions} open={openPage} />
                   </>
                 )}
                 <div className="deliveryIssue" role="status">
@@ -2556,7 +2582,7 @@ function App({
             ) : r.status === "ui" ? (
               <ResponseUI
                 key={r.id}
-                actions={tableActions}
+                event={r.id} actions={tableActions}
                 ui={JSON.parse(r.body)}
                 open={openPage}
                 send={
@@ -2616,7 +2642,7 @@ function App({
               </div>
             ) : r.role === "user" || !r.image ? (
               r.role === "assistant" ? (
-                <ResponseUI text={r.body} open={openPage} />
+                <ResponseUI text={r.body} actions={tableActions} open={openPage} />
               ) : (
                 r.body.replace(/^\/(?:search|research)\s+/i, "")
               )

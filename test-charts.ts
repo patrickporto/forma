@@ -40,22 +40,56 @@ const mock = Bun.serve({
           },
         ],
       });
+    const prompt = JSON.stringify(b.messages);
+    const follow =
+      prompt.includes("Calcule a soma") &&
+      !prompt.includes("participação dos canais");
+    const result =
+      follow && b.messages[0].content.includes("Answer the original question");
+    if (follow) assert(prompt.includes("activeView"));
+    const context = b.messages
+      .flatMap((m: any) =>
+        Array.isArray(m.content) ? m.content : [{ text: m.content }],
+      )
+      .find((v: any) => v.text?.includes("Saved references"));
+    const id = context?.text.match(/"id":"([a-f0-9-]+)"/)?.[1];
     offered = b.tools.some(
       (t: any) =>
         t.function.name === "show_data" &&
         t.function.parameters.properties.kind.enum.includes("donut"),
     );
-    const delta = {
-      role: "assistant",
-      tool_calls: [
-        {
-          index: 0,
-          id: "chart1",
-          type: "function",
-          function: { name: "show_data", arguments: JSON.stringify(chart) },
-        },
-      ],
-    };
+    const delta = result
+      ? {
+          role: "assistant",
+          content: prompt.includes("103000")
+            ? "Total verificado"
+            : "Unexpected result",
+        }
+      : {
+          role: "assistant",
+          tool_calls: [
+            {
+              index: 0,
+              id: "chart1",
+              type: "function",
+              function: follow
+                ? {
+                    name: "inspect_response",
+                    arguments: JSON.stringify({
+                      queries: [
+                        {
+                          id,
+                          operation: "sum",
+                          column: "Receita",
+                          scope: "filtered",
+                        },
+                      ],
+                    }),
+                  }
+                : { name: "show_data", arguments: JSON.stringify(chart) },
+            },
+          ],
+        };
     return new Response(
       [delta, {}]
         .map(
@@ -65,7 +99,11 @@ const mock = Bun.serve({
               id: "a",
               model: "test",
               choices: [
-                { index: 0, delta: d, finish_reason: i ? "tool_calls" : null },
+                {
+                  index: 0,
+                  delta: d,
+                  finish_reason: i ? (result ? "stop" : "tool_calls") : null,
+                },
               ],
             }) +
             "\n\n",
@@ -100,7 +138,9 @@ try {
   p.setDefaultTimeout(6000);
   const password = crypto.randomUUID();
   async function submit(page: typeof p, email: string) {
-    if (await page.locator("[name=name]").count()) await page.fill("[name=name]", "Test User");
+    await page.locator("[name=email]").waitFor();
+    if (await page.locator("[name=name]").count())
+      await page.fill("[name=name]", "Test User");
     await page.fill("[name=email]", email);
     await page.fill("[name=password]", password);
     if (await page.locator("[name=confirm]").count())
@@ -144,7 +184,11 @@ try {
   assert(
     (await card.locator("tbody tr").first().innerText()).includes("23.000"),
   );
-  assert((await (await download("Baixar CSV")).text()).includes("23000"));
+  await button("Exportar").click();
+  assert((await (await download("CSV")).text()).includes("23000"));
+  await draft.fill("Calcule a soma da receita.");
+  await draft.press("Enter");
+  await p.getByText("Total verificado", { exact: true }).first().waitFor();
   await button("Gráfico").click();
   for (const kind of ["area", "stacked", "bars"]) {
     await card.locator("select").selectOption(kind);

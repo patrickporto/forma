@@ -1,6 +1,13 @@
+import { language } from "./i18n";
 import { tr } from "./i18n";
 import { value, type ChartData, type Cell } from "./chart-data";
 export type TableActions = {
+  diagram?: (
+    kind: "board" | "slides",
+    title: string,
+    result: import("./diagram-render").Rendered,
+  ) => Promise<void>;
+  view?: (state: string) => void;
   sheet: (data: ChartData) => Promise<void>;
   draft: (text: string) => void;
 };
@@ -99,3 +106,24 @@ export function fluxTable(text: string, path: string): ChartData | undefined {
     return;
   }
 }
+
+export const sortRows = (
+  data: ChartData,
+  sort: { index: number; dir: number },
+) =>
+  sort.index < 0
+    ? data.rows
+    : [...data.rows].sort((a, b) => {
+        const x = a[sort.index],
+          y = b[sort.index];
+        if (x === null || y === null)
+          return Number(x === null) - Number(y === null);
+        return (
+          sort.dir *
+          (typeof x === "number" && typeof y === "number"
+            ? x - y
+            : String(x).localeCompare(String(y), language, {
+                numeric: true,
+              }))
+        );
+      });

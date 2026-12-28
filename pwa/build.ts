@@ -50,6 +50,8 @@ for (const path of [
   "public/katex.css",
   "public/plot.js",
   "public/mermaid.min.js",
+  "public/elk-worker.min.js",
+  "public/diagram-frame.js",
   "public/highlight.js",
   "pwa/build.ts",
   "src/forma-mark.ts",

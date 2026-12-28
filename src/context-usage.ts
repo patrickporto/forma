@@ -16,6 +16,11 @@ export type ContextRow = {
   doc?: string;
 };
 export function historyText(r: ContextRow) {
+  if((r.status==="ui"||r.status==="data")&&r.body.length>1800){
+    const item=JSON.parse(r.body)
+    const preview=r.status==="ui"?responseText(item).slice(0,450):JSON.stringify({title:item.title,columns:item.columns,firstRows:item.rows?.slice(0,2)}).slice(0,450)
+    return "[Partial preview, use inspect_response id="+r.id+"] "+preview
+  }
   return (
     (r.status === "ui"
       ? responseText(JSON.parse(r.body))

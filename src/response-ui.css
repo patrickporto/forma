@@ -38,8 +38,7 @@
   max-width: 100%;
 }
 .uiCard,
-.uiMetrics > div,
-.diagram {
+.uiMetrics > div {
   border: 1px solid var(--hairline);
   background: #ffffffb8;
   border-radius: 16px;
@@ -129,14 +128,6 @@
 }
 .uiActions button:hover {
   background: var(--hairline);
-}
-.diagram iframe {
-  border: 0;
-  width: 100%;
-  display: block;
-}
-.diagram button {
-  margin-left: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
   .responseUI.streaming > :is(.uiMetrics, .uiCard, .uiActions) {
