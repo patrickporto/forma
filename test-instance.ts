@@ -24,6 +24,7 @@ try {
   for (const page of [p, g]) page.setDefaultTimeout(4000);
   const password = crypto.randomUUID();
   async function submit(page: typeof p, email: string) {
+    if(await page.locator("[name=name]").count()) await page.fill("[name=name]","Administrator");
     await page.fill("[name=email]", email);
     await page.fill("[name=password]", password);
     if (await page.locator("[name=confirm]").count())
@@ -62,6 +63,7 @@ try {
   assert.equal((await g.request.get(base + "workspace")).status(), 401);
   await g.reload();
   await g.getByText("Criar conta", { exact: true }).click();
+  await g.fill("[name=name]","Test User");
   await g.fill("[name=email]",data.email);
   await g.fill("[name=password]",password);
   await g.fill("[name=confirm]",password);

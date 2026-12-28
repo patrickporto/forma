@@ -15,7 +15,7 @@ export type Access = {
   guests: boolean;
   web: boolean;
 };
-export type User = { email: string; admin: boolean };
+export type User = { name: string; email: string; admin: boolean };
 export function AccessForm({
   access,
   cancel,
@@ -57,6 +57,7 @@ export function AccessForm({
             body: JSON.stringify({
               action,
               password,
+              name: values.get("name") ?? undefined,
               email: values.get("email"),
             }),
           });
@@ -92,6 +93,18 @@ export function AccessForm({
       )}
       {signup && cancel && (
         <p>{tr("This guest’s history will be linked to the new account.")}</p>
+      )}
+      {action !== "login" && (
+        <label>
+          {tr("Name")}
+          <input
+            name="name"
+            autoComplete="name"
+            maxLength={100}
+            required
+            pattern=".*\S.*"
+          />
+        </label>
       )}
       <label>
         {tr("Email")}
@@ -162,7 +175,15 @@ export function AccessForm({
     </motion.form>
   );
 }
-export function Account({ user, access }: { user?: User; access: Access }) {
+export function Account({
+  user,
+  access,
+  renamed,
+}: {
+  renamed: (name: string) => void;
+  user?: User;
+  access: Access;
+}) {
   const [show, login] = useState(false);
   if (show) return <AccessForm access={access} cancel={() => login(false)} />;
   if (!user)
@@ -173,27 +194,30 @@ export function Account({ user, access }: { user?: User; access: Access }) {
       </button>
     );
   return (
-    <div className="settingsLine">
-      <span>
-        {user.admin ? tr("Administrator") : tr("User")} · {user.email}
-      </span>
-      <button
-        onClick={async () => {
-          if ((await fetch("/logout", { method: "POST" })).ok) {
-            window.dispatchEvent(new Event("forma-signout"));
-            try {
-              for (const key of Object.keys(sessionStorage))
-                if (key.startsWith("forma.draft."))
-                  sessionStorage.removeItem(key);
-            } catch {}
-            location.reload();
-          }
-        }}
-      >
-        <LogOut />
-        {tr("Sign out")}
-      </button>
-    </div>
+    <>
+      <ProfileEditor user={user} renamed={renamed} />
+      <div className="settingsLine">
+        <span>
+          {user.admin ? tr("Administrator") : tr("User")} · {user.email}
+        </span>
+        <button
+          onClick={async () => {
+            if ((await fetch("/logout", { method: "POST" })).ok) {
+              window.dispatchEvent(new Event("forma-signout"));
+              try {
+                for (const key of Object.keys(sessionStorage))
+                  if (key.startsWith("forma.draft."))
+                    sessionStorage.removeItem(key);
+              } catch {}
+              location.reload();
+            }
+          }}
+        >
+          <LogOut />
+          {tr("Sign out")}
+        </button>
+      </div>
+    </>
   );
 }
 type Payload = { values: Config; configured: Record<string, boolean> };
@@ -489,6 +513,7 @@ export function Instance({
 }
 
 type Member = {
+  name: string;
   id: string;
   email: string;
   status: "active" | "disabled" | "pending";
@@ -533,7 +558,9 @@ function UserDirectory() {
   }, []);
   const n = rows.filter((x) => x.status === "pending").length;
   const matches = rows.filter((x) =>
-    x.email.includes(filter.trim().toLowerCase()),
+    (x.name + " " + x.email)
+      .toLowerCase()
+      .includes(filter.trim().toLowerCase()),
   );
   return (
     <section className="userDirectory" aria-busy={busy}>
@@ -557,8 +584,8 @@ function UserDirectory() {
       </p>
       <input
         type="search"
-        aria-label={tr("Search by email")}
-        placeholder={tr("Search by email")}
+        aria-label={tr("Search by name or email")}
+        placeholder={tr("Search by name or email")}
         value={filter}
         onChange={(e) => {
           search(e.target.value);
@@ -570,6 +597,8 @@ function UserDirectory() {
       {matches.map((x) => (
         <div key={x.id} data-state={x.status}>
           <span>
+            <strong>{x.name}</strong>
+            <br />
             {x.email}
             <small>
               {x.admin
@@ -632,5 +661,145 @@ function UserDirectory() {
         </div>
       ))}
     </section>
+  );
+}
+
+function ProfileEditor({
+  user,
+  renamed,
+}: {
+  user: User;
+  renamed: (name: string) => void;
+}) {
+  const [name, setName] = useState(user.name),
+    [password, expand] = useState(false),
+    [busy, wait] = useState(false),
+    [error, report] = useState(""),
+    [notice, notify] = useState("");
+  return (
+    <form
+      className="accountForm profileEditor"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        const form = e.currentTarget,
+          data = new FormData(form);
+        report("");
+        notify("");
+        if (password && data.get("password") !== data.get("confirm")) {
+          report(tr("Passwords must match."));
+          return;
+        }
+        wait(true);
+        try {
+          const response = await fetch("/account", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(
+              password
+                ? {
+                    current: data.get("current"),
+                    password: data.get("password"),
+                  }
+                : { name: name.trim() },
+            ),
+          });
+          if (!response.ok) throw Error(await response.text());
+          if (password) {
+            expand(false);
+            notify(tr("Password changed. Other sessions have ended."));
+          } else {
+            const result = await response.json();
+            renamed(result.name);
+            setName(result.name);
+            notify(tr("Changes saved"));
+          }
+        } catch (e) {
+          report(e instanceof Error ? e.message : tr("Connection failed."));
+        } finally {
+          wait(false);
+        }
+      }}
+    >
+      {password ? (
+        <>
+          <input hidden readOnly autoComplete="username" value={user.email} />
+          <label>
+            {tr("Current password")}
+            <input
+              name="current"
+              type="password"
+              autoComplete="current-password"
+              required
+              maxLength={256}
+            />
+          </label>
+          <label>
+            {tr("New password")}
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={10}
+              maxLength={256}
+              placeholder={tr("At least 10 characters")}
+            />
+          </label>
+          <label>
+            {tr("Confirm password")}
+            <input
+              name="confirm"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={10}
+              maxLength={256}
+            />
+          </label>
+          <small>
+            {tr("Changing your password signs you out on other devices.")}
+          </small>
+        </>
+      ) : (
+        <label>
+          {tr("Name")}
+          <input
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              notify("");
+            }}
+            autoComplete="name"
+            required
+            maxLength={100}
+          />
+        </label>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {notice && <small role="status">{notice}</small>}
+      <div className="settingsLine">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            expand(!password);
+            notify("");
+            report("");
+          }}
+        >
+          {password ? tr("Cancel") : tr("Change password")}
+        </button>
+        <button
+          className="dark"
+          type="submit"
+          disabled={
+            busy || (!password && (!name.trim() || name.trim() === user.name))
+          }
+        >
+          {busy ? tr("Saving…") : tr("Save changes")}
+        </button>
+      </div>
+    </form>
   );
 }

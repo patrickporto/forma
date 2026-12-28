@@ -36,7 +36,7 @@ import {
   Check,
 } from "lucide-react";
 import { EffortControl, type Effort } from "./effort";
-import { modal, showError } from "./dialog";
+import { modal, Picker, showError } from "./dialog";
 import { Selection, useQuiet } from "./motion";
 import "./settings.css";
 
@@ -61,6 +61,7 @@ type Props = {
   tab: (s: SettingsTab) => void;
   access: Access;
   user?: User;
+  renamed:(name:string)=>void;
   saved: (web: boolean) => void;
   owner: string;
   ttl: number;
@@ -78,7 +79,7 @@ export function Settings({
   active,
   tab,
   access,
-  user,
+  user,renamed,
   saved,
   owner,
   ttl,
@@ -500,7 +501,7 @@ export function Settings({
               <Appearance />
             ) : active === "account" ? (
               <>
-                <Account user={user} access={access} />
+                <Account renamed={renamed} user={user} access={access} />
                 <h3>{tr("Local profile")}</h3>
                 <div className="settingsLine">
                   <span>ID · {owner.slice(-6)}</span>
@@ -569,22 +570,45 @@ function AutonomySettings() {
     fetch("/agent-preferences").then(async res => {
       if (!res.ok) throw Error(tr("Unavailable"));
       setMode((await res.json()).mode);
-    }).catch(showError);
+    }).catch(error => { setMode("unavailable"); void showError(error); });
   }, []);
-  return <label className="settingsLine">
-    <span>{tr("Agent autonomy")}<small style={{display:"block"}}>{mode==="autonomous"?tr("Decide missing details"):mode==="collaborative"?tr("Discuss key decisions together"):tr("Ask about important ambiguities")}</small></span>
-    <select disabled={!mode||saving} value={mode} onChange={async e=>{
-      const value=e.target.value;
-      setSaving(true);
-      try {
-        const res=await fetch("/agent-preferences",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:value})});
-        if(!res.ok) throw Error(tr("Unavailable"));
-        setMode(value);
-      } catch(error){void showError(error)} finally {setSaving(false)}
-    }}>
-      <option value="autonomous">{tr("Autonomous")}</option>
-      <option value="balanced">{tr("Balanced")}</option>
-      <option value="collaborative">{tr("Collaborative")}</option>
-    </select>
-  </label>;
+  const choices = [
+    { value: "autonomous", label: tr("Autonomous") },
+    { value: "balanced", label: tr("Balanced") },
+    { value: "collaborative", label: tr("Collaborative") },
+  ];
+  return (
+    <div className="settingsLine">
+      <span>
+        {tr("Agent autonomy")}
+        {mode && mode !== "unavailable" && <small style={{ display: "block" }}>
+          {mode === "autonomous" ? tr("Decide missing details")
+            : mode === "collaborative" ? tr("Discuss key decisions together")
+            : tr("Ask about important ambiguities")}
+        </small>}
+      </span>
+      <Picker
+        label={tr("Agent autonomy")}
+        value={mode}
+        choices={mode && !saving ? choices : []}
+        triggerLabel={mode === "unavailable" ? tr("Unavailable") : !mode ? tr("Loading…") : saving ? tr("Saving…") : undefined}
+        onChange={async (value) => {
+          setSaving(true);
+          try {
+            const res = await fetch("/agent-preferences", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ mode: value }),
+            });
+            if (!res.ok) throw Error(tr("Unavailable"));
+            setMode(value);
+          } catch (error) {
+            void showError(error);
+          } finally {
+            setSaving(false);
+          }
+        }}
+      />
+    </div>
+  );
 }

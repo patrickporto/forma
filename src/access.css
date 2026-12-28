@@ -181,3 +181,6 @@
   background: var(--accent);
   color: white;
 }
+.settings .profileEditor .settingsLine{flex-wrap:wrap;gap:8px}
+.settings .profileEditor .settingsLine button{width:auto;margin:0;min-height:42px;padding:9px 12px}
+.settings .profileEditor small{display:block;line-height:1.5;color:var(--muted)}

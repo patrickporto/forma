@@ -795,7 +795,7 @@ function Canvas({
   );
 }
 function App({
-  user,
+  user:initialUser,
   access,
   owner,
   ttl,
@@ -811,6 +811,7 @@ function App({
 }) {
   const quiet = useQuiet();
   const online = useNetwork();
+  const [user,setUser]=state(initialUser);
   const [settings, configureUser] = state<SettingsTab>(),
     [learned, notifyMemory] = state("");
   useEffect(() => {
@@ -2850,6 +2851,7 @@ function App({
           project={project}
           access={access}
           user={user}
+          renamed={name=>setUser(previous=>previous&&{...previous,name})}
           saved={async (enabled) => {
             enableWeb(enabled);
             if (!enabled) setWeb(false);

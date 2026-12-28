@@ -12,9 +12,20 @@ if (!one("select 1 from pragma_table_info('accounts') where name='status'"))
   db.exec(
     "alter table accounts add column status text not null default 'active' check(status in ('pending','active','disabled'))",
   );
+if (!one("select 1 from pragma_table_info('accounts') where name='name'"))
+  db.transaction(() => {
+    db.exec("alter table accounts add column name text not null default ''");
+    db.exec("update accounts set name=substr(email,1,instr(email,'@')-1)");
+  }).immediate();
+const displayName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/^[^\p{Cc}]+$/u);
 export function directory() {
   return all(
-    "select id,email,admin,status from accounts order by status='pending' desc, email",
+    "select id,name,email,admin,status from accounts order by status='pending' desc, email",
   );
 }
 export const changeAccess = db.transaction(
@@ -46,7 +57,7 @@ export function identify(session: unknown, visitor: unknown) {
   const user =
     typeof session === "string"
       ? one(
-          "select a.id,a.email,a.admin from logins l join accounts a on a.id=l.account where a.status='active' and l.token=? and l.expires>?",
+          "select a.id,a.name,a.email,a.admin from logins l join accounts a on a.id=l.account where a.status='active' and l.token=? and l.expires>?",
           hash(session),
           Date.now(),
         )
@@ -66,6 +77,7 @@ export function identify(session: unknown, visitor: unknown) {
   };
 }
 const auth = z.object({
+  name: displayName.optional(),
   action: z.enum(["setup", "login", "register"]),
   email: z.email().max(254).toLowerCase(),
   password: z.string().min(10).max(256),
@@ -91,18 +103,19 @@ export async function authenticate(body: unknown, guest?: string) {
     action === "setup" ? setupNeeded() : !setupNeeded() && config.registration;
   let owner: string;
   if (action === "login") {
-    const now = Date.now();
-    for (const [k, v] of attempts) if (v.until <= now) attempts.delete(k);
-    const rate = attempts.get(email) ?? { until: now + 60000, count: 0 };
-    if (rate.count >= 8)
-      return new Response(tr("Wait a minute before trying again."), {
-        status: 429,
-      });
-    rate.count++;
-    attempts.set(email, rate);
+    const limit = rateLimit(email);
+    if (limit) return limit;
     const row = one("select id,password from accounts where email=?", email);
     if (!row || !(await Bun.password.verify(password, row.password)))
       return new Response(tr("Incorrect email or password."), { status: 401 });
+    if (
+      !one(
+        "select 1 from accounts where id=? and password=?",
+        row.id,
+        row.password,
+      )
+    )
+      return denied();
     attempts.delete(email);
     owner = row.id;
   } else {
@@ -121,13 +134,14 @@ export async function authenticate(body: unknown, guest?: string) {
             ? guest
             : uid();
         db.run(
-          "insert into accounts(id,email,password,admin,status) values(?,?,?,?,?)",
+          "insert into accounts(id,email,password,admin,status,name) values(?,?,?,?,?,?)",
           [
             id,
             email,
             digest,
             Number(action === "setup"),
             action === "setup" ? "active" : "pending",
+            input.data.name ?? email.split("@")[0],
           ],
         );
         if (guest === id)
@@ -165,4 +179,73 @@ export async function authenticate(body: unknown, guest?: string) {
     Date.now() + 30 * 86400000,
   ]);
   return token;
+}
+
+function rateLimit(email: string) {
+  const now = Date.now();
+  for (const [k, v] of attempts) if (v.until <= now) attempts.delete(k);
+  const rate = attempts.get(email) ?? { until: now + 60000, count: 0 };
+  if (rate.count >= 8)
+    return new Response(tr("Wait a minute before trying again."), {
+      status: 429,
+    });
+  rate.count++;
+  attempts.set(email, rate);
+}
+const edit = z.union([
+  z.object({ name: displayName }).strict(),
+  z
+    .object({
+      current: z.string().min(1).max(256),
+      password: z.string().min(10).max(256),
+    })
+    .strict(),
+]);
+export async function updateAccount(id: string, token: unknown, body: unknown) {
+  const invalid = () =>
+    new Response(tr("Check your name or password."), { status: 400 });
+  const parsed = edit.safeParse(body);
+  if (!parsed.success || typeof token !== "string") return invalid();
+  const data = parsed.data;
+  if ("name" in data) {
+    db.run("update accounts set name=? where id=?", [data.name, id]);
+    return { name: data.name };
+  }
+  const key = "password:" + id;
+  const limit = rateLimit(key);
+  if (limit) return limit;
+  const prior = one("select password from accounts where id=?", id).password;
+  if (!(await Bun.password.verify(data.current, prior)))
+    return new Response(tr("Incorrect current password."), { status: 403 });
+  if (data.current === data.password)
+    return new Response(tr("Choose a different password."), { status: 400 });
+  const digest = await Bun.password.hash(data.password, {
+    algorithm: "argon2id",
+    memoryCost: 32768,
+    timeCost: 3,
+  });
+  return db
+    .transaction(() => {
+      const keep = hash(token);
+      if (
+        !one(
+          "select 1 from logins where account=? and token=? and expires>?",
+          id,
+          keep,
+          Date.now(),
+        )
+      )
+        return invalid();
+      if (
+        !db.run(
+          "update accounts set password=? where id=? and password=? and status='active'",
+          [digest, id, prior],
+        ).changes
+      )
+        return invalid();
+      db.run("delete from logins where account=? and token<>?", [id, keep]);
+      attempts.delete(key);
+      return { ok: true };
+    })
+    .immediate();
 }

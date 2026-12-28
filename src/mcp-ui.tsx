@@ -136,6 +136,11 @@ function Connection({
         {busy ? tr("Checking connection…") : tr("Discover tools")}
       </button>
       {error && <p role="alert">{error}</p>}
+      {server.url && !server.tools.length && (
+        <p role="status">
+          {tr("Select at least one tool and save to use this server in chat.")}
+        </p>
+      )}
       {tools?.length === 0 && <p>{tr("No tools found.")}</p>}
       {!!available.length && (
         <>
@@ -207,6 +212,11 @@ export function McpSettings({
       </p>
       <p>
         {tr("Use a unique name with letters, numbers, underscores or hyphens.")}
+      </p>
+      <p>
+        {tr(
+          "Chat can use enabled read-only tools automatically. Other tools require your review.",
+        )}
       </p>
       {servers.map((s, i) => (
         <Connection

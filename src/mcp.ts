@@ -12,7 +12,8 @@ async function connect(
   signal: AbortSignal,
   privateTool = false,
 ) {
-  return createMCPClient({
+  signal.throwIfAborted();
+  const pending = createMCPClient({
     name: "Forma",
     maxRetries: 0,
     transport: {
@@ -34,6 +35,17 @@ async function connect(
         { preconnect: fetch.preconnect },
       ),
     },
+  });
+  // Some transports acknowledge initialization without returning a response.
+  return new Promise<Awaited<typeof pending>>((resolve, reject) => {
+    const cancel = () => reject(signal.reason);
+    signal.addEventListener("abort", cancel, { once: true });
+    pending
+      .then((client) => {
+        if (signal.aborted) void client.close().catch(() => {});
+        else resolve(client);
+      }, reject)
+      .finally(() => signal.removeEventListener("abort", cancel));
   });
 }
 type Client = Awaited<ReturnType<typeof connect>>;
@@ -194,4 +206,87 @@ export async function runMcp(
   } finally {
     await client.close().catch(() => {});
   }
+}
+
+type Catalog = Awaited<ReturnType<typeof definitions>>;
+const catalogs = new Map<string, { expires: number; items: Catalog }>();
+async function catalog(
+  server: McpServer,
+  personalTool: boolean,
+  owner: string,
+  abort: AbortSignal,
+) {
+  const key = Bun.SHA256.hash(
+    JSON.stringify([owner, personalTool, server]),
+    "hex",
+  );
+  const hit = catalogs.get(key);
+  if (hit && hit.expires > Date.now()) return hit.items;
+  const signal = AbortSignal.any([abort, AbortSignal.timeout(4500)]);
+  const client = await connect(server, signal, personalTool);
+  try {
+    const items = (await definitions(client, signal)).filter((i) =>
+      server.tools.includes(i.name),
+    );
+    if (catalogs.size >= 64) catalogs.delete(catalogs.keys().next().value!);
+    catalogs.set(key, { items, expires: Date.now() + 120000 });
+    return items;
+  } finally {
+    await client.close().catch(() => {});
+  }
+}
+export async function chatMcp(
+  account: { id: string; admin: number },
+  abort: AbortSignal,
+) {
+  const entries = [
+    ...personal(account.id).map((server) => ({ server, privateTool: true })),
+    ...(account.admin
+      ? config.mcp.map((server) => ({ server, privateTool: false }))
+      : []),
+  ].filter((x) => x.server.tools.length);
+  const routes = new Map<string, { path: string; readOnly: boolean }>();
+  const tools: import("ai").ToolSet = {};
+  const groups = await Promise.all(
+    entries.map(async ({ server, privateTool }) => {
+      const path = (privateTool ? "me:" : "") + server.name;
+      try {
+        return {
+          path,
+          items: await catalog(server, privateTool, account.id, abort),
+        };
+      } catch {
+        return { path, items: [] };
+      }
+    }),
+  );
+  for (const { path, items } of groups) {
+    for (const item of items) {
+      if (routes.size >= 32) break;
+      const name = (
+        "mcp_" +
+        routes.size +
+        "_" +
+        item.name.replace(/[^a-zA-Z0-9_-]/g, "_")
+      ).slice(0, 64);
+      const readOnly = item.annotations?.readOnlyHint === true;
+      const target = path + "/" + item.name;
+      routes.set(name, { path: target, readOnly });
+      tools[name] = tool({
+        description:
+          (readOnly ? "Read from " : "Prepare for user review: ") +
+          target +
+          ". " +
+          (item.description ?? "").slice(0, 700),
+        inputSchema: jsonSchema<Record<string, unknown>>(
+          item.inputSchema as any,
+        ),
+      });
+    }
+  }
+  return {
+    routes,
+    tools,
+    unavailable: groups.filter((g) => !g.items.length).map((g) => g.path),
+  };
 }

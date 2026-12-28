@@ -51,6 +51,7 @@ try {
   p.setDefaultTimeout(6000);
   const password = crypto.randomUUID();
   async function submit(page: typeof p, email: string) {
+    if (await page.locator("[name=name]").count()) await page.fill("[name=name]", "Test User");
     await page.fill("[name=email]", email);
     await page.fill("[name=password]", password);
     if (await page.locator("[name=confirm]").count())

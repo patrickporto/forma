@@ -12,10 +12,21 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
   const inspected: string[] = [];
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
+  const calls:string[]=[];
   const mock = Bun.serve({
     port: 0,
     hostname: "127.0.0.1",
     async fetch(req) {
+      if(req.url.endsWith("/mcp")){
+        if(req.method!=="POST")return new Response(null,{status:405})
+        const {id,method,params}=await req.json() as any
+        const respond=(result:unknown)=>Response.json({jsonrpc:"2.0",id,result})
+        if(method==="server/discover")return Response.json({jsonrpc:"2.0",id,error:{code:-32601,message:"Method not found"}})
+        if(method==="initialize")return respond({protocolVersion:params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:"catalog",version:"1"}})
+        if(method==="tools/list")return respond({tools:["lookup","change","hidden"].map(name=>({name,inputSchema:{type:"object",properties:{tag:{type:"string"}}},annotations:{readOnlyHint:name==="lookup"}}))})
+        if(method==="tools/call"){calls.push(params.name+":"+params.arguments.tag);return respond({content:[{type:"text",text:"record-4856"}]})}
+        return new Response(null,{status:202})
+      }
       if(req.url.endsWith("/models"))return Response.json({data:[{id:"test"}]});
       const b = (await req.json()) as any;
       if(b.messages?.[0]?.content?.startsWith?.("You are a spreadsheet assistant"))return Response.json({id:"formula",created:1,model:"test",choices:[{index:0,message:{role:"assistant",content:"=SUM(A2:A5)"},finish_reason:"stop"}]});
@@ -106,7 +117,8 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
       system = JSON.stringify(b.messages[0]);
       context = JSON.stringify(b.messages.at(-1));
       const doc = b.messages.at(-1).content.toString().endsWith("escreva");
-      const generate = b.tool_choice==="required" && b.tools.some((t:any)=>t.function.name==="ask_user") ? "ask_user" : b.tool_choice?.function?.name;
+      const lookup=context.includes("change books in catalog")?"change":context.includes("find books in catalog")?"lookup":"";
+      const generate = lookup ? b.tools?.find((x:any)=>x.function.name.endsWith("_"+lookup))?.function.name : b.tool_choice==="required" && b.tools.some((t:any)=>t.function.name==="ask_user") ? "ask_user" : b.tool_choice?.function?.name;
       if (generate)
         imageChoice = b.tools.map((t: any) => t.function.name).join(",");
       const delta = generate
@@ -120,7 +132,7 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
                 function: {
                   name: generate,
                   arguments: JSON.stringify(
-                    generate==="save_tasks"?{action:"create",title:"Tasks",items:[{content:"Review plans",priority:1}]}:generate==="save_presentation"?{title:"Launch",action:context.includes("Atualize a apresentação")?"update":"create",theme:"Forest",slides:[{title:"Launch",body:"Example",notes:"private note"},{title:"Next",body:"Step 2"}]}:generate==="save_whiteboard"?{title:"Launch",action:context.includes("Atualize o quadro")?"update":"create",nodes:[{type:"note",id:"idea",text:"First idea",x:20,y:20}]}:generate==="save_spreadsheet" ? {action:context.includes("Atualize a planilha")?"update":"create",title:"Expenses",rows:[["Cost","Tax"],[100,"=A2*0.1"]]} : generate === "ask_user" ? {questions:[{id:"tone",type:"single",title:"Mood?",options:[{label:"Soft"},{label:"Bright"}]}]} : generate === "save_persona"
+                    lookup?{tag:"books"}:generate==="save_tasks"?{action:"create",title:"Tasks",items:[{content:"Review plans",priority:1}]}:generate==="save_presentation"?{title:"Launch",action:context.includes("Atualize a apresentação")?"update":"create",theme:"Forest",slides:[{title:"Launch",body:"Example",notes:"private note"},{title:"Next",body:"Step 2"}]}:generate==="save_whiteboard"?{title:"Launch",action:context.includes("Atualize o quadro")?"update":"create",nodes:[{type:"note",id:"idea",text:"First idea",x:20,y:20}]}:generate==="save_spreadsheet" ? {action:context.includes("Atualize a planilha")?"update":"create",title:"Expenses",rows:[["Cost","Tax"],[100,"=A2*0.1"]]} : generate === "ask_user" ? {questions:[{id:"tone",type:"single",title:"Mood?",options:[{label:"Soft"},{label:"Bright"}]}]} : generate === "save_persona"
                       ? { name: "Ada", mode: "expert", identity: "Math tutor" }
                       : {
                           prompt: "forest",
@@ -169,7 +181,7 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
           : {
               role: "assistant",
               content:
-                "<summary>Verifiquei os dados.</summary>\n|Teste|Valor|\n|---|---|\n|A|1|",
+                context.includes("record-4856")?"Found record-4856":"<summary>Verifiquei os dados.</summary>\n|Teste|Valor|\n|---|---|\n|A|1|",
             };
       return new Response(
         [delta, {}]
@@ -288,6 +300,19 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect((await manage("mcp/discover",connection,loggedIn)).status).toBe(403);
     expect((await manage("mcp/personal",[],loggedIn)).ok).toBe(true);
     expect(await (await manage("mcp/tools",undefined,loggedIn)).json()).toEqual([]);
+    expect((await a("account",{name:"Guest"})).status).toBe(403);
+    expect((await manage("account",{name:"  "},loggedIn)).status).toBe(400);
+    expect(await (await manage("account",{name:"  Ana Lima  "},loggedIn)).json()).toEqual({name:"Ana Lima"});
+    const profile=await (await manage("session",{fingerprint:"browser-test"},loggedIn)).json() as any;
+    expect(profile.user.name).toBe("Ana Lima");
+    const otherSession=(await auth("login")).headers.get("set-cookie")!.split(";")[0];
+    const password=crypto.randomUUID();
+    expect((await manage("account",{current:"wrong",password},loggedIn)).status).toBe(403);
+    expect((await manage("account",{current:credentials.password,password},loggedIn)).ok).toBe(true);
+    expect((await manage("workspace",undefined,loggedIn)).ok).toBe(true);
+    expect((await manage("workspace",undefined,otherSession)).status).toBe(401);
+    expect((await auth("login")).status).toBe(401);
+    expect((await manage("auth",{action:"login",email:credentials.email,password},"")).ok).toBe(true);
     expect((await manage("instance",{registration:false})).ok).toBe(true);
     expect(
       (
@@ -422,6 +447,14 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect((await b("image/" + img)).status).toBe(404);
     const send = (id: string, text: string) =>
       a("chat", { chat: id, text, model: "test" }).then((r) => r.text());
+    expect((await manage("instance",{mcp:[{name:"catalog",url:mock.url.href+"mcp",tools:["lookup","change"]}]})).ok).toBe(true)
+    const catalogChat=crypto.randomUUID()
+    await manage("chats",{id:catalogChat,temporary:false})
+    const askCatalog=async(text:string)=>(await manage("chat",{chat:catalogChat,text,model:"test"})).text()
+    expect(await askCatalog("find books in catalog")).toContain("Found record-4856")
+    expect(await askCatalog("change books in catalog")).toContain("/mcp catalog/change")
+    expect(calls).toEqual(["lookup:books"])
+    expect((await manage("instance",{mcp:[]})).ok).toBe(true)
     const deckChat=crypto.randomUUID();
     await a("chats",{id:deckChat,temporary:false});
     await send(deckChat,"Crie uma apresentação de slides");
