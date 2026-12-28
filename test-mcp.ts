@@ -154,7 +154,7 @@ try {
   await p.getByLabel("Server name", { exact: true }).fill(config.name);
   await p.getByLabel("Streamable HTTP", { exact: true }).fill(config.url);
   await p.locator(".mcpConnection input[type=password]").fill(token);
-  await button("Discover tools").click();
+  await p.getByRole("switch",{name:"Automatically include new tools"}).click();
   for (const tool of config.tools)
     await p.locator(".mcpTools").getByText(tool, { exact: true }).click();
   const saving = p.waitForResponse(

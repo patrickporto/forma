@@ -12,6 +12,7 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
   const inspected: string[] = [];
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
+  let initializationAttempts=0,deniedAttempts=0
   const calls:string[]=[];
   const mock = Bun.serve({
     port: 0,
@@ -20,10 +21,14 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
       if(req.url.endsWith("/mcp")){
         if(req.method!=="POST")return new Response(null,{status:405})
         const {id,method,params}=await req.json() as any
+        if(method==="initialize"&&req.headers.get("authorization")==="Bearer retry"&&++initializationAttempts===1)return new Response("transient",{status:503})
+        if(method==="initialize"&&req.headers.get("authorization")==="Bearer rejected"){deniedAttempts++;return new Response("private detail",{status:401})}
         const respond=(result:unknown)=>Response.json({jsonrpc:"2.0",id,result})
         if(method==="server/discover")return Response.json({jsonrpc:"2.0",id,error:{code:-32601,message:"Method not found"}})
         if(method==="initialize")return respond({protocolVersion:params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:"catalog",version:"1"}})
         if(method==="tools/list")return respond({tools:["lookup","change","hidden"].map(name=>({name,inputSchema:{type:"object",properties:{tag:{type:"string"}}},annotations:{readOnlyHint:name==="lookup"}}))})
+        if(method==="tools/call" && params.arguments.tag==="slow"){await Bun.sleep(1500);return respond({content:[]})}
+        if(method==="tools/call" && params.arguments.tag==="unavailable")return new Response("private detail",{status:503})
         if(method==="tools/call"){calls.push(params.name+":"+params.arguments.tag);return respond({content:[{type:"text",text:"record-4856"}]})}
         return new Response(null,{status:202})
       }
@@ -292,7 +297,10 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect((await a("mcp/personal")).status).toBe(403);
     for(const url of ["http://example.org","https://127.0.0.1","https://169.254.169.254"])
       expect((await manage("mcp/personal",[{...connection,url}],loggedIn)).status).toBe(400);
-    const savedServers=await manage("mcp/personal",[connection],loggedIn);
+    for(const timeoutSeconds of [0,601,1.5])
+      expect((await manage("mcp/personal",[{...connection,timeoutSeconds}],loggedIn)).status).toBe(400);
+    const savedServers=await manage("mcp/personal",[{...connection,timeoutSeconds:90}],loggedIn);
+    expect((await (await manage("mcp/personal",undefined,loggedIn)).json() as any).servers[0].timeoutSeconds).toBe(90);
     expect(savedServers.ok).toBe(true);
     expect(await savedServers.text()).not.toContain(connection.key);
     expect(await (await manage("mcp/tools",undefined,loggedIn)).json()).toEqual(["me:books/find"]);
@@ -448,12 +456,38 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     const send = (id: string, text: string) =>
       a("chat", { chat: id, text, model: "test" }).then((r) => r.text());
     expect((await manage("instance",{mcp:[{name:"catalog",url:mock.url.href+"mcp",tools:["lookup","change"]}]})).ok).toBe(true)
+    const probe=(key:string)=>manage("mcp/discover",{name:"catalog",url:mock.url.href+"mcp",tools:[],key})
+    expect((await probe("Bearer retry")).ok).toBe(true)
+    expect(initializationAttempts).toBe(2)
+    const rejected=await probe("rejected")
+    const diagnosis=await rejected.text()
+    expect(diagnosis).toContain("MCP access denied")
+    expect(diagnosis).not.toContain("private detail")
+    expect(deniedAttempts).toBe(1)
     const catalogChat=crypto.randomUUID()
     await manage("chats",{id:catalogChat,temporary:false})
     const askCatalog=async(text:string)=>(await manage("chat",{chat:catalogChat,text,model:"test"})).text()
     expect(await askCatalog("find books in catalog")).toContain("Found record-4856")
     expect(await askCatalog("change books in catalog")).toContain("/mcp catalog/change")
     expect(calls).toEqual(["lookup:books"])
+    expect((await manage("instance",{mcp:[{name:"Flux",url:mock.url.href+"mcp",tools:[]}]})).ok).toBe(true)
+    expect(await (await manage("mcp/tools")).json()).toContain("Flux/lookup")
+    const failedCall=await askCatalog('/mcp Flux/lookup {"tag":"unavailable"}')
+    expect(failedCall).toContain('"method":"tools/call","http":503')
+    expect(failedCall).not.toContain("private detail")
+    expect((await manage("instance",{mcp:[{name:"Flux",url:mock.url.href+"mcp",tools:[],timeoutSeconds:1}]})).ok).toBe(true)
+    const slowCall=await askCatalog('/mcp Flux/lookup {"tag":"slow"}')
+    expect(slowCall).toContain('"timeout":true')
+    const fluxChat=crypto.randomUUID()
+    await manage("chats",{id:fluxChat,temporary:false})
+    const flux=await manage("chat",{chat:fluxChat,text:"como estão as tarefas no flux",model:"test"})
+    const fluxStream=await flux.text()
+    expect(fluxStream).toContain("Found record-4856")
+    expect(fluxStream).toContain('"method":"tools/call","http":200')
+    expect(calls).toEqual(["lookup:books","lookup:undefined"])
+    expect((await manage("instance",{mcp:[{name:"Flux",url:mock.url.href+"mcp",automatic:false,tools:[]}]})).ok).toBe(true)
+    const emptyFlux=await manage("chat",{chat:fluxChat,text:"como estão as tarefas no flux",model:"test"})
+    expect(await emptyFlux.text()).toContain("No accessible MCP tools")
     expect((await manage("instance",{mcp:[]})).ok).toBe(true)
     const deckChat=crypto.randomUUID();
     await a("chats",{id:deckChat,temporary:false});

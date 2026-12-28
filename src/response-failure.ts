@@ -90,7 +90,7 @@ export function failureHint(code: Failure) {
       );
     case "mcp":
       return tr(
-        "Could not connect to MCP. Check the endpoint and bearer token.",
+        "MCP request failed. See response activity for details.",
       );
     case "timeout":
       return tr(

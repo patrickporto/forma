@@ -38,7 +38,9 @@ export const mcpSchema = z
       .max(2048)
       .refine((value) => base.safeParse(value).success),
     key: secret.optional(),
-    tools: z.array(z.string().regex(/^[a-zA-Z0-9_.-]{1,128}$/)).max(100),
+    timeoutSeconds: z.number().int().min(1).max(600).optional(),
+    automatic:z.boolean().optional(),
+    tools: z.array(z.string().regex(/^[a-zA-Z0-9_.-]{1,128}$/)).max(500),
   })
   .strict();
 export type McpServer = z.infer<typeof mcpSchema>;

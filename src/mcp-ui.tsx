@@ -28,7 +28,21 @@ function Connection({
   const [tools, list] = useState<Definition[]>();
   const [error, report] = useState("");
   const [busy, wait] = useState(false);
-  async function discover() {
+  const automatic = server.automatic ?? server.tools.length === 0;
+  const [retry, refresh] = useState(0);
+  useEffect(() => {
+    list(undefined);
+    report("");
+    wait(false);
+    if (!server.name || !/^https?:\/\/[^/]+/i.test(server.url)) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => discover(controller.signal), 650);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [server.name, server.url, server.key, personal, retry]);
+  async function discover(signal: AbortSignal) {
     wait(true);
     report("");
     try {
@@ -38,20 +52,23 @@ function Connection({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(server),
+          signal,
         },
       );
       if (!result.ok) throw Error(await result.text());
-      list(await result.json());
+      const data = await result.json();
+      if (!signal.aborted) list(data);
     } catch (e) {
+      if (signal.aborted) return;
       report(
         e instanceof Error
           ? e.message
           : tr(
-              "Could not connect to MCP. Check the endpoint and bearer token.",
+              "Could not retrieve the MCP tool list. Check server availability.",
             ),
       );
     } finally {
-      wait(false);
+      if (!signal.aborted) wait(false);
     }
   }
   const available =
@@ -64,12 +81,7 @@ function Connection({
       <div className="mcpHeading">
         <Plug size={17} />
         <strong>{server.name || "MCP"}</strong>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={remove}
-          aria-label={tr("Remove server")}
-        >
+        <button type="button" onClick={remove} aria-label={tr("Remove server")}>
           <Trash2 size={16} />
         </button>
       </div>
@@ -81,7 +93,6 @@ function Connection({
           pattern={"[a-zA-Z0-9_\\-]+"}
           placeholder="catalog"
           required
-          disabled={busy}
           onChange={(e) => update({ ...server, name: e.target.value })}
         />
       </label>
@@ -91,12 +102,17 @@ function Connection({
           value={server.url}
           type="url"
           required
-          disabled={busy}
           placeholder="https://example.org/mcp"
           onChange={(e) => {
             list(undefined);
             report("");
-            update({ ...server, url: e.target.value, tools: [], key: "" });
+            update({
+              ...server,
+              url: e.target.value,
+              tools: [],
+              automatic: true,
+              key: "",
+            });
           }}
         />
       </label>
@@ -105,7 +121,6 @@ function Connection({
         <input
           type="password"
           autoComplete="new-password"
-          disabled={busy}
           placeholder={
             hasKey && server.key === undefined
               ? tr("Key configured")
@@ -119,25 +134,74 @@ function Connection({
         />
       </label>
       {hasKey && server.key === undefined && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => update({ ...server, key: "" })}
-        >
+        <button type="button" onClick={() => update({ ...server, key: "" })}>
           {tr("Remove key")}
         </button>
+      )}
+      <label>
+        {tr("Tool timeout (seconds)")}
+        <input
+          type="number"
+          min={1}
+          max={600}
+          step={1}
+          inputMode="numeric"
+          placeholder="120"
+          value={server.timeoutSeconds ?? ""}
+          onChange={(e) =>
+            update({
+              ...server,
+              timeoutSeconds:
+                e.target.value === "" ? undefined : e.target.valueAsNumber,
+            })
+          }
+          onBlur={() => {
+            if (server.timeoutSeconds !== undefined)
+              update({
+                ...server,
+                timeoutSeconds: Math.min(
+                  600,
+                  Math.max(1, Math.round(server.timeoutSeconds)),
+                ),
+              });
+          }}
+        />
+        <small>
+          {tr("1–600 seconds per call. Leave blank for 120 seconds.")}
+        </small>
+      </label>
+      {tools && !busy && !error && (
+        <p role="status">
+          {tr("Connected tools")} · {tools.length}
+        </p>
+      )}
+      {busy && <p role="status">{tr("Checking connection…")}</p>}
+      {error && (
+        <p role="alert">
+          {error}{" "}
+          <button type="button" onClick={() => refresh((n) => n + 1)}>
+            {tr("Refresh")}
+          </button>
+        </p>
       )}
       <button
         type="button"
         className="pill"
-        disabled={busy || !server.name || !server.url}
-        onClick={discover}
+        role="switch"
+        aria-checked={automatic}
+        onClick={() =>
+          update({
+            ...server,
+            automatic: !automatic,
+            tools: automatic ? [] : server.tools,
+          })
+        }
       >
-        {busy ? tr("Checking connection…") : tr("Discover tools")}
+        {automatic && <Check size={16} />}
+        {tr("Automatically include new tools")}
       </button>
-      {error && <p role="alert">{error}</p>}
-      {server.url && !server.tools.length && (
-        <p role="status">
+      {!automatic && !server.tools.length && (
+        <p>
           {tr("Select at least one tool and save to use this server in chat.")}
         </p>
       )}
@@ -145,11 +209,12 @@ function Connection({
       {!!available.length && (
         <>
           <h4>
-            {tr("Allowed tools")} · {server.tools.length}
+            {tr("Allowed tools")} ·{" "}
+            {automatic ? available.length : server.tools.length}
           </h4>
           <div className="mcpTools">
             {available.map((item) => {
-              const selected = server.tools.includes(item.name);
+              const selected = automatic || server.tools.includes(item.name);
               return (
                 <button
                   type="button"
@@ -158,9 +223,14 @@ function Connection({
                   onClick={() =>
                     update({
                       ...server,
-                      tools: selected
-                        ? server.tools.filter((t) => t !== item.name)
-                        : [...server.tools, item.name],
+                      automatic: false,
+                      tools: automatic
+                        ? available
+                            .filter((x) => x.name !== item.name)
+                            .map((x) => x.name)
+                        : selected
+                          ? server.tools.filter((t) => t !== item.name)
+                          : [...server.tools, item.name],
                     })
                   }
                 >

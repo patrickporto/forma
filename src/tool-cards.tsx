@@ -119,6 +119,11 @@ export function ToolCall({
           />
           <span>
             {toolTitle(call.name)}
+            {call.mcp?.method && <small className="traceModel">{[
+              call.mcp.method,
+              call.mcp.http ? "HTTP " + call.mcp.http : running ? null : tr("No HTTP response"),
+              call.mcp.timeout ? tr("Timed out") : call.mcp.rejected ? tr("Tool rejected request") : call.mcp.rpc ? "JSON-RPC " + call.mcp.rpc : null,
+            ].filter(Boolean).join(" · ")}</small>}
             {job?.model && <small className="traceModel">{job.model.replace(/\.safetensors$/i, "")}</small>}
             {typeof count === "number" ? " · " + count : ""}
           </span>
