@@ -1,4 +1,8 @@
 {
+  "Use unique names and public HTTPS endpoints.": "Use nomes únicos e endereços HTTPS públicos.",
+  "MCP Servers": "Servidores MCP",
+  "Private to your account. Use /mcp in chat. Public HTTPS servers only.": "Somente sua conta tem acesso. Use /mcp no chat. Apenas servidores HTTPS públicos.",
+  "No enabled tools. Open Settings → MCP Servers.": "Nenhuma ferramenta ativa. Abra Configurações → Servidores MCP.",
   "Account unavailable or already updated.": "Conta indisponível ou já atualizada.",
   "Could not load users.": "Não foi possível carregar os usuários.",
   "Changes to accounts apply immediately. Disabling an account ends its sessions.": "As alterações nas contas são imediatas. Desativar uma conta encerra suas sessões.",
@@ -1384,7 +1388,7 @@
   "Use /mcp server/tool followed by a request or JSON arguments.": "Use /mcp servidor/ferramenta seguido de um pedido ou de argumentos JSON.",
   "Could not connect to MCP. Check the endpoint and bearer token.": "Falha na conexão MCP. Confira a URL e o token de acesso.",
   "Enter a server name and a valid HTTP or HTTPS endpoint.": "Informe o nome do servidor e uma URL HTTP ou HTTPS válida.",
-  "MCP servers": "Servidores MCP",
+  "Global MCP Servers": "Servidores MCP globais",
   "Add server": "Adicionar servidor",
   "Server name": "Nome do servidor",
   "Discover tools": "Descobrir ferramentas",

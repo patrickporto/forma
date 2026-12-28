@@ -14,7 +14,7 @@ export function isInstanceTab(tab: string | null): tab is InstanceTab {
   return instanceTabs.some((id) => id === tab);
 }
 export type SettingsTab =
-  "appearance" | "account" | "general" | "memory" | "skills" | InstanceTab;
+  "appearance" | "account" | "general" | "memory" | "skills" | "personal-mcp" | InstanceTab;
 export type WebView = {
   mode: "preview" | "code" | "split";
   mobile: boolean;
@@ -100,6 +100,7 @@ export function parseAddress(
     tab === "account" ||
     tab === "general" ||
     tab === "memory" ||
+    tab === "personal-mcp" ||
     tab === "skills" ||
     (admin && isInstanceTab(tab))
       ? tab

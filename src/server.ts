@@ -83,6 +83,7 @@ import {
   describeFailure,
 } from "./generation";
 import { artDirector } from "./image-direction";
+import {personal,personalView,personalSchema,resolvePersonal,savePersonal} from "./personal-mcp";
 import { discover, mcpCommand, runMcp } from "./mcp";
 import { mcpSchema, resolveMcp } from "./instance";
 import { classifyFailure } from "./response-failure";
@@ -1442,11 +1443,19 @@ const app = new Elysia({
       body: t.Object({ html: t.String({ maxLength: 300000 }) }),
     },
   )
-  .get("/mcp/tools", ({ user }) =>
-    user?.admin
-      ? config.mcp.flatMap((s) => s.tools.map((name) => s.name + "/" + name))
-      : new Response(tr("Access denied."), { status: 403 }),
-  )
+  .get("/mcp/personal",({user})=>user?personalView(user.id):new Response(tr("Access denied."),{status:403}))
+  .post("/mcp/personal",({user,body})=>user?(savePersonal(user.id,body)??new Response(tr("Use unique names and public HTTPS endpoints."),{status:400})):new Response(tr("Access denied."),{status:403}))
+  .post("/mcp/personal/discover",async({user,body})=>{
+    if(!user)return new Response(tr("Access denied."),{status:403})
+    const parsed=personalSchema.safeParse(body)
+    if(!parsed.success)return new Response(tr("Use unique names and public HTTPS endpoints."),{status:400})
+    try{return await discover(resolvePersonal(user.id,parsed.data),true)}
+    catch{return new Response(tr("Could not connect to MCP. Check the endpoint and bearer token."),{status:502})}
+  })
+  .get("/mcp/tools",({user})=>user?[
+    ...personal(user.id).flatMap(s=>s.tools.map(name=>"me:"+s.name+"/"+name)),
+    ...(user.admin?config.mcp.flatMap(s=>s.tools.map(name=>s.name+"/"+name)):[])
+  ]:new Response(tr("Access denied."),{status:403}))
   .post("/mcp/discover", async ({ user, body }) => {
     if (!user?.admin)
       return new Response(tr("Access denied."), { status: 403 });
@@ -2290,7 +2299,7 @@ const app = new Elysia({
           const creation:typeof body.creation=resume?.creation??body.creation;
           const mode=autonomy(owner);
           const mcp = resume ? null : text.trim().match(mcpCommand);
-          if (/^\/mcp(?:\s|$)/i.test(text.trim()) && !user?.admin)
+          if (/^\/mcp(?:\s|$)/i.test(text.trim()) && !user?.admin && !(user && mcp?.[1].startsWith("me:")))
             return new Response(tr("Access denied."), { status: 403 });
           if (body.editImage && (!image || creation || !text.trim()))
             return new Response(
@@ -3018,7 +3027,7 @@ const app = new Elysia({
                 yield* phase("mcp", "MCP · " + mcp[1] + "/" + mcp[2]);
                 try {
                   const result = await runMcp(
-                    mcp,
+                    mcp, user!,
                     titleModel,
                     controller.signal,
                     () =>

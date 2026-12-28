@@ -1,3 +1,4 @@
+import {PersonalMcp} from "./mcp-ui";
 import {InstanceStyles} from "./style-ui";
 import { ModelSelect } from "./model-select";
 import { copyValue } from "./clipboard";
@@ -181,6 +182,7 @@ export function Settings({
     { id: "general", label: tr("General"), icon: SlidersHorizontal },
     { id: "appearance", label: tr("Appearance"), icon: Palette },
     { id: "memory", label: tr("Memory"), icon: Brain },
+    ...(user?[{id:"personal-mcp" as const,label:tr("MCP Servers"),icon:Cable}]:[]),
     { id: "skills", label: tr("Skills"), icon: Blocks },
     { id: "account", label: tr("Account"), icon: CircleUserRound },
   ] as const;
@@ -190,7 +192,7 @@ export function Settings({
     { id: "comfyui", label: "ComfyUI", icon: Server },
     { id: "images", label: tr("Image generation"), icon: ImageIcon },
     { id: "retrieval", label: tr("Search and retrieval"), icon: Search },
-    { id: "mcp", label: tr("MCP servers"), icon: Cable },
+    { id: "mcp", label: tr("Global MCP Servers"), icon: Cable },
   ] as const;
   const groups = [
     { title: tr("Settings"), pages: categories },
@@ -265,7 +267,7 @@ export function Settings({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: quiet ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
       >
-        {active === "skills" ? (
+        {active==="personal-mcp" && user ? <PersonalMcp/> : active === "skills" ? (
           <Skills />
         ) : user?.admin && isInstanceTab(active) ? (
           active === "images" ? (

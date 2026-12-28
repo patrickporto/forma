@@ -148,7 +148,7 @@ try {
     p.getByRole("button", { name, exact: true }).first();
   await button("Settings").click();
   await button("Instance").click();
-  await p.getByText("MCP servers", { exact: true }).click();
+  await p.getByText("Global MCP Servers", { exact: true }).click();
   await button("Add server").click();
   await p.getByLabel("Server name", { exact: true }).fill(config.name);
   await p.getByLabel("Streamable HTTP", { exact: true }).fill(config.url);

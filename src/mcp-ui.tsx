@@ -13,11 +13,13 @@ type Definition = {
 };
 
 function Connection({
+  personal,
   server,
   hasKey,
   update,
   remove,
 }: {
+  personal?: boolean;
   server: McpServer;
   hasKey: boolean;
   update: (s: McpServer) => void;
@@ -30,11 +32,14 @@ function Connection({
     wait(true);
     report("");
     try {
-      const result = await fetch("/mcp/discover", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(server),
-      });
+      const result = await fetch(
+        personal ? "/mcp/personal/discover" : "/mcp/discover",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(server),
+        },
+      );
       if (!result.ok) throw Error(await result.text());
       list(await result.json());
     } catch (e) {
@@ -180,10 +185,12 @@ function Connection({
 }
 
 export function McpSettings({
+  personal,
   servers,
   configured,
   change,
 }: {
+  personal?: boolean;
   servers: McpServer[];
   configured: Record<string, boolean>;
   change: (items: McpServer[]) => void;
@@ -193,7 +200,9 @@ export function McpSettings({
     <>
       <p>
         {tr(
-          "Only administrators can use these tools. Type /mcp in chat to select a tool.",
+          personal
+            ? "Private to your account. Use /mcp in chat. Public HTTPS servers only."
+            : "Only administrators can use these tools. Type /mcp in chat to select a tool.",
         )}
       </p>
       <p>
@@ -202,6 +211,7 @@ export function McpSettings({
       {servers.map((s, i) => (
         <Connection
           key={generation + "-" + i}
+          personal={personal}
           server={s}
           hasKey={configured["mcp:" + s.name]}
           update={(server) =>
@@ -255,7 +265,7 @@ export function McpMenu({
       {!items
         ? tr("Loading…")
         : !items.length
-          ? tr("No enabled tools. Configure MCP in Settings → Instance.")
+          ? tr("No enabled tools. Open Settings → MCP Servers.")
           : items
               .filter((s) => s.toLowerCase().includes(filter))
               .map((s) => (
@@ -265,5 +275,76 @@ export function McpMenu({
                 </button>
               ))}
     </div>
+  );
+}
+
+export function PersonalMcp() {
+  const [data, set] = useState<{
+    servers: McpServer[];
+    configured: Record<string, boolean>;
+  }>();
+  const [busy, wait] = useState(false),
+    [error, report] = useState(""),
+    [dirty, mark] = useState(false),
+    [saved, notice] = useState(false);
+  async function sync(servers?: McpServer[]) {
+    wait(true);
+    report("");
+    try {
+      const r = await fetch(
+        "/mcp/personal",
+        servers
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(servers),
+            }
+          : { cache: "no-store" },
+      );
+      if (!r.ok) throw Error(await r.text());
+      set(await r.json());
+      mark(false);
+      notice(!!servers);
+    } catch (e) {
+      report(e instanceof Error ? e.message : tr("Connection failed."));
+    } finally {
+      wait(false);
+    }
+  }
+  useEffect(() => {
+    void sync();
+  }, []);
+  return (
+    <form
+      className="instanceForm"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!busy) void sync(data?.servers);
+      }}
+    >
+      <div className="instanceActions">
+        <span role="status">{error || (saved ? tr("Changes saved") : "")}</span>
+        <button className="dark" disabled={busy || (!!data && !dirty)}>
+          {busy
+            ? tr("Please wait…")
+            : data
+              ? tr("Save changes")
+              : tr("Refresh")}
+        </button>
+      </div>
+      {data && (
+        <fieldset disabled={busy}>
+          <McpSettings
+            personal
+            {...data}
+            change={(servers) => {
+              set({ ...data, servers });
+              mark(true);
+              notice(false);
+            }}
+          />
+        </fieldset>
+      )}
+    </form>
   );
 }

@@ -275,6 +275,19 @@ test("sessions, projects, revisions, retrieval, deletion and expiration", async 
     expect((await transition("enable")).ok).toBe(true);
     expect((await manage("workspace",undefined,sessionCookie)).status).toBe(401);
     expect((await auth("login")).ok).toBe(true);
+    const loggedIn=(await auth("login")).headers.get("set-cookie")!.split(";")[0];
+    const connection={name:"books",url:"https://example.org/mcp",key:crypto.randomUUID(),tools:["find"]};
+    expect((await a("mcp/personal")).status).toBe(403);
+    for(const url of ["http://example.org","https://127.0.0.1","https://169.254.169.254"])
+      expect((await manage("mcp/personal",[{...connection,url}],loggedIn)).status).toBe(400);
+    const savedServers=await manage("mcp/personal",[connection],loggedIn);
+    expect(savedServers.ok).toBe(true);
+    expect(await savedServers.text()).not.toContain(connection.key);
+    expect(await (await manage("mcp/tools",undefined,loggedIn)).json()).toEqual(["me:books/find"]);
+    expect(await (await manage("mcp/tools")).json()).toEqual([]);
+    expect((await manage("mcp/discover",connection,loggedIn)).status).toBe(403);
+    expect((await manage("mcp/personal",[],loggedIn)).ok).toBe(true);
+    expect(await (await manage("mcp/tools",undefined,loggedIn)).json()).toEqual([]);
     expect((await manage("instance",{registration:false})).ok).toBe(true);
     expect(
       (

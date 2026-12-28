@@ -1,11 +1,17 @@
+import { personal, personalFetch } from "./personal-mcp";
 import { createMCPClient } from "@ai-sdk/mcp";
 import { generateText, tool, jsonSchema, type LanguageModel } from "ai";
 import { config, type McpServer } from "./instance";
 import { tr } from "./i18n";
 
-export const mcpCommand = /^\/mcp\s+([\w-]+)\/([\w.-]+)(?:\s+([\s\S]*))?$/i;
+export const mcpCommand =
+  /^\/mcp\s+((?:me:)?[\w-]+)\/([\w.-]+)(?:\s+([\s\S]*))?$/i;
 
-async function connect(server: McpServer, signal: AbortSignal) {
+async function connect(
+  server: McpServer,
+  signal: AbortSignal,
+  privateTool = false,
+) {
   return createMCPClient({
     name: "Forma",
     maxRetries: 0,
@@ -16,7 +22,7 @@ async function connect(server: McpServer, signal: AbortSignal) {
       headers: server.key ? { Authorization: "Bearer " + server.key } : {},
       fetch: Object.assign(
         (url: Parameters<typeof fetch>[0], init?: RequestInit) =>
-          fetch(url, {
+          (privateTool ? personalFetch : fetch)(url, {
             ...init,
             redirect: "error",
             signal: AbortSignal.any([
@@ -49,9 +55,9 @@ async function definitions(client: Client, signal: AbortSignal) {
   throw Error("Pagination limit");
 }
 
-export async function discover(server: McpServer) {
+export async function discover(server: McpServer, privateTool = false) {
   const signal = AbortSignal.timeout(15000);
-  const client = await connect(server, signal);
+  const client = await connect(server, signal, privateTool);
   try {
     return (await definitions(client, signal)).map((t) => ({
       name: t.name,
@@ -66,14 +72,20 @@ export async function discover(server: McpServer) {
 
 export async function runMcp(
   match: RegExpMatchArray,
+  account: { id: string; admin: number },
   model: LanguageModel,
   abort: AbortSignal,
   claim: () => boolean,
   inspect?: (keys: string[]) => void,
 ) {
   const [, name, requested, input = ""] = match;
-  const server = config.mcp.find(
-    (s) => s.name === name && s.tools.includes(requested),
+  const privateTool = name.startsWith("me:");
+  const available = () =>
+    privateTool ? personal(account.id) : account.admin ? config.mcp : [];
+  const server = available().find(
+    (s) =>
+      s.name === (privateTool ? name.slice(3) : name) &&
+      s.tools.includes(requested),
   );
   if (!server)
     throw Error(
@@ -82,7 +94,7 @@ export async function runMcp(
       ),
     );
   const signal = AbortSignal.any([abort, AbortSignal.timeout(60000)]);
-  const client = await connect(server, signal);
+  const client = await connect(server, signal, privateTool);
   try {
     const definition = (await definitions(client, signal)).find(
       (t) => t.name === requested,
@@ -141,7 +153,16 @@ export async function runMcp(
         throw Error(tr("Invalid tool arguments"));
       args = call.input as Record<string, unknown>;
     }
-    if (!config.mcp.includes(server) || signal.aborted)
+    if (
+      !available().some(
+        (s) =>
+          s.name === server.name &&
+          s.url === server.url &&
+          s.key === server.key &&
+          s.tools.includes(requested),
+      ) ||
+      signal.aborted
+    )
       throw Error("Configuration changed");
     if (!readOnly && !claim())
       throw Error(

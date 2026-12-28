@@ -99,7 +99,7 @@ export let config = defaults;
 const secrets = ["llmKey", "comfyKey", "embeddingKey", "webKey"] as const;
 const keyPath = "data/instance.key";
 let db: Database;
-function encrypt(value: string) {
+export function encrypt(value: string) {
   if (!existsSync(keyPath))
     writeFileSync(keyPath, randomBytes(32), { flag: "wx", mode: 0o600 });
   const iv = randomBytes(12),
@@ -107,7 +107,7 @@ function encrypt(value: string) {
   const data = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), data]).toString("base64");
 }
-function decrypt(value: string) {
+export function decrypt(value: string) {
   const b = Buffer.from(value, "base64");
   const cipher = createDecipheriv(
     "aes-256-gcm",

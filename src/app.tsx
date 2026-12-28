@@ -2039,11 +2039,11 @@ function App({
       !reply &&
       !retry &&
       /^\/mcp(?:\s|$)/i.test(draft.trim()) &&
-      (!user?.admin || !/^\/mcp\s+[\w-]+\/[\w.-]+/i.test(draft.trim()))
+      (!user || !/^\/mcp\s+(?:me:)?[\w-]+\/[\w.-]+/i.test(draft.trim()))
     ) {
       void showError(
         Error(
-          user?.admin
+          user
             ? tr(
                 "Use /mcp server/tool followed by a request or JSON arguments.",
               )
@@ -3645,7 +3645,7 @@ function App({
                     />
                   )}
                 </AnimatePresence>
-                {user?.admin &&
+                {user &&
                   !creation &&
                   !mask &&
                   /^\/mcp(?:\s+[^\s]*)?$/i.test(draft) && (
