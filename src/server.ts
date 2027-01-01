@@ -136,7 +136,7 @@ import {
 } from "./memory";
 import { deleteItem } from "./deletion";
 import { drive, mutateDrive } from "./drive";
-import { ratios, styles } from "./image-options";
+import { ratios, styles, repeatModels } from "./image-options";
 import {
   citationRecord,
   verifyCitation,
@@ -272,6 +272,8 @@ function add(
 }
 const margin = z.number().int().min(0).max(8192);
 const studioRequest = z.object({
+  replacements: z.array(z.string().max(512)).max(4).optional(),
+  model: z.string().min(1).max(512).optional(),
   chat: z.string().uuid(),
   image: z.string().uuid(),
   mask: z.string().uuid().optional(),
@@ -1337,6 +1339,21 @@ const app = new Elysia({
         const recipe = JSON.parse(original.task);
         if (recipe.detached) return missing();
         task = recipe;
+        const model = parsed.data.model;
+        if (model && model !== (task.profile?.model ?? task.executedModel)) {
+          const list = await catalog();
+          if (!repeatModels(task, list.models).some(m => m.id === model))
+            return new Response(tr("Image tool unavailable"), { status: 422 });
+          const source = task.profile?.loras ?? [];
+          const replacements = parsed.data.replacements ?? [];
+          if (replacements.length && replacements.length !== source.length)
+            return new Response(tr("Invalid image settings."), { status: 422 });
+          const loras = replacements.flatMap((name, i) =>
+            name ? [{ name, strength: source[i].strength }] : [],
+          );
+          validateProfile({ model, loras }, list);
+          task.profile = { model, loras };
+        }
         delete task.executedModel;
         delete task.renderMs;
         if (parsed.data.variation) task.variationRoot ??= original.id;

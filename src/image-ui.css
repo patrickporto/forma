@@ -900,3 +900,7 @@ dialog.modelLibrary header button {
   .imageProgress > .activityShortcut:active {scale:.93}
   .imageProgress > .activityShortcut .activityPulse path {animation:barBeat 1.35s ease-in-out infinite}
 }
+.repeatPanel { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; padding:14px; margin:8px 0; border:1px solid #8885; border-radius:16px; min-width:0; }
+.repeatPanel button { padding:9px 14px; border-radius:20px; }
+.repeatModel { display:grid; gap:6px; width:100%; min-width:0; font-size:14px; }
+.repeatModel select { width:100%; min-width:0; padding:10px; border-radius:10px; background:inherit; color:inherit; border:1px solid #8886; }

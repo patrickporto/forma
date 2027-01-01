@@ -2542,9 +2542,9 @@ function App({
               edit={() => open(r)}
               prompt={r.role === "assistant" ? r.body : undefined}
               recipe={recipe}
-              regenerate={async (seed) => {
+              regenerate={async (seed, choice) => {
                 const result = await post("/studio/run", {
-                  chat: r.chat, image: r.image, action: "repeat", seed, variation: true,
+                  chat: r.chat, image: r.image, action: "repeat", seed, ...choice, variation: true,
                 });
                 selectImageVersion(old => ({...old, [root]: result.id}));
                 await refresh();

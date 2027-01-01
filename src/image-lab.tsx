@@ -1,3 +1,4 @@
+import { RepeatModel, type RepeatChoice } from "./repeat-model";
 import {ReferencePicker} from "./reference-picker";
 import { palette } from "./palette";
 import { createPortal } from "react-dom";
@@ -180,6 +181,8 @@ export function ImageLab({
     [add, combine] = useState(true);
   const [label, name] = useState(""),
     [drafts, setDrafts] = useState<Record<string, string>>({}),
+    [repeatModel, setRepeatModel] = useState<RepeatChoice>({}),
+    [models, setModels] = useState<import("./image-options").ImageCatalog["models"]>([]),
     [repeat, edit] = useState(task?.prompt ?? "");
   const prompt = panel ? (drafts[panel] ?? "") : "";
   const describe = (text: string) => {
@@ -248,7 +251,7 @@ export function ImageLab({
     if (shown)
       fetch("/image-models")
         .then((r) => r.json())
-        .then((r) => cap(r.studio))
+        .then((r) => {cap(r.studio); setModels(r.models)})
         .catch(() => fail(tr("Could not load ComfyUI models.")));
   }, [shown]);
   async function act(work: () => Promise<void>, keepOpen = false) {
@@ -978,6 +981,7 @@ export function ImageLab({
                         .map((l) => l.name + " × " + l.strength)
                         .join(", ")}
                     </small>
+                    {!task.plate && !task.selection && <RepeatModel task={task} models={models} value={repeatModel} change={setRepeatModel} />}
                     <textarea
                       value={repeat}
                       onChange={(e) => edit(e.target.value)}
@@ -994,6 +998,7 @@ export function ImageLab({
                         act(() =>
                           run({
                             action: "repeat",
+                            ...repeatModel,
                             prompt: repeat,
                             count: params.count,
                             seed: params.seed,

@@ -83,3 +83,15 @@ export function downloadSizes(width: number, height: number) {
     })
     .sort((a, b) => a.width - b.width);
 }
+
+export function repeatModels(task: import("./images").Task, models: ImageCatalog["models"]) {
+  if (task.selection || task.plate || task.cutout || task.composite || task.op === "upscale_image") return [];
+  const refs = task.references?.length ?? 0;
+  return models.filter(({id, family, kreaEdit}) => {
+    if (id === (task.profile?.model ?? task.executedModel)) return false;
+    if (task.guide) return family === "sdxl";
+    if (family === "qwen") return true;
+    if (family === "sdxl" || task.op === "generate_image") return !refs;
+    return task.op === "edit_image" && (refs === 1 ? !!kreaEdit?.identity : !refs && !!(kreaEdit?.general || kreaEdit?.identity));
+  });
+}

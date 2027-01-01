@@ -35,6 +35,7 @@ const fake = Bun.serve({
           "AshenCanvasKrea2.safetensors",
           "InkKrea2.safetensors",
           "qwen_image_2.1_portrait.safetensors",
+          "qwen2.1_AshenCanvas.safetensors",
           "video.safetensors",
         ]),
         UpscaleModelLoader: weights("model_name", [
@@ -170,7 +171,8 @@ try {
   for (const page of [p, g]) page.setDefaultTimeout(4000);
   const password = crypto.randomUUID();
   async function submit(page: typeof p, email: string) {
-    if (await page.locator("[name=name]").count()) await page.fill("[name=name]", "Test User");
+    if (await page.locator("[name=name]").count())
+      await page.fill("[name=name]", "Test User");
     await page.fill("[name=email]", email);
     await page.fill("[name=password]", password);
     if (await page.locator("[name=confirm]").count())
@@ -216,6 +218,7 @@ try {
   await screen(750, 0);
   assert.equal(await field.inputValue(), "Draft");
   await field.fill("");
+  await p.locator(".createMedia").first().click();
   await btn("Create image").click();
   await btn("Image model and LoRAs").click();
   await p
@@ -229,113 +232,147 @@ try {
     await btn("Image model and LoRAs").innerText(),
     /Krea 2 Turbo.*1 LoRA/,
   );
-  await btn("Exit image mode").click();
-  await p.goto(base + "?settings=general");
-  await btn("Image model and LoRAs").click();
-  await p
-    .getByText(/Krea 2 Turbo · FP8/)
-    .first()
-    .click();
-  await p.getByRole("checkbox", { name: /AshenCanvas/ }).check();
-  await btn("Save as default").click();
-  await p.locator(".modelLibrary[open]").waitFor({ state: "hidden" });
-  const settings = await (await p.request.get(base + "image-models")).json();
-  assert.match(settings.profile.model, /krea2/);
-  assert.equal(settings.profile.loras[0].strength, 0.8);
-  assert.equal(
-    (
-      await p.request.post(base + "image-preferences", {
-        data: {
-          model: settings.profile.model,
-          loras: [{ name: "invalid", strength: 1 }],
-        },
-      })
-    ).status(),
-    400,
-  );
-  await btn("Automatic selection").click();
-  const dialog = p.locator(".routeDialog[open]");
-  const qwen = settings.models.find((m: any) => m.family === "qwen");
-  await dialog.locator("select").selectOption(qwen.id);
-  await dialog.locator("summary").first().click();
-  await dialog.getByRole("checkbox", { name: /portrait/ }).check();
-  await dialog.locator("textarea").first().fill("Portrait retouching");
-  for (const [label, context] of [
-    ["Qwen", "Photographs"],
-    ["Krea", "Painting"],
-  ]) {
-    const card = dialog.locator(".routeModel").filter({ hasText: label });
-    await card.locator("input[type=checkbox]").first().check();
-    await card.locator("textarea").first().fill(context);
-    if (label === "Krea") {
-      await card.locator("summary").click();
-      for (const row of await card.locator(".routeAdapter").all()) {
-        await row.locator("input[type=checkbox]").check();
-        await row.locator("textarea").fill("Inked art");
+  if (process.argv.includes("--repeat")) {
+    await field.fill("Illustration");
+    await btn("Generate image").click();
+    await btn("Regenerate with a new seed").waitFor({ timeout: 15000 });
+    const { events } = await (await p.request.get(base + "workspace")).json();
+    const { image: id, chat } = events.find((e: any) => e.image);
+    const settings = await (await p.request.get(base + "image-models")).json();
+    const qwen = settings.models.find((m: any) => m.family === "qwen");
+    await btn("Regenerate with a new seed").click();
+    await p.locator(".repeatPanel select").first().selectOption(qwen.id);
+    const replacement = p.locator(".repeatPanel select").nth(1);
+    assert.equal(await replacement.inputValue(), "");
+    assert.match(await replacement.innerText(), /Similar name/);
+    await replacement.selectOption("qwen2.1_AshenCanvas.safetensors");
+    await p.locator(".repeatPanel .dark").click();
+    for (let i = 0; i < 90 && graphs.length < 2; i++) await Bun.sleep(100);
+    assert.equal(graphs[1]["1"].inputs.unet_name, qwen.id);
+    assert.equal(graphs[1]["20"].inputs.lora_name, "qwen2.1_AshenCanvas.safetensors");
+    assert.equal(graphs[1]["20"].inputs.strength_model, graphs[0]["20"].inputs.strength_model);
+    console.log("switch OK");
+    const repeat = {
+      chat,
+      image: id,
+      action: "repeat",
+      seed: 888,
+      variation: true,
+    };
+    const invalid = await p.request.post(base + "studio/run", {
+      data: { ...repeat, model: "missing-model" },
+    });
+    assert.equal(invalid.status(), 422);
+  } else {
+    await btn("Exit image mode").click();
+    await p.goto(base + "?settings=general");
+    await btn("Image model and LoRAs").click();
+    await p
+      .getByText(/Krea 2 Turbo · FP8/)
+      .first()
+      .click();
+    await p.getByRole("checkbox", { name: /AshenCanvas/ }).check();
+    await btn("Save as default").click();
+    await p.locator(".modelLibrary[open]").waitFor({ state: "hidden" });
+    const settings = await (await p.request.get(base + "image-models")).json();
+    assert.match(settings.profile.model, /krea2/);
+    assert.equal(settings.profile.loras[0].strength, 0.8);
+    assert.equal(
+      (
+        await p.request.post(base + "image-preferences", {
+          data: {
+            model: settings.profile.model,
+            loras: [{ name: "invalid", strength: 1 }],
+          },
+        })
+      ).status(),
+      400,
+    );
+    await btn("Automatic selection").click();
+    const dialog = p.locator(".routeDialog[open]");
+    const qwen = settings.models.find((m: any) => m.family === "qwen");
+    await dialog.locator("select").selectOption(qwen.id);
+    await dialog.locator("summary").first().click();
+    await dialog.getByRole("checkbox", { name: /portrait/ }).check();
+    await dialog.locator("textarea").first().fill("Portrait retouching");
+    for (const [label, context] of [
+      ["Qwen", "Photographs"],
+      ["Krea", "Painting"],
+    ]) {
+      const card = dialog.locator(".routeModel").filter({ hasText: label });
+      await card.locator("input[type=checkbox]").first().check();
+      await card.locator("textarea").first().fill(context);
+      if (label === "Krea") {
+        await card.locator("summary").click();
+        for (const row of await card.locator(".routeAdapter").all()) {
+          await row.locator("input[type=checkbox]").check();
+          await row.locator("textarea").fill("Inked art");
+        }
       }
     }
+    await p.screenshot({ path: "/tmp/image-routing.png" });
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await dialog.waitFor({ state: "hidden" });
+    const routes = (await (await p.request.get(base + "image-models")).json())
+      .routing;
+    assert.equal(routes.generation.length, 2);
+    assert.equal(routes.editing.model, qwen.id);
+    assert.equal(
+      (
+        await p.request.post(base + "image-routing", {
+          data: { ...routes, editing: routes.generation[1] },
+        })
+      ).status(),
+      400,
+    );
+    await btn("Close settings").click();
+    await p.locator(".createMedia").first().click();
+    await btn("Create image").click();
+    await btn("Batch · 1").click();
+    await p.locator(".labDialog[open] input[inputmode=numeric]").fill("777");
+    await btn("Done").click();
+    await field.fill("Illustration");
+    await btn("Generate image").click();
+    await btn("Open in canvas").click({ timeout: 10000 });
+    assert.equal(
+      graphs[0]["21"].inputs.lora_name,
+      settings.profile.loras[0].name,
+    );
+    assert.equal(graphs[0]["5"].inputs.seed, 777);
+    assert.equal(graphs[0]["1"].inputs.unet_name, settings.profile.model);
+    assert.equal(graphs[0]["20"].inputs.lora_name, "InkKrea2.safetensors");
+    assert.deepEqual(graphs[0]["5"].inputs.model, ["21", 0]);
+    await btn("Upscale").click();
+    await p.getByRole("button", { name: /RealESRGAN.*2×/ }).click();
+    await btn("Compare").waitFor({ timeout: 10000 });
+    assert.equal(graphs[1]["2"].class_type, "ImageUpscaleWithModel");
+    assert.equal(graphs[1]["6"].inputs.width, 128);
+    assert.equal(graphs[1]["6"].inputs.height, 128);
+    await p.screenshot({ path: "/tmp/scaled-result.png" });
+    const { events } = await (await p.request.get(base + "workspace")).json();
+    const { image: id, chat } = events.find((event: any) => event.image);
+    const edit = await p.request.post(base + "image-edits", {
+      data: { image: id, chat, instruction: "Portrait retouching" },
+    });
+    assert.equal(edit.status(), 200, await edit.text());
+    for (let i = 0; i < 60 && graphs.length < 3; i++) await Bun.sleep(100);
+    assert.equal(requests.at(-1).request.sourceImage, "Illustration");
+    assert.equal(graphs[2]["1"].inputs.unet_name, qwen.id);
+    assert.equal(graphs[2]["20"].inputs.lora_name, qwen.loras[0]);
+    const batch = await p.request.post(base + "studio/run", {
+      data: { chat, image: id, action: "repeat", seed: 777, count: 2 },
+    });
+    assert.equal(batch.status(), 200, await batch.text());
+    for (let i = 0; i < 90 && graphs.length < 5; i++) await Bun.sleep(100);
+    assert.deepEqual(
+      graphs.slice(3).map((g) => g["5"].inputs.seed),
+      [777, 778],
+    );
+    assert.deepEqual(graphs[0], graphs[3]);
+    console.log(
+      "Keyboard, image preferences, LoRA queue, upscale and versions OK",
+    );
   }
-  await p.screenshot({ path: "/tmp/image-routing.png" });
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await dialog.waitFor({ state: "hidden" });
-  const routes = (await (await p.request.get(base + "image-models")).json())
-    .routing;
-  assert.equal(routes.generation.length, 2);
-  assert.equal(routes.editing.model, qwen.id);
-  assert.equal(
-    (
-      await p.request.post(base + "image-routing", {
-        data: { ...routes, editing: routes.generation[1] },
-      })
-    ).status(),
-    400,
-  );
-  await btn("Close settings").click();
-  await btn("Create image").click();
-  await btn("Batch · 1").click();
-  await p.locator(".labDialog[open] input[inputmode=numeric]").fill("777");
-  await btn("Done").click();
-  await field.fill("Illustration");
-  await btn("Generate image").click();
-  await btn("Open in canvas").click({ timeout: 10000 });
-  assert.equal(
-    graphs[0]["21"].inputs.lora_name,
-    settings.profile.loras[0].name,
-  );
-  assert.equal(graphs[0]["5"].inputs.seed, 777);
-  assert.equal(graphs[0]["1"].inputs.unet_name, settings.profile.model);
-  assert.equal(graphs[0]["20"].inputs.lora_name, "InkKrea2.safetensors");
-  assert.deepEqual(graphs[0]["5"].inputs.model, ["21", 0]);
-  await btn("Upscale").click();
-  await p.getByRole("button", { name: /RealESRGAN.*2×/ }).click();
-  await btn("Compare").waitFor({ timeout: 10000 });
-  assert.equal(graphs[1]["2"].class_type, "ImageUpscaleWithModel");
-  assert.equal(graphs[1]["6"].inputs.width, 128);
-  assert.equal(graphs[1]["6"].inputs.height, 128);
-  await p.screenshot({ path: "/tmp/scaled-result.png" });
-  const { events } = await (await p.request.get(base + "workspace")).json();
-  const { image: id, chat } = events.find((event: any) => event.image);
-  const edit = await p.request.post(base + "image-edits", {
-    data: { image: id, chat, instruction: "Portrait retouching" },
-  });
-  assert.equal(edit.status(), 200, await edit.text());
-  for (let i = 0; i < 60 && graphs.length < 3; i++) await Bun.sleep(100);
-  assert.equal(requests.at(-1).request.sourceImage, "Illustration");
-  assert.equal(graphs[2]["1"].inputs.unet_name, qwen.id);
-  assert.equal(graphs[2]["20"].inputs.lora_name, qwen.loras[0]);
-  const batch = await p.request.post(base + "studio/run", {
-    data: { chat, image: id, action: "repeat", seed: 777, count: 2 },
-  });
-  assert.equal(batch.status(), 200, await batch.text());
-  for (let i = 0; i < 90 && graphs.length < 5; i++) await Bun.sleep(100);
-  assert.deepEqual(
-    graphs.slice(3).map((g) => g["5"].inputs.seed),
-    [777, 778],
-  );
-  assert.deepEqual(graphs[0], graphs[3]);
-  console.log(
-    "Keyboard, image preferences, LoRA queue, upscale and versions OK",
-  );
 } finally {
   fake.stop();
   server.kill();

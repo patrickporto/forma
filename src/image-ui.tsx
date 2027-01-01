@@ -1,3 +1,4 @@
+import { RepeatModel, type RepeatChoice } from "./repeat-model";
 import {ReferenceButton} from "./reference-picker";
 import {PresetChoices,useStyles} from "./style-ui";
 import {blend} from "./style-presets";
@@ -196,10 +197,10 @@ export function Picture({
   activity,
   regenerate,
 }: {
-  saveStyle?:()=>void;
+  saveStyle?: () => void;
   activity?: React.ReactNode;
   recipe?: import("./images").Task;
-  regenerate: (seed: number) => Promise<void>;
+  regenerate: (seed: number, model: RepeatChoice) => Promise<void>;
   imageId: string;
   edit: () => void;
   prompt?: string;
@@ -207,6 +208,8 @@ export function Picture({
   const quiet = useQuiet();
   const [copied, copy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [choosing, choose] = useState(false);
+  const [model, setModel] = useState<RepeatChoice>({});
   const canRepeat =
     recipe &&
     recipe.op !== "upscale_image" &&
@@ -245,7 +248,15 @@ export function Picture({
           <Brush />
           <span>{tr("Edit image")}</span>
         </button>
-        {saveStyle&&canRepeat&&<button title={tr("Save as style")} aria-label={tr("Save as style")} onClick={saveStyle}><Palette/></button>}
+        {saveStyle && canRepeat && (
+          <button
+            title={tr("Save as style")}
+            aria-label={tr("Save as style")}
+            onClick={saveStyle}
+          >
+            <Palette />
+          </button>
+        )}
         {canRepeat && (
           <motion.button
             type="button"
@@ -254,18 +265,10 @@ export function Picture({
             disabled={submitting}
             aria-busy={submitting}
             whileTap={quiet ? undefined : { scale: 0.9 }}
-            onClick={async () => {
-              setSubmitting(true);
-              const seed = Math.floor(Math.random() * 1e12);
-              try {
-                await regenerate(
-                  seed === recipe.seed ? (seed + 1) % 1e12 : seed,
-                );
-              } catch (error) {
-                void showError(error);
-              } finally {
-                setSubmitting(false);
-              }
+            aria-expanded={choosing}
+            onClick={() => {
+              setModel({});
+              choose(!choosing);
             }}
           >
             <RefreshCw />
@@ -291,6 +294,41 @@ export function Picture({
         <ImageDownload id={imageId} />
         {activity}
       </div>
+      {choosing && canRepeat && (
+        <fieldset
+          className="repeatPanel"
+          disabled={submitting}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") choose(false);
+          }}
+        >
+          <RepeatModel task={recipe} value={model} change={setModel} />
+          <button type="button" onClick={() => choose(false)}>
+            {tr("Cancel")}
+          </button>
+          <button
+            type="button"
+            className="dark"
+            onClick={async () => {
+              setSubmitting(true);
+              const seed = Math.floor(Math.random() * 1e12);
+              try {
+                await regenerate(
+                  seed === recipe.seed ? (seed + 1) % 1e12 : seed,
+                  model,
+                );
+                choose(false);
+              } catch (error) {
+                void showError(error);
+              } finally {
+                setSubmitting(false);
+              }
+            }}
+          >
+            {tr("Regenerate")}
+          </button>
+        </fieldset>
+      )}
     </div>
   );
 }
