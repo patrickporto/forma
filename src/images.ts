@@ -397,12 +397,29 @@ export async function workflow(
     return studioGraph(task, name, width, height, list);
   const profile = task.op === "upscale_image" ? undefined : task.profile;
   const model = profile && list ? validateProfile(profile, list) : undefined;
-  if (model?.family === "krea2" && task.op !== "generate_image")
-    throw Error(tr("This model only supports generation."));
   let graph: string = task.op;
-  if (task.op === "generate_image" && model?.family === "krea2")
+  let editLora: string | undefined, boost: number | undefined;
+  if (model?.family === "krea2" && task.op === "edit_image") {
+    const adapters = model.kreaEdit;
+    const mode = profile?.kreaEdit?.mode ?? "auto";
+    const identity =
+      mode === "identity" ||
+      (mode === "auto" &&
+        !!adapters?.identity &&
+        (!adapters.general ||
+          refs.length === 1 ||
+          /\b(identity|identidade|likeness|same person|mesma pessoa|mesmo rosto|same face)\b/i.test(
+            task.prompt,
+          )));
+    editLora = identity ? adapters?.identity : adapters?.general;
+    if (!editLora || !name || refs.length > 1 || (refs.length && !identity))
+      throw Error(tr("Image tool unavailable"));
+    boost = profile?.kreaEdit?.boost ?? (identity ? 2 : 4);
+    graph = "edit_krea2";
+  } else if (model?.family === "krea2") {
+    if (task.op !== "generate_image") throw Error(tr("Image tool unavailable"));
     graph = "generate_krea2";
-  else if (
+  } else if (
     task.op !== "upscale_image" &&
     (model ? model.family === "sdxl" : !!checkpoint)
   )
@@ -417,6 +434,8 @@ export async function workflow(
     $width: width,
     $height: height,
     $image: name,
+    $editLora: editLora,
+    $boost: boost,
     $prompt: referencePrompt(task.bindings,task.imageId ? 1 : 0) +
       (task.referenceMode
         ? "Use reference image 1 only for " +
@@ -464,7 +483,17 @@ export async function workflow(
       };
       current = id;
     }
-    prompt["5"].inputs.model = [current, 0];
+    prompt[editLora ? "edit" : "5"].inputs.model = [current, 0];
+  }
+  if (editLora && refs.length) {
+    prompt.subject = { class_type: "LoadImage", inputs: { image: refs[0] } };
+    prompt["2"].inputs.image_b = ["subject", 0];
+    Object.assign(prompt.patch.inputs, {
+      source_image_b: ["subject", 0],
+      ref_position: "beside (right of target)",
+      ref_boost_a: 1,
+    });
+    return prompt;
   }
   guideGraph(prompt, task, refs, list);
   return prompt;

@@ -12,7 +12,16 @@ const rule = z.object({
 });
 export const routingSchema = z.object({
   generation: z.array(rule.extend({ context })).max(12),
-  editing: rule.nullable(),
+  editing: rule
+    .extend({
+      kreaEdit: z
+        .object({
+          mode: z.enum(["auto", "general", "identity"]),
+          boost: z.number().min(0).max(8).optional(),
+        })
+        .optional(),
+    })
+    .nullable(),
 });
 export function validateRouting(
   routes: z.infer<typeof routingSchema>,
@@ -24,12 +33,40 @@ export function validateRouting(
   )
     throw Error(tr("Invalid image settings."));
   for (const r of routes.generation) validateProfile(r, catalog);
+  if (!routes.editing) return;
+  const editor = validateProfile(routes.editing, catalog);
+  const mode = routes.editing.kreaEdit?.mode ?? "auto";
   if (
-    routes.editing &&
-    validateProfile(routes.editing, catalog).family === "krea2"
+    editor.family === "krea2" &&
+    (!editor.kreaEdit || (mode !== "auto" && !editor.kreaEdit[mode]))
   )
-    throw Error(tr("This model only supports generation."));
+    throw Error(tr("Model or LoRA unavailable. Review your image settings."));
+  if (editor.family !== "krea2" && routes.editing.kreaEdit)
+    throw Error(tr("Invalid image settings."));
 }
+// A Krea edit accepts a scene plus one subject. Masks and larger sets use Qwen.
+export function compatibleEdit(
+  profile: ImageProfile | undefined,
+  catalog: ImageCatalog,
+  op: string,
+  references = 0,
+): ImageProfile | undefined {
+  const editor = catalog.models.find((m) => m.id === profile?.model);
+  if (
+    op === "edit_image" &&
+    editor?.kreaEdit &&
+    (!references ||
+      (references === 1 &&
+        editor.kreaEdit.identity &&
+        profile?.kreaEdit?.mode !== "general"))
+  )
+    return profile;
+  if (!references && editor?.family !== "krea2") return profile;
+  const qwen = catalog.models.find((m) => m.family === "qwen");
+  if (!qwen) throw Error(tr("Image tool unavailable"));
+  return profile?.model === qwen.id ? profile : { model: qwen.id, loras: [] };
+}
+
 const selection = z.object({
   model: z.number().int(),
   loras: z.array(z.number().int()).max(4),
@@ -70,8 +107,10 @@ export async function chooseProfile(
   signal?: AbortSignal,
 ): Promise<ImageProfile | undefined> {
   if (!rules.length) return;
+  const edit =
+    editing && rules[0].kreaEdit ? { kreaEdit: rules[0].kreaEdit } : {};
   if (editing && !rules[0].loras.length)
-    return { model: rules[0].model, loras: [] };
+    return { ...edit, model: rules[0].model, loras: [] };
   const tokens = words(
     [request.instruction, request.prompt, request.sourceImage].join(" "),
   );
@@ -126,6 +165,7 @@ export async function chooseProfile(
   const chosen = rules[index];
   if (!chosen) return;
   return {
+    ...edit,
     model: chosen.model,
     loras: [...new Set(indices)].flatMap((i) => {
       const l = chosen.loras[i];

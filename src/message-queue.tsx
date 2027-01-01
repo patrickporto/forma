@@ -16,6 +16,7 @@ export function MessageQueue({
   items,
   paused,
   toggle,
+  edit,
   promote,
   remove,
 }: {
@@ -23,6 +24,7 @@ export function MessageQueue({
   items: { id: string; text: string }[];
   paused: boolean;
   toggle: () => void;
+  edit: (id: string, text: string) => void;
   promote: (id: string) => void;
   remove: (id: string) => void;
 }) {
@@ -91,6 +93,17 @@ export function MessageQueue({
                     >
                       <b>{index + 1}</b>
                       <span>{item.text}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={tr("Edit")}
+                      title={tr("Edit")}
+                      onClick={() => {
+                        const next = prompt(tr("Edit"), item.text)?.trim();
+                        if (next && next.length <= 30000) edit(item.id, next);
+                      }}
+                    >
+                      ✎
                     </button>
                     {index > 0 && (
                       <button

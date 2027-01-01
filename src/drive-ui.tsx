@@ -941,7 +941,10 @@ export function Drive({
                               "application/x-forma",
                               (checked ? selected : [i.id]).join(","),
                             );
-                            e.dataTransfer.effectAllowed = "move";
+                            if(i.kind==="file"&&(!checked||selected.length===1)){
+                              e.dataTransfer.setData("application/x-forma-file",i.id);
+                              e.dataTransfer.effectAllowed="copyMove";
+                            }else e.dataTransfer.effectAllowed = "move";
                           }}
                         >
                           <div className="tileHead">

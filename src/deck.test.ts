@@ -62,3 +62,39 @@ test("PowerPoint export contains editable slide text and notes", async () => {
     await archive.file("ppt/notesSlides/notesSlide1.xml")!.async("string"),
   ).toContain("Intro notes");
 });
+
+import { fragments, ornaments } from "./deck-design";
+test("visual layouts preserve editable data and fall back for dense text", async () => {
+  const data = composeDeck({
+    action: "create",
+    title: "Example",
+    slides: [
+      { title: "Cities", body: "Pilot" },
+      { title: "Outcomes", body: "12 | districts\n24 km | routes" },
+      { title: "Process", body: "1. Listen\n2. Test\n3. Review" },
+    ],
+  });
+  const [cover, metrics, steps] = data.slides;
+  expect(ornaments(data, cover).length).toBeGreaterThan(1);
+  expect(metrics.layout).toBe("metrics");
+  expect(steps.layout).toBe("steps");
+  for (const s of [metrics, steps]) {
+    const body = s.items[1];
+    const parts = fragments(data, s, body);
+    expect(parts.length).toBeGreaterThan(1);
+    for (const p of parts) {
+      expect(p.x + p.w).toBeLessThanOrEqual(body.x + body.w + 0.01);
+      expect(p.y + p.h).toBeLessThanOrEqual(body.y + body.h);
+    }
+  }
+  const long = { ...steps.items[1], text: "Short\n" + "long ".repeat(250) };
+  expect(fragments(data, steps, long)).toEqual([long]);
+  const zip = await JSZip.loadAsync(
+    (await powerPoint(data, "Example").write({
+      outputType: "nodebuffer",
+    })) as Buffer,
+  );
+  const xml = await zip.file("ppt/slides/slide2.xml")!.async("string");
+  expect(xml).toContain(">24 km<");
+  expect(xml).toContain(">routes<");
+});

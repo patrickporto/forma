@@ -48,7 +48,15 @@ const themeName = z.enum([
   "Signal",
   "Mono",
 ]);
-export const layouts = ["cover", "list", "split", "quote", "blank"] as const;
+export const layouts = [
+  "cover",
+  "list",
+  "split",
+  "steps",
+  "metrics",
+  "quote",
+  "blank",
+] as const;
 const layout = z.enum(layouts);
 const key = z.string().uuid();
 const element = z
@@ -153,18 +161,18 @@ export function makeSlide(
             title,
             64,
             cover || quote ? 115 : split ? 116 : 55,
-            split ? 365 : 832,
+            cover ? 536 : split ? 355 : 832,
             cover || quote ? 206 : split ? 300 : 115,
-            cover ? 65 : quote ? 52 : split ? 45 : 44,
+            cover ? 62 : quote ? 52 : split ? 45 : 44,
           ),
           text(
             "body",
             body,
             split ? 475 : 64,
-            cover || quote ? 334 : split ? 84 : 182,
-            split ? 422 : 832,
-            cover || quote ? 132 : split ? 382 : 307,
-            cover ? 28 : quote ? 23 : 26,
+            cover || quote ? 334 : split ? 116 : 182,
+            cover ? 536 : split ? 422 : 832,
+            cover || quote ? 132 : split ? 350 : 307,
+            cover ? 24 : quote ? 22 : 26,
           ),
         ];
   return { id: v7(), layout: style, items, notes, comments: [] };
@@ -210,6 +218,15 @@ export const deckInput = z.object({
     .min(1)
     .max(100),
 });
+function suggestedLayout(index: number, body: string): Slide["layout"] {
+  if (!index) return "cover";
+  const lines = body.trim().split(/\n+/);
+  if (lines.length >= 2 && lines.length <= 4) {
+    if (lines.every((line) => /^.{1,14}\s*\|.+/.test(line))) return "metrics";
+    if (lines.every((line) => /^\d+[.)]\s+/.test(line))) return "steps";
+  }
+  return lines.length === 1 && body.length < 240 ? "split" : "list";
+}
 export function composeDeck(
   input: z.infer<typeof deckInput>,
   prior?: Deck,
@@ -223,7 +240,7 @@ export function composeDeck(
         : prior?.slides.find((p) => p.id === s.id);
     if (s.id && !old) throw Error("Unknown slide");
     const slide = makeSlide(
-      s.layout ?? old?.layout ?? (i ? "list" : "cover"),
+      s.layout ?? old?.layout ?? suggestedLayout(i, s.body),
       s.title,
       s.body,
       s.notes ?? old?.notes,
@@ -343,7 +360,7 @@ export function requestsDeck(text: string) {
   );
 }
 export const deckGuide =
-  "Create an editable presentation. For diagrams, architecture or processes set slide.diagram to valid Mermaid code. Prefer a short flowchart LR with at most six nodes, no directives, one edge per line. Use an empty body for full width or a short caption to its right. Never put Mermaid in body. Return the entire ordered deck, one clear idea per slide, short title, body as plain text with newlines and • bullets, optional speaker notes. Choose a coherent theme matching the requested style. Paper editorial, Midnight technology, Studio creative, Forest organic, Signal warm, Mono minimal. Use cover, list, split or quote layouts. On update reuse exact IDs for all retained slides. Omit IDs on new slides. Never invent facts or numbers.";
+  "Create an editable presentation. For diagrams, architecture or processes set slide.diagram to valid Mermaid code. Prefer a short flowchart LR with at most six nodes, no directives, one edge per line. Use an empty body for full width or a short caption to its right. Never put Mermaid in body. Return the entire ordered deck, one clear idea per slide, short title, body as plain text with newlines and • bullets, optional speaker notes. Choose a coherent theme matching the requested style. Paper editorial, Midnight technology, Studio creative, Forest organic, Signal warm, Mono minimal. Art direct the sequence. Start with a cover using a short headline and one subtitle. Use takeaway headlines, not generic section labels. Alternate layouts to match content. Use steps for 2–4 short stages or pillars, one per line without numbering. Use metrics for 2–4 sourced figures, each line formatted as value | short explanation. Use split for a bold claim opposite a brief explanation, list for 2–5 concise • bullets, quote for an actual quotation with attribution or a closing statement. Avoid repetitive lists, Markdown formatting and filler. Keep titles under 55 characters and slides under 40 words where possible. Put supporting detail in the speaker notes. Preserve the user's language. On update reuse exact IDs for all retained slides. Omit IDs on new slides. Never invent facts or numbers.";
 
 // Merge independent field edits by object identity, including reordered slides.
 export function mergeDeck(

@@ -23,8 +23,8 @@ const fake = Bun.serve({
           "qwen_image_2.1_int8_convrot.safetensors",
         ]),
         CLIPLoader: weights("clip_name", [
-          "qwen3vl_4b_fp8_scaled.safetensors",
-          "qwen3vl_8b_fp8_scaled.safetensors",
+          "qwen3-vl-4b-heretic_nvfp4.safetensors",
+          "qwen3vl_8b_nvfp4_heretic.safetensors",
         ]),
         VAELoader: weights("vae_name", [
           "qwen_image_vae.safetensors",

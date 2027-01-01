@@ -82,7 +82,7 @@ export function studioGraph(
       weight_dtype: "default",
     }),
     "9": node("CLIPLoader", {
-      clip_name: "qwen3vl_8b_fp8_scaled.safetensors",
+      clip_name: "qwen3vl_8b_nvfp4_heretic.safetensors",
       type: "ideogram4",
     }),
     "10": node("VAELoader", { vae_name: "flux2-vae.safetensors" }),

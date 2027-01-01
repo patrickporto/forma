@@ -1,3 +1,4 @@
+import {readOnlyLookup} from "./mcp-read"
 import {serversFor,withMicrosoftToken} from "./microsoft365"
 import {azurePackage,localSpec,stdioUrl} from "./stdio-spec"
 import {localTransport} from "./stdio-mcp"
@@ -116,14 +117,7 @@ function isRead(
   server: McpServer,
   item: Awaited<ReturnType<typeof definitions>>[number],
 ) {
-  const hint = item.annotations?.readOnlyHint;
-  if (hint !== undefined) return hint;
-  // Flux does not publish annotations for its task listing.
-  const url = new URL(server.url);
-  return (
-    url.origin === "https://flux.patrickporto.com" &&
-    item.name === "flux_list_cards"
-  );
+  return readOnlyLookup(server.url,item.name,item.annotations)
 }
 function diagnose(error: unknown) {
   let cause = error;
@@ -439,7 +433,7 @@ export async function chatMcp(
   const candidates = focused
     ? [focused]
     : entries.filter((x) => automatic(x.server) || x.server.tools.length);
-  const routes = new Map<string, { path: string; readOnly: boolean }>();
+  const routes = new Map<string, { path: string; readOnly: boolean; url:string }>();
   const tools: import("ai").ToolSet = {};
   const groups = await Promise.all(
     candidates.map(async ({ server, privateTool }) => {
@@ -490,7 +484,7 @@ export async function chatMcp(
       ).slice(0, 64);
       const readOnly = isRead(server, item);
       const target = path + "/" + item.name;
-      routes.set(name, { path: target, readOnly });
+      routes.set(name, { path: target, readOnly,url:server.url });
       tools[name] = tool({
         description:
           (readOnly ? "Read from " : "Prepare for user review: ") +

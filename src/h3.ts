@@ -41,7 +41,7 @@ export function videoGraph(
   });
   const clip = node("2", "CLIPLoader", {
     clip_name:
-      process.env.H3_CLIP || "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      process.env.H3_CLIP || "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
     type: "minimax",
     device: "default",
   });

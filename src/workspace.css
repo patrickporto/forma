@@ -620,3 +620,13 @@ aside .new {
   }
   .versionStrip .responseVersions button {display:grid;place-items:center;padding:0}
 }
+.findDialog .paletteTools,.findDialog .paletteRow{display:flex;align-items:center;gap:4px}
+.findDialog .paletteTools{flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid #8883;font-size:12px}
+.paletteTools select{color:inherit;background:inherit;border:1px solid #8885;border-radius:8px;padding:6px;max-width:100%}
+.findDialog .paletteRow [role=option]{flex:1;min-width:0}
+.paletteRow button[aria-pressed=true]{color:#cd6024}
+.paletteRow>button:not([role=option]){padding:7px;font-size:18px}
+.user>div:has(.reviseMessage){position:relative}
+.user .reviseMessage{font-size:12px;opacity:.72;padding:4px 8px}
+@media(hover:hover){.user .reviseMessage{position:absolute;right:100%;top:4px;width:max-content;max-width:90px;background:var(--paper,#fff);border-radius:9px;z-index:1}}
+@media(hover:hover){.user:not(:hover,:focus-within) .reviseMessage{opacity:0}}

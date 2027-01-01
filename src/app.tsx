@@ -18,7 +18,7 @@ import {Film as MediaFilm,Music2} from "lucide-react";
 import {wantsVideo} from "./video-intent";
 import {Video as VideoIcon} from "lucide-react";
 import {editMentions,mentionAt,insertMention,foldName} from "./mentions";
-import {MentionList,MentionHighlights} from "./mention-list";
+import {type Choice,MentionList,MentionHighlights} from "./mention-list";
 import {findImages,useArtifactImages} from "./reference-picker";
 import {bindingsFor,mentionRanges,type ImageArtifact} from "./artifact-references";
 import {imageHistories} from "./image-history";
@@ -213,6 +213,7 @@ type FileInfo = { id: string; name: string; event: string; chat: string };
 function FileLink({ item }: { item: FileInfo }) {
   return (
     <FileAnchor
+      draggable onDragStart={e=>{e.dataTransfer.setData("application/x-forma-file",item.id);e.dataTransfer.effectAllowed="copy"}}
       className="fileLink"
       href={"/files/" + item.id}
       download={item.name}
@@ -886,6 +887,11 @@ function App({
     setChoices((prev) => ({ ...prev, [model]: next }));
   }
   chatRef.current = chat;
+  const draftKey=(id:string)=>"forma.composer."+owner+"."+id;
+  useEffect(()=>{
+    if(temporary)return;
+    try{if(draft)localStorage.setItem(draftKey(chat),draft);else localStorage.removeItem(draftKey(chat))}catch{}
+  },[draft,chat,temporary]);
   const sendGesture=useSendGesture(()=>void send());
   const area = useRef<HTMLTextAreaElement>(null),
     timeline = useRef<HTMLElement | null>(null);
@@ -1255,14 +1261,16 @@ function App({
   const [caret,setCaret]=state(-1);
   const linkedMentions=mentionRanges(draft,creation?.bindings??[]);
   const token=caret<0||linkedMentions.some(r=>caret>r.start&&caret<=r.end)?undefined:mentionAt(draft,caret,creation?.bindings?.flatMap(b=>b.alias?[b.alias]:[])??[]);
-  const canMentionImage = !musicMode && !!token && !mask && !image && !pendingFiles.length && busy!==chat && !active?.responding && (creation?.references?.length??0)<5;
-  const {items:mentionImages,status:mentionStatus}=useArtifactImages(canMentionImage);
+  const canBrowseRefs=!musicMode&&!!token&&!mask&&!image&&!pendingFiles.length;
+  const canMentionImage = canBrowseRefs && busy!==chat && !active?.responding && (creation?.references?.length??0)<5;
+  const {items:mentionImages,status:mentionStatus,assets}=useArtifactImages(canBrowseRefs);
   const canMentionPersona=!musicMode&&!creation&&!mention&&token?.start===0;
-  const matching:(PersonaChoice|ImageArtifact)[] = [
+  const matching:Choice[] = [
     ...(canMentionPersona && token ? personas.filter(p=>foldName(p.name).includes(foldName(token.query))).slice(0,6) : []),
+    ...(canBrowseRefs && !creation && token ? assets.filter(a=>foldName(a.name).includes(foldName(token.query))).slice(0,6).map(a=>({...a,kind:"reference" as const})):[]),
     ...(canMentionImage && token ? findImages(mentionImages,token.query,creation?.references??[]).slice(0,12):[])
   ];
-  const menuVisible=!!token&&(canMentionImage||canMentionPersona)&&(matching.length>0||!token.query.includes(" "));
+  const menuVisible=!!token&&(canMentionImage||canMentionPersona||(canBrowseRefs&&!creation))&&(matching.length>0||!token.query.includes(" "));
   const activeMention=highlight<matching.length?highlight:0;
   useEffect(()=>{
     if(!menuVisible)return;
@@ -1272,10 +1280,12 @@ function App({
     document.addEventListener("pointerdown",outside);
     return ()=>document.removeEventListener("pointerdown",outside);
   },[menuVisible]);
-  function mentionOnce(p:PersonaChoice|ImageArtifact) {
+  function mentionOnce(p:Choice) {
     if(!token)return;
     let selected:string|undefined;
-    if("kind" in p){
+    if("kind" in p && p.kind==="reference"){
+      selected="["+p.name.replace(/[\[\]@\n]/g," ").slice(0,80)+"]("+p.id+")";
+    }else if("kind" in p){
       const references=[...(creation?.references??[]),p.id];
       const bindings=bindingsFor(references,creation?.bindings);
       const name=p.name.replace(/[@\n]/g," ").trim().slice(0,40).trim()||tr("Image");
@@ -1326,6 +1336,7 @@ function App({
   type Command = {
     mention?: PersonaChoice;
     priority?: boolean;
+    doc?:string;
     id: string;
     chat: string;
     text: string;
@@ -1380,6 +1391,7 @@ function App({
     if (!canQueue || (stopping && !priority)) return;
     const command = {
       mention,
+      doc:documentId,
       priority,
       chat,
       id: v7(),
@@ -1962,7 +1974,9 @@ function App({
     page("chat");
     attach(undefined);
     mark(undefined);
-    type("");
+    let restored="";
+    try{if(!privateId.current) restored=localStorage.getItem(draftKey(id))||""}catch{}
+    type(id===chat?draft:restored);
     if (compact) toggle(false);
   }
   async function erase(id: string) {
@@ -2238,7 +2252,7 @@ function App({
           model,
           image: reply ? undefined : image,
           mask: reply ? undefined : mask,
-          doc: documentId,
+          doc: commandId?commands.find(c=>c.id===commandId)?.doc:documentId,
         };
     if (!retry)
       changeOutbox((items) => [
@@ -2485,6 +2499,10 @@ function App({
       >
         {r.role === "assistant" && (r.speaker ? <PersonaMark name={r.speaker} id={r.speakerId} version={r.speakerVersion}/> : active?.personaName ? <PersonaMark name={active.personaName} id={active.personaId} version={active.personaVersion}/> : <Logo />)}
         <div className={failure ? "responseFailure" : undefined}>
+          {r.role==="user" && r.body && <button type="button" className="reviseMessage" title={tr("Edit and resend")} onClick={()=>{
+            if(draft && draft!==r.body && !confirm(tr("Replace current draft?")))return;
+            type(r.body);requestAnimationFrame(()=>area.current?.focus())
+          }}>✎ {tr("Edit and resend")}</button>}
           {r.speaker&&((active?.groupSize??0)>1||r.speaker!==active?.personaName)&&<strong className="mentionName">{r.speaker}</strong>}
           {r.role==="user" && r.delivery && JSON.parse(r.delivery)?.mention?.name && <strong className="mentionName">@{JSON.parse(r.delivery).mention.name}</strong>}
           {files
@@ -2549,6 +2567,7 @@ function App({
                 )}
                 <div className="deliveryIssue" role="status">
                   <span>{failureHint(failure)}</span>
+                  {original?.body&&<button onClick={()=>{type(prev=>[prev,original.body].filter(Boolean).join("\n"));area.current?.focus()}}>{tr("Use as draft")}</button>}
                   {failed &&
                     retryTurn &&
                     !JSON.parse(original?.delivery || "{}").mcpAttempted && (
@@ -2831,6 +2850,33 @@ function App({
     go(v7());
     if (index) page("projects");
   }
+  function dropFiles(destination:{project?:string,chat?:string}){
+    return {
+      onDragOver:(e:React.DragEvent)=>{if(e.dataTransfer.types.some(t=>t==="Files"||t==="application/x-forma-file")){e.preventDefault();e.dataTransfer.dropEffect="copy"}},
+      onDrop:async(e:React.DragEvent)=>{
+        e.preventDefault();
+        const id=e.dataTransfer.getData("application/x-forma-file"), incoming=Array.from(e.dataTransfer.files);
+        try{
+          if(id){
+            const src=files.find(f=>f.id===id);
+            if(!src||src.chat===destination.chat||threads.find(t=>t.id===src.chat)?.expires)return;
+            const blob=await (await checkedFetch("/files/"+id,{})).blob();
+            incoming.push(new File([blob],src.name,{type:blob.type}))
+          }
+          if(!incoming.length)return;
+          if(!incoming.every(validUpload))throw Error(tr("Choose nonempty documents up to 50 MB or images up to 14 MB."));
+          const target=destination.chat||v7();
+          if(!destination.chat)await checkedFetch("/chats",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:target,temporary:false,project:destination.project})});
+          for(const f of incoming){
+            const data=new FormData();data.append("chat",target);data.append("file",f);
+            await checkedFetch("/drive/upload",{method:"POST",body:data})
+          }
+          await refresh();
+          void modal({title:tr("File copied"),message:incoming.map(f=>f.name).join(", "),action:tr("Close")})
+        }catch(error){await refresh();void showError(error instanceof Error?error:Error(tr("Copy file failed")))}
+      }
+    }
+  }
   function chatActions(id: string) {
     return [
       {
@@ -2959,7 +3005,19 @@ function App({
         />
       )}
       {finding && (
-        <Find items={hits} close={() => find(false)} pick={pickHit} />
+        <Find snapshot={!temporary&&editor?.find(v=>v.version===version&&v.doc)||undefined}
+        duplicate={async template=>{
+          if(!(await discard()))return;
+          try{await ensure();link(undefined);versionSet(0);edit([{chat,title:template.title,blocks:structuredClone(template.blocks),version:0}])}catch(e){void showError(e)}
+        }} owner={owner} draft={temporary?"":draft} apply={s=>{type(prev=>[prev,s].filter(Boolean).join("\n"));area.current?.focus()}} commands={[
+        {title:tr("New chat"),run:()=>enterProject(project)},
+        {title:tr("Artifacts"),run:()=>browseDrive()},
+        {title:tr("Create project"),run:()=>configure({})},
+        {title:tr("New document"),run:()=>showDocument()},
+        {title:tr("Whiteboard"),run:()=>showDocument(undefined,"whiteboard")},
+        {title:tr("Presentation"),run:()=>showDocument(undefined,"slides")},
+        {title:tr("Spreadsheet"),run:()=>showDocument(undefined,"sheet")}
+      ]} items={hits} close={() => find(false)} pick={pickHit} />
       )}
       {sharing && (
         <Share
@@ -3069,7 +3127,7 @@ function App({
               <div className="projectLinks">
                 {projects.slice(0, 4).map((p) => (
                   <button
-                    key={p.id}
+                    key={p.id} {...dropFiles({project:p.id})}
                     className={project === p.id ? "selected" : ""}
                     {...contextActions(() => [
                       {
@@ -3100,7 +3158,7 @@ function App({
               <nav>
                 {chats.map((id) => (
                   <div
-                    className="chatline"
+                    className="chatline" {...dropFiles({chat:id})}
                     key={id}
                     {...contextActions(() => chatActions(id))}
                   >
@@ -3720,6 +3778,7 @@ function App({
                     items={queued}
                     paused={paused.includes(chat)}
                     toggle={() => pauseQueue(!paused.includes(chat))}
+                    edit={(id,text)=>setCommands(prev=>prev.map(c=>c.id===id?{...c,text}:c))}
                     promote={(id) =>
                       setCommands((prev) => {
                         const item = prev.find((c) => c.id === id);

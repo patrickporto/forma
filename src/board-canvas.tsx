@@ -21,6 +21,7 @@ import {
   Sparkles,
   Users,
   Maximize,
+  AlignVerticalSpaceAround,
   Download,
   Mic,
   Send,
@@ -28,7 +29,13 @@ import {
   StickyNote,
   LoaderCircle,
 } from "lucide-react";
-import { applyBoard, boardSchema, emptyBoard, type Board } from "./whiteboard";
+import {
+  tidyBoard,
+  applyBoard,
+  boardSchema,
+  emptyBoard,
+  type Board,
+} from "./whiteboard";
 import type { BoardProps } from "./board-editor";
 import { v4 } from "uuid";
 import "./board-canvas.css";
@@ -508,6 +515,20 @@ function Canvas({
               appState: { selectedElementIds: { [id]: true } },
             });
           })}
+        {!viewer &&
+          tool(
+            t("Remove overlaps", "Eliminar sobreposições"),
+            <AlignVerticalSpaceAround />,
+            () => {
+              update(tidyBoard(live.current));
+              requestAnimationFrame(() =>
+                api?.scrollToContent(undefined, {
+                  fitToContent: true,
+                  animate: true,
+                }),
+              );
+            },
+          )}
         {tool(t("Fit to screen", "Ajustar à tela"), <Maximize />, () =>
           api?.scrollToContent(undefined, {
             fitToContent: true,

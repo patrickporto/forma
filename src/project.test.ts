@@ -49,3 +49,35 @@ test("Cursor completions do not duplicate surrounding code", () => {
   expect(completionText("let x = ", ";", "let x = 42;")).toBe("42");
   expect(completionText("x", "abc", "ab")).toBe("");
 });
+
+import { projectChanges } from "./project-response";
+test("React generation accepts multiline JSX, literal quotes and incremental edits", async () => {
+  const raw = `<<<FILE src/main.tsx>>>
+import "./style.css"
+const label = "Café"
+document.body.innerHTML = '<main class="card">' + label + '</main>'
+<<<END>>>
+<<<FILE src/style.css>>>
+.card { font-family: "Open Sans"; }
+<<<END>>>`;
+  const base = projectChanges(raw, {});
+  const edits = projectChanges(
+    '<<<EDIT src/main.tsx>>>\nconst label = "Café"\n<<<WITH>>>\nconst label = "$&"\n<<<END>>>',
+    base,
+  );
+  expect(edits["src/main.tsx"]).toContain('"$&"');
+  expect(base["src/main.tsx"]).toContain("Café");
+  expect(
+    await compileProject({ files: { ...base, ...edits }, dependencies: [] }),
+  ).toContain("Open Sans");
+  expect(projectChanges(JSON.stringify({ files: base }), {})).toEqual(base);
+});
+test("reject ambiguous, unsafe or truncated file updates", () => {
+  for (const raw of [
+    "<<<FILE src/main.tsx>>>\npartial",
+    "<<<FILE ../bad.ts>>>\ndata\n<<<END>>>",
+    "<<<EDIT src/a.ts>>>\na\n<<<WITH>>>\nb\n<<<END>>>",
+    '{"files":{',
+  ])
+    expect(() => projectChanges(raw, { "src/a.ts": "a a" })).toThrow();
+});

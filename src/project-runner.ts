@@ -1,6 +1,10 @@
 import { chromium } from "playwright-core";
 import { z } from "zod";
-import { compileProject, validateProject } from "./project-build";
+import {
+  compileProject,
+  validateProject,
+  sandboxPolicy,
+} from "./project-build";
 const target = z.string().min(1).max(300);
 const suite = z
   .array(
@@ -30,9 +34,29 @@ export async function runProject(value: unknown, inspect = false) {
   const tests = inspect
     ? []
     : suite.parse(JSON.parse(project.files["tests.json"] || "[]"));
+  return runSandbox(await compileProject(project), tests, inspect, true);
+}
+
+export async function reviewRuntime(source: string) {
+  if (!/<script\b|\son[a-z]+\s*=/i.test(source)) return [];
+  const html =
+    '<meta http-equiv="Content-Security-Policy" content="' +
+    sandboxPolicy +
+    '">' +
+    source;
+  const { results } = await runSandbox(html, [], true, false);
+  return results.filter((r) => !r.ok).map((r) => r.name + " · " + r.detail);
+}
+
+async function runSandbox(
+  html: string,
+  tests: z.infer<typeof suite>,
+  inspect: boolean,
+  react: boolean,
+) {
+  if (running >= 2) throw Error("Browser busy. Try again shortly.");
   running++;
   try {
-    const html = await compileProject(project);
     const browser = await chromium.launch({
       executablePath:
         process.env.CHROMIUM_PATH || Bun.which("chromium") || undefined,
@@ -76,16 +100,65 @@ export async function runProject(value: unknown, inspect = false) {
               f.srcdoc = html;
             }, html);
           const frame = page.frameLocator("iframe");
-          await frame.locator("body #root").waitFor({ state: "attached" });
+          await frame
+            .locator(react ? "body #root" : "body")
+            .waitFor({ state: "attached" });
           if (inspect) {
             await page.waitForTimeout(600);
-            captures.push(
-              await page.screenshot({
-                type: "jpeg",
-                quality: 82,
-                animations: "disabled",
-              }),
-            );
+            if (react) {
+              const issues = await frame.locator("body").evaluate((body) => {
+                const issues = new Set<string>();
+                if (
+                  !body.querySelector("#root > *") &&
+                  !body.querySelector("#root")?.textContent?.trim()
+                )
+                  issues.add("Empty application");
+                if (body.scrollWidth > innerWidth + 3)
+                  issues.add("Horizontal overflow");
+                const boxes: DOMRect[] = [];
+                for (const el of Array.from(
+                  body.querySelectorAll<HTMLElement>("h1,h2,h3,p,button"),
+                ).slice(0, 180)) {
+                  const b = el.getBoundingClientRect(),
+                    style = getComputedStyle(el);
+                  if (
+                    !b.width ||
+                    !b.height ||
+                    style.visibility === "hidden" ||
+                    !el.innerText.trim()
+                  )
+                    continue;
+                  if (
+                    (["hidden", "clip"].includes(style.overflowX) &&
+                      style.textOverflow !== "ellipsis" &&
+                      el.scrollWidth > el.clientWidth + 3) ||
+                    (["hidden", "clip"].includes(style.overflowY) &&
+                      el.scrollHeight > el.clientHeight + 3)
+                  )
+                    issues.add("Clipped text");
+                  if (
+                    boxes.some(
+                      (a) =>
+                        Math.min(a.right, b.right) - Math.max(a.left, b.left) >
+                          12 &&
+                        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >
+                          6,
+                    )
+                  )
+                    issues.add("Overlapping text or controls");
+                  boxes.push(b);
+                }
+                return Array.from(issues);
+              });
+              errors.push(...issues);
+              captures.push(
+                await page.screenshot({
+                  type: "jpeg",
+                  quality: 82,
+                  animations: "disabled",
+                }),
+              );
+            }
           } else
             for (const action of test.steps) {
               step++;

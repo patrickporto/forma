@@ -150,6 +150,8 @@ export function RoutingSettings({
             className="dark"
             disabled={
               saving ||
+              (editing?.kreaEdit?.boost !== undefined &&
+                (editing.kreaEdit.boost < 0 || editing.kreaEdit.boost > 8)) ||
               generation.some((r) => !r.context.trim()) ||
               [...generation, editing].some((r) =>
                 r?.loras.some((l) => !l.context.trim()),
@@ -174,13 +176,75 @@ export function RoutingSettings({
             >
               <option value="">{tr("Instance default")}</option>
               {data.models
-                .filter((m) => m.family !== "krea2")
+                .filter((m) => m.family !== "krea2" || m.kreaEdit)
                 .map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.label} · {m.id}
                   </option>
                 ))}
             </select>
+            {editor?.kreaEdit && editing && (
+              <>
+                <label>
+                  {tr("Edit mode")}
+                  <select
+                    value={editing.kreaEdit?.mode ?? "auto"}
+                    onChange={(e) =>
+                      set({
+                        ...draft,
+                        editing: {
+                          ...editing,
+                          kreaEdit: {
+                            ...editing.kreaEdit,
+                            mode: e.target.value as
+                              "auto" | "general" | "identity",
+                          },
+                        },
+                      })
+                    }
+                  >
+                    <option value="auto">{tr("Auto")}</option>
+                    {editor.kreaEdit.general && (
+                      <option value="general">General Edit V2</option>
+                    )}
+                    {editor.kreaEdit.identity && (
+                      <option value="identity">Identity Edit V2</option>
+                    )}
+                  </select>
+                </label>
+                <label>
+                  {tr("Reference fidelity")}
+                  <input
+                    type="number"
+                    min={0}
+                    max={8}
+                    step={0.25}
+                    placeholder={tr("Auto")}
+                    value={editing.kreaEdit?.boost ?? ""}
+                    onChange={(e) =>
+                      set({
+                        ...draft,
+                        editing: {
+                          ...editing,
+                          kreaEdit: {
+                            mode: editing.kreaEdit?.mode ?? "auto",
+                            boost:
+                              e.target.value === ""
+                                ? undefined
+                                : e.target.valueAsNumber,
+                          },
+                        },
+                      })
+                    }
+                  />
+                </label>
+                <small>
+                  {tr(
+                    "Higher values preserve more detail. Defaults are 4 for General and 2 for Identity.",
+                  )}
+                </small>
+              </>
+            )}
             {editor && editing && (
               <Adapters
                 key={editor.id}

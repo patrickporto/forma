@@ -110,6 +110,8 @@ export function DocumentPanel({
         compact={compact}
         history={
           entry.doc ? (
+            <>
+            <button type="button" title={tr("Undo")} aria-label={tr("Undo")} disabled={!versions.some(v=>v.version<choice)} onClick={()=>leave(()=>select(versions.find(v=>v.version<choice)!.version))}>↶</button>
             <Picker
               triggerLabel={compact || !web ? "v" + entry.version : undefined}
               label={tr("Version history")}
@@ -124,6 +126,8 @@ export function DocumentPanel({
               }))}
               onChange={(value) => void leave(() => select(Number(value)))}
             />
+            <button type="button" title={tr("Redo")} aria-label={tr("Redo")} disabled={!versions.some(v=>v.version>choice)} onClick={()=>leave(()=>select(versions.findLast(v=>v.version>choice)!.version))}>↷</button>
+            </>
           ) : null
         }
         changed={() => {
@@ -489,7 +493,7 @@ function TextEditor({
           </div>,
           titleHost,
         )}
-      {todo?<TodoEditor compact={compact} rows={todo} title={title} heading={heading} rename={v=>{set(v);modify()}} change={v=>{setTodo(v);modify()}}/>:deck ? <DeckEditor compact={compact} deck={deck} doc={draftKey&&entry.version===base?entry.doc:undefined} title={title} rename={value=>{set(value);modify()}} change={value=>{setDeck(value);modify()}} heading={heading}/> : board ? <BoardEditor status={valid=>{boardStatus(valid);if(!valid)modify()}} board={board} model={model} doc={draftKey&&entry.version===base?entry.doc:undefined} title={title} rename={value=>{set(value);modify()}} change={value=>{setBoard(value);modify()}} heading={heading}/> : sheet ? <SheetEditor model={model} compact={compact} rows={sheet} heading={heading} title={title} rename={value=>{set(value);modify()}} change={value=>{setSheet(value);modify()}}/> : project ? (
+      {todo?<TodoEditor compact={compact} rows={todo} title={title} heading={heading} rename={v=>{set(v);modify()}} change={v=>{setTodo(v);modify()}}/>:deck ? <DeckEditor model={model} compact={compact} deck={deck} doc={draftKey&&entry.version===base?entry.doc:undefined} title={title} rename={value=>{set(value);modify()}} change={value=>{setDeck(value);modify()}} heading={heading}/> : board ? <BoardEditor status={valid=>{boardStatus(valid);if(!valid)modify()}} board={board} model={model} doc={draftKey&&entry.version===base?entry.doc:undefined} title={title} rename={value=>{set(value);modify()}} change={value=>{setBoard(value);modify()}} heading={heading}/> : sheet ? <SheetEditor model={model} compact={compact} rows={sheet} heading={heading} title={title} rename={value=>{set(value);modify()}} change={value=>{setSheet(value);modify()}}/> : project ? (
         <ProjectEditor
           model={model}
           doc={entry.doc}

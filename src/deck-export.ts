@@ -1,3 +1,4 @@
+import { ornaments, fragments } from "./deck-design";
 import PptxGenJS from "pptxgenjs";
 import { themes, fitSize, type Deck } from "./deck";
 export function powerPoint(deck: Deck, title: string) {
@@ -11,16 +12,10 @@ export function powerPoint(deck: Deck, title: string) {
     const slide = ppt.addSlide();
     slide.hidden = !!s.hidden;
     slide.background = { color: (s.background ?? theme.background).slice(1) };
-    if (s.layout !== "blank")
-      slide.addShape(ppt.ShapeType.rect, {
-        x: 64 / 72,
-        y: 32 / 72,
-        w: 72 / 72,
-        h: 6 / 72,
-        fill: { color: accent },
-        line: { transparency: 100 },
-      });
-    for (const e of s.items) {
+    for (const e of [
+      ...ornaments(deck, s),
+      ...s.items.flatMap((item) => fragments(deck, s, item)),
+    ]) {
       const box = { x: e.x / 72, y: e.y / 72, w: e.w / 72, h: e.h / 72 };
       if (e.type === "image") slide.addImage({ ...box, data: e.image });
       else if (e.type === "shape")

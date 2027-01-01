@@ -151,15 +151,6 @@ aside {
   font-weight: 400;
   user-select: none;
 }
-.page:not(.blank):before {
-  content: "";
-  position: absolute;
-  left: 6.667%;
-  top: 5.926%;
-  height: 1.11%;
-  width: 7.5%;
-  background: var(--accent);
-}
 .page .words {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

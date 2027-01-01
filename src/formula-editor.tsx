@@ -80,7 +80,7 @@ export function FormulaEditor({
     show("edit");
     pendingCaret.current = next.pos;
   }
-  async function assist(task: "edit" | "fix" | "explain") {
+  async function assist(task: "edit" | "fix" | "explain" | "value") {
     const c = new AbortController();
     request.current?.abort();
     request.current = c;
@@ -113,6 +113,8 @@ export function FormulaEditor({
       const { text } = await res.json();
       if (c.signal.aborted) return;
       if (task === "explain") say(text);
+      else if (task === "value")
+        offer({ value: text, result: text, invalid: false });
       else offer(preview(rows, cell, text));
     } catch {
       if (!c.signal.aborted)
@@ -272,7 +274,10 @@ export function FormulaEditor({
               value={instruction}
               maxLength={2000}
               aria-label={label}
-              placeholder={t("Describe a formula…", "Descreva uma fórmula…")}
+              placeholder={t(
+                "Describe a formula or text edit…",
+                "Descreva uma fórmula ou edição de texto…",
+              )}
               onChange={(e) => ask(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !busy && !e.nativeEvent.isComposing) {
@@ -297,6 +302,12 @@ export function FormulaEditor({
           </div>
           <div className="fxRow">
             <small>{address}</small>
+            <button
+              disabled={busy || !instruction.trim()}
+              onClick={() => assist("value")}
+            >
+              {t("Edit cell text", "Editar texto da célula")}
+            </button>
             {draft.startsWith("=") && (
               <>
                 <button disabled={busy} onClick={() => assist("fix")}>

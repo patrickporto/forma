@@ -49,7 +49,7 @@
   "9": {
     "class_type": "CLIPLoader",
     "inputs": {
-      "clip_name": "qwen3vl_8b_fp8_scaled.safetensors",
+      "clip_name": "qwen3vl_8b_nvfp4_heretic.safetensors",
       "type": "qwen_image"
     }
   },

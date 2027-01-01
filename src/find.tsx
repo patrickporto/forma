@@ -1,4 +1,4 @@
-import {CreationPopover,useCreationPopover} from "./creation-popover";
+import { CreationPopover, useCreationPopover } from "./creation-popover";
 import { AnswerActivity } from "./answer-activity-ui";
 import { dismissDialog } from "./dialog-motion";
 import { tr } from "./i18n";
@@ -9,7 +9,9 @@ import {
   MessageSquare,
   FileText,
   CornerDownLeft,
-  SlidersHorizontal, BookOpenCheck, Check,
+  SlidersHorizontal,
+  BookOpenCheck,
+  Check,
   X,
   Globe,
   CodeXml,
@@ -31,11 +33,25 @@ export type Hit = {
 const fold = (v: string) =>
   v.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export function Find({
-  items,
+  snapshot,
+  duplicate,
+  items: source,
+  owner,
+  draft,
+  apply,
+  commands,
   close: onDismiss,
   pick,
 }: {
+  snapshot?: import("./document").Revision;
+  duplicate: (
+    template: Pick<import("./document").Revision, "title" | "blocks">,
+  ) => void;
   items: Hit[];
+  owner: string;
+  draft: string;
+  apply: (s: string) => void;
+  commands: { title: string; run: () => void }[];
   close: () => void;
   pick: (hit: Hit) => void;
 }) {
@@ -43,16 +59,83 @@ export function Find({
   const close = () => dismissDialog(ref.current, onDismiss);
   const [query, write] = useState(""),
     [index, choose] = useState(0);
+  const storeKey = "forma.palette." + owner;
+  type Library = {
+    flags: Record<string, { star?: boolean; labels?: string }>;
+    templates: {
+      title: string;
+      text: string;
+      blocks?: import("./document").Revision["blocks"];
+    }[];
+  };
+  const [library, update] = useState<Library>(() => {
+    try {
+      return (
+        JSON.parse(localStorage.getItem(storeKey) || "null") ?? {
+          flags: {},
+          templates: [],
+        }
+      );
+    } catch {
+      return { flags: {}, templates: [] };
+    }
+  });
+  const [filter, filterBy] = useState("");
+  const categories = (id: string) =>
+    (library.flags[id]?.labels || "")
+      .split(/(?=#)/)
+      .map((v) => v.trim())
+      .filter(Boolean);
+  const categoriesInUse = [
+    ...new Set(source.flatMap((h) => categories(h.id))),
+  ].sort();
+
+  function save(next: Library) {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify(next));
+      update(next);
+      choose(0);
+    } catch {
+      alert(tr("Unsaved changes"));
+    }
+  }
+  const items = useMemo(
+    () =>
+      source
+        .map((h) => ({
+          ...h,
+          detail: (h.detail || "") + " " + (library.flags[h.id]?.labels || ""),
+        }))
+        .filter(
+          (h) =>
+            !filter ||
+            (filter === "star"
+              ? library.flags[h.id]?.star
+              : filter.startsWith("label:")
+                ? categories(h.id).includes(filter.slice(6))
+                : h.kind === filter),
+        )
+        .sort(
+          (a, b) =>
+            Number(!!library.flags[b.id]?.star) -
+            Number(!!library.flags[a.id]?.star),
+        ),
+    [source, library, filter],
+  );
   const term = query.trim().slice(0, 500);
   const [remote, setRemote] = useState<{
     term: string;
     semantic: boolean;
     hits: Hit[];
   }>();
-  const searching = term.length >= 2 && remote?.term !== term;
+  const searching =
+    filter !== "library" &&
+    !term.startsWith(">") &&
+    term.length >= 2 &&
+    remote?.term !== term;
   useEffect(() => {
     setRemote(undefined);
-    if (term.length < 2) return;
+    if (term.length < 2 || term.startsWith(">") || filter === "library") return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -74,10 +157,10 @@ export function Find({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [term]);
+  }, [term, filter]);
   const hits = useMemo(() => {
     const q = fold(query.trim());
-    if (!q) return items.slice(0, 12);
+    if (!q) return filter ? items : items.slice(0, 12);
     const matches: Hit[] = [],
       other: Hit[] = [];
     for (const item of items) {
@@ -111,7 +194,7 @@ export function Find({
       exact.filter((hit) => hit.kind === "chat").map((hit) => hit.id),
     );
     return exact.concat(ranked.filter((hit) => !seen.has(hit.id))).slice(0, 60);
-  }, [items, query, term, remote]);
+  }, [items, query, term, remote, filter]);
   useLayoutEffect(() => {
     ref.current?.showModal();
     ref.current?.querySelector("input")?.focus();
@@ -121,6 +204,24 @@ export function Find({
       ?.querySelector("[aria-selected=true]")
       ?.scrollIntoView({ block: "nearest" });
   }, [index, query]);
+  const actions = [
+    ...(!filter ? commands.map((a) => ({ ...a, template: undefined })) : []),
+    ...(!filter || filter === "library"
+      ? library.templates.map((template) => ({
+          title: template.title,
+          template,
+          run: () =>
+            template.blocks ? duplicate(template) : apply(template.text),
+        }))
+      : []),
+  ].filter((a) => fold(a.title).includes(fold(term.replace(/^>\s*/, ""))));
+  const total = hits.length + actions.length;
+  function run(action: () => void) {
+    dismissDialog(ref.current, () => {
+      onDismiss();
+      action();
+    });
+  }
   function open(hit: Hit) {
     dismissDialog(ref.current, () => {
       onDismiss();
@@ -147,7 +248,7 @@ export function Find({
             role="combobox"
             aria-controls="results"
             aria-expanded="true"
-            aria-activedescendant={hits[index] ? "hit" + index : undefined}
+            aria-activedescendant={index < total ? "hit" + index : undefined}
             aria-label={tr("Search workspace")}
             placeholder={tr("Search chats, projects and artifacts")}
             maxLength={500}
@@ -157,17 +258,17 @@ export function Find({
               choose(0);
             }}
             onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing || !hits.length) return;
+              if (e.nativeEvent.isComposing || !total) return;
               if (e.key === "Enter") {
                 e.preventDefault();
-                open(hits[index] ?? hits[0]);
+                const i = index % total;
+                if (actions[i]) run(actions[i].run);
+                else open(hits[i - actions.length]);
               }
               if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 e.preventDefault();
                 choose(
-                  (i) =>
-                    (i + (e.key === "ArrowDown" ? 1 : -1) + hits.length) %
-                    hits.length,
+                  (i) => (i + (e.key === "ArrowDown" ? 1 : -1) + total) % total,
                 );
               }
             }}
@@ -176,7 +277,104 @@ export function Find({
             <X />
           </button>
         </div>
+        <div className="paletteTools">
+          <select
+            value={filter}
+            onChange={(e) => {
+              filterBy(e.target.value);
+              choose(0);
+            }}
+            aria-label={tr("Search")}
+          >
+            <option value="">{tr("Search workspace")}</option>
+            <option value="star">★ {tr("Favorite items")}</option>
+            <option value="chat">{tr("Chat")}</option>
+            <option value="project">{tr("Project")}</option>
+            <option value="artifact">{tr("Artifacts")}</option>
+            <option value="library">{tr("Prompts and templates")}</option>
+            <optgroup label={tr("Folder and tags")}>
+              {categoriesInUse.map((label) => (
+                <option key={label} value={"label:" + label}>
+                  {label}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+          {snapshot?.blocks && (
+            <button
+              onClick={() => {
+                const title = prompt(
+                  tr("Template name"),
+                  snapshot.title,
+                )?.trim();
+                if (title) {
+                  save({
+                    ...library,
+                    templates: [
+                      { title, text: "", blocks: snapshot.blocks },
+                      ...library.templates,
+                    ],
+                  });
+                  filterBy("library");
+                  write("");
+                }
+              }}
+            >
+              ＋ {tr("Save version")} v{snapshot.version}
+            </button>
+          )}
+          <button
+            disabled={!draft.trim()}
+            onClick={() => {
+              const title = prompt(
+                tr("Template name"),
+                draft.slice(0, 36),
+              )?.trim();
+              if (title) {
+                save({
+                  ...library,
+                  templates: [{ title, text: draft }, ...library.templates],
+                });
+                filterBy("library");
+                write("");
+              }
+            }}
+          >
+            ＋ {tr("Save draft as template")}
+          </button>
+        </div>
         <div role="listbox" id="results" aria-label={tr("Search results")}>
+          {actions.map((a, i) => (
+            <div key={i} className="paletteRow">
+              <button
+                role="option"
+                aria-selected={index === i}
+                id={"hit" + i}
+                onClick={() => run(a.run)}
+              >
+                <CornerDownLeft />
+                <span>{a.title}</span>
+                <small>
+                  {a.template ? tr("Prompts and templates") : tr("Command")}
+                </small>
+              </button>
+              {a.template && (
+                <button
+                  aria-label={tr("Delete")}
+                  onClick={() =>
+                    save({
+                      ...library,
+                      templates: library.templates.filter(
+                        (t) => t !== a.template,
+                      ),
+                    })
+                  }
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
           <small role="status">
             {!term
               ? tr("Quick access")
@@ -186,38 +384,69 @@ export function Find({
                   ? tr("Keyword and semantic matches")
                   : tr("Keyword matches")}
           </small>
-          {hits.map((h, i) => (
-            <button
-              key={h.kind + h.id}
-              role="option"
-              id={"hit" + i}
-              aria-selected={index === i}
-              onClick={() => open(h)}
-            >
-              {h.kind === "chat" ? (
-                <MessageSquare />
-              ) : h.kind === "project" ? (
-                <Folder />
-              ) : (
-                <FileText />
-              )}
-              <span>
-                {h.title}
-                {h.excerpt && <em>{h.excerpt}</em>}
-              </span>
-              <small>
-                {
-                  {
-                    chat: h.semantic ? tr("Related") : tr("Chat"),
-                    project: tr("Project"),
-                    artifact: tr("Artifact"),
-                  }[h.kind]
-                }
-              </small>
-              {index === i && <CornerDownLeft />}
-            </button>
-          ))}
-          {!hits.length && !searching && (
+          {hits.map((h, pos) => {
+            const i = pos + actions.length,
+              flags = library.flags[h.id] || {};
+            const set = (patch: typeof flags) =>
+              save({
+                ...library,
+                flags: { ...library.flags, [h.id]: { ...flags, ...patch } },
+              });
+            return (
+              <div key={h.kind + h.id} className="paletteRow">
+                <button
+                  key={h.kind + h.id}
+                  role="option"
+                  id={"hit" + i}
+                  aria-selected={index === i}
+                  onClick={() => open(h)}
+                >
+                  {h.kind === "chat" ? (
+                    <MessageSquare />
+                  ) : h.kind === "project" ? (
+                    <Folder />
+                  ) : (
+                    <FileText />
+                  )}
+                  <span>
+                    {h.title} {flags.labels && <em>{flags.labels}</em>}
+                    {h.excerpt && <em>{h.excerpt}</em>}
+                  </span>
+                  <small>
+                    {
+                      {
+                        chat: h.semantic ? tr("Related") : tr("Chat"),
+                        project: tr("Project"),
+                        artifact: tr("Artifact"),
+                      }[h.kind]
+                    }
+                  </small>
+                  {index === i && <CornerDownLeft />}
+                </button>
+                <button
+                  aria-label={tr("Favorite items")}
+                  aria-pressed={!!flags.star}
+                  onClick={() => set({ star: !flags.star })}
+                >
+                  {flags.star ? "★" : "☆"}
+                </button>
+                <button
+                  aria-label={tr("Folder and tags")}
+                  title={tr("Folder and tags")}
+                  onClick={() => {
+                    const labels = prompt(
+                      tr("Folder and tags") + " · " + tr("Project") + " #tag",
+                      flags.labels || "",
+                    );
+                    if (labels !== null) set({ labels: labels.trim() });
+                  }}
+                >
+                  <Folder size={15} />
+                </button>
+              </div>
+            );
+          })}
+          {!actions.length && !hits.length && !searching && (
             <p>
               {query.trim()
                 ? tr("No results. Try another word.")
@@ -363,30 +592,68 @@ export function Starters({
   );
 }
 type SearchMode = false | "search" | "research";
-export function WebMode({active,enabled,choose}:{
-  active:SearchMode;
-  enabled:boolean;
-  choose:(mode:SearchMode)=>void;
+export function WebMode({
+  active,
+  enabled,
+  choose,
+}: {
+  active: SearchMode;
+  enabled: boolean;
+  choose: (mode: SearchMode) => void;
 }) {
-  const pop=useCreationPopover();
-  const options=[
-    ["search",Globe,tr("Web search"),tr("Find current information on the web.")],
-    ["research",BookOpenCheck,tr("Deep research"),tr("Compare sources and write a cited report.")],
+  const pop = useCreationPopover();
+  const options = [
+    [
+      "search",
+      Globe,
+      tr("Web search"),
+      tr("Find current information on the web."),
+    ],
+    [
+      "research",
+      BookOpenCheck,
+      tr("Deep research"),
+      tr("Compare sources and write a cited report."),
+    ],
   ] as const;
-  return <>
-    <button type="button" className="modePicker pill" title={tr("Tools")} aria-label={tr("Tools")} aria-haspopup="dialog" aria-expanded={!!pop.anchor} data-active={!!active} onClick={e=>pop.toggle(e.currentTarget)}>
-      <SlidersHorizontal/><span>{tr("Tools")}</span>
-    </button>
-    <CreationPopover {...pop} label={tr("Tools")} className="searchTools">
-      {options.map(([mode,Icon,title,hint])=>
-        <button key={mode} type="button" aria-pressed={active===mode} onClick={()=>{pop.hide();choose(active===mode?false:mode)}}>
-          <Icon/><span>{title}<small>{hint}</small></span>
-          {active===mode&&<Check/>}
-        </button>
-      )}
-      {!enabled&&<p>{tr("Enable web search in instance settings.")}</p>}
-    </CreationPopover>
-  </>;
+  return (
+    <>
+      <button
+        type="button"
+        className="modePicker pill"
+        title={tr("Tools")}
+        aria-label={tr("Tools")}
+        aria-haspopup="dialog"
+        aria-expanded={!!pop.anchor}
+        data-active={!!active}
+        onClick={(e) => pop.toggle(e.currentTarget)}
+      >
+        <SlidersHorizontal />
+        <span>{tr("Tools")}</span>
+      </button>
+      <CreationPopover {...pop} label={tr("Tools")} className="searchTools">
+        {options.map(([mode, Icon, title, hint]) => (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={active === mode}
+            onClick={() => {
+              pop.hide();
+              choose(active === mode ? false : mode);
+            }}
+          >
+            <Icon />
+            <span>
+              {title}
+              <small>{hint}</small>
+            </span>
+            {active === mode && <Check />}
+          </button>
+        ))}
+        {!enabled && <p>{tr("Enable web search in instance settings.")}</p>}
+      </CreationPopover>
+    </>
+  );
 }
 
 type WebSource = { url: string; title: string; snippet: string };

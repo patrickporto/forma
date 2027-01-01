@@ -3,6 +3,7 @@ import { tr, language } from "./i18n";
 import type { Deck } from "./deck";
 import "./deck-editor.css";
 export type DeckProps = {
+  model?: string;
   deck: Deck;
   doc?: string;
   title: string;
@@ -40,6 +41,9 @@ export function DeckEditor(
             startDeck?: (p: DeckProps) => void;
           };
           child?.startDeck?.({
+            get model() {
+              return latest.current.model;
+            },
             deck: props.deck,
             doc: props.doc,
             get title() {

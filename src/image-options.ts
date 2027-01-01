@@ -19,7 +19,9 @@ export type ImageOptions = {
   style: keyof typeof styles;
   profile?: ImageProfile;
 };
+export type KreaEdit = { mode: "auto" | "general" | "identity"; boost?: number };
 export type ImageProfile = {
+  kreaEdit?: KreaEdit;
   model: string;
   loras: { name: string; strength: number }[];
 };
@@ -29,6 +31,7 @@ export type ImageCatalog = {
     label: string;
     family: "krea2" | "qwen" | "sdxl";
     loras: string[];
+    kreaEdit?: { general?: string; identity?: string };
   }[];
   studio?: {
     sam?: string;
@@ -41,6 +44,7 @@ export type ImageCatalog = {
 };
 
 export type ImageRule = {
+  kreaEdit?: KreaEdit;
   model: string;
   context: string;
   loras: { name: string; strength: number; context: string }[];

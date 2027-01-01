@@ -151,6 +151,18 @@ export function boardFromDrawing(d: Drawing, title: string) {
       to: ids.get(e.to)!,
     })),
   });
+  const resized = new Set(
+    d.nodes
+      .filter((n) => {
+        const box = board.elements.find((e) => e.id === ids.get(n.id))!;
+        return (
+          box.x !== n.x * 1.6 ||
+          box.y !== n.y * 1.6 ||
+          box.height !== n.height * 1.6
+        );
+      })
+      .map((n) => n.id),
+  );
   const arrows = board.elements.filter((e) => e.type === "arrow");
   d.edges.forEach((edge, i) => {
     const p = edge.points[0],
@@ -163,14 +175,18 @@ export function boardFromDrawing(d: Drawing, title: string) {
     const extent = (axis: number) =>
       Math.max(...points.map((v) => v[axis])) -
       Math.min(...points.map((v) => v[axis]));
-    Object.assign(a, {
-      x: p.x * 1.6,
-      y: p.y * 1.6,
-      width: extent(0),
-      height: extent(1),
-      points,
-      customData: { edgeLabel: edge.label },
-    });
+    const rerouted = resized.has(edge.from) || resized.has(edge.to);
+    const end = (a as typeof a & { points: number[][] }).points[1];
+    if (rerouted) Object.assign(a, { customData: { edgeLabel: edge.label } });
+    else
+      Object.assign(a, {
+        x: p.x * 1.6,
+        y: p.y * 1.6,
+        width: extent(0),
+        height: extent(1),
+        points,
+        customData: { edgeLabel: edge.label },
+      });
     if (edge.label && edge.caption)
       board.elements.push(
         ...applyBoard({
@@ -180,8 +196,8 @@ export function boardFromDrawing(d: Drawing, title: string) {
             {
               id: v7(),
               type: "text",
-              x: edge.caption.x * 1.6 - 100,
-              y: edge.caption.y * 1.6 - 14,
+              x: (rerouted ? a.x + end[0] / 2 : edge.caption.x * 1.6) - 100,
+              y: (rerouted ? a.y + end[1] / 2 : edge.caption.y * 1.6) - 14,
               width: 200,
               text: edge.label,
             },

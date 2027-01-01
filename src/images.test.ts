@@ -58,7 +58,7 @@ test("image edits use Qwen Image 2.1 with the reference latent and optional mask
       0,
     ]);
     expect(graph["5"].inputs.negative).toEqual(["2", 1]);
-    expect(graph["9"].inputs.clip_name).toContain("qwen3vl_8b");
+    expect(graph["9"].inputs.clip_name).toBe("qwen3vl_8b_nvfp4_heretic.safetensors");
     expect(graph["10"].inputs.vae_name).toContain("2.1_vae");
     if (op === "edit_image")
       expect(graph["5"].inputs.latent_image).toEqual(["2", 2]);

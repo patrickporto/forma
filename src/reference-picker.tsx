@@ -14,11 +14,12 @@ import type { ImageOptions } from "./image-options";
 import "./reference-picker.css";
 
 export function useArtifactImages(enabled: boolean) {
+  const [assets,setAssets]=useState<{id:string,name:string,kind:string}[]>([]);
   const [items, set] = useState<ImageArtifact[]>([]);
   const [status, setStatus] = useState("");
   useEffect(() => {
     if (!enabled) {
-      set([]);
+      setAssets([]);set([]);
       return;
     }
     const controller = new AbortController();
@@ -28,6 +29,7 @@ export function useArtifactImages(enabled: boolean) {
         if (!response.ok) throw Error();
         const data = (await response.json()) as ImageArtifact[];
         if (controller.signal.aborted) return;
+        setAssets(data.filter(i=>["doc","html","whiteboard","slides","sheet","todo","file","music","video"].includes(i.kind)));
         set(data.filter((i) => i.kind === "image"));
         setStatus("");
       })
@@ -37,7 +39,7 @@ export function useArtifactImages(enabled: boolean) {
       });
     return () => controller.abort();
   }, [enabled]);
-  return { items, status };
+  return { items, status, assets };
 }
 export function findImages(
   items: ImageArtifact[],

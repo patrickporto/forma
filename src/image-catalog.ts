@@ -28,6 +28,25 @@ export function discover(
   const loras = names("LoraLoaderModelOnly", "lora_name").filter(
     (n) => !/(controlnet|openpose|native-alpha|lightning|2511)/i.test(n),
   );
+  const editWeight = (mode: string) =>
+    ["", "_r128", "_r64"]
+      .map((rank) =>
+        loras.find(
+          (name) =>
+            name.split(/[\\/]/).pop() ===
+            `krea2_${mode}_edit_v2${rank}.safetensors`,
+        ),
+      )
+      .find(Boolean);
+  const general = editWeight("general"),
+    identity = editWeight("identity");
+  const supportsEdit =
+    (general || identity) &&
+    nodes.Krea2EditModelPatch?.input?.optional?.ref_position &&
+    nodes.Krea2EditGroundedEncode?.input?.optional?.image_b &&
+    nodes.ImageScaleToTotalPixels?.input?.required?.resolution_steps &&
+    nodes.GetImageSize &&
+    nodes.EmptySD3LatentImage;
   const models: ImageCatalog["models"] = [];
   if (checkpoint)
     models.push({
@@ -44,8 +63,8 @@ export function discover(
     if (
       !encoders.includes(
         qwen
-          ? "qwen3vl_8b_fp8_scaled.safetensors"
-          : "qwen3vl_4b_fp8_scaled.safetensors",
+          ? "qwen3vl_8b_nvfp4_heretic.safetensors"
+          : "qwen3-vl-4b-heretic_nvfp4.safetensors",
       ) ||
       !vaes.includes(
         qwen
@@ -61,11 +80,12 @@ export function discover(
       label:
         (qwen ? "Qwen Image 2.1" : "Krea 2 Turbo") +
         (precision ? " · " + precision : ""),
+      ...(krea && supportsEdit ? { kreaEdit: { general, identity } } : {}),
       family: qwen ? "qwen" : "krea2",
       loras: loras.filter((n) =>
         qwen
           ? /qwen[-_ ]?2[._]1/i.test(n) && !/qwen3vl/i.test(n)
-          : /krea/i.test(n),
+          : /krea/i.test(n) && !/krea2_(general|identity)_edit_v2/i.test(n),
       ),
     });
   }
@@ -87,7 +107,7 @@ export function discover(
         names("LoadBackgroundRemovalModel", "bg_removal_name")[0],
       ideogram:
         nodes.Ideogram4Scheduler &&
-        encoders.includes("qwen3vl_8b_fp8_scaled.safetensors") &&
+        encoders.includes("qwen3vl_8b_nvfp4_heretic.safetensors") &&
         vaes.includes("flux2-vae.safetensors")
           ? weights.find((n) => /ideogram.*4[._]6/i.test(n))
           : undefined,

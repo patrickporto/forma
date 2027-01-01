@@ -1,3 +1,4 @@
+import { spaceBoxes } from "./board-layout";
 import { z } from "zod";
 import { v7 } from "uuid";
 import type { Block } from "@blocknote/core";
@@ -28,6 +29,8 @@ const shape = z
     y: coordinate,
     width: coordinate,
     height: coordinate,
+    isDeleted: z.boolean().optional(),
+    locked: z.boolean().optional(),
     containerId: id.nullable().optional(),
     frameId: id.nullable().optional(),
     name: z.string().nullable().optional(),
@@ -184,8 +187,11 @@ const fills = {
 export function applyBoard(
   input: z.infer<typeof boardInput>,
   base: Board = emptyBoard,
+  repair = false,
 ) {
-  const items = new Map(base.elements.map((e) => [e.id, e]));
+  const items = new Map<string, Board["elements"][number]>(
+    base.elements.map((e) => [e.id, { ...e }]),
+  );
   const deleted = new Set(input.remove);
   for (const e of items.values()) {
     if (
@@ -233,11 +239,17 @@ export function applyBoard(
     )
       throw Error("Reserved object ID");
     const width = n.width ?? prev?.width ?? 220;
+    const span = n.type === "diamond" ? 0.5 : n.type === "ellipse" ? 0.7 : 1;
+    const capacity = Math.max(1, Math.floor((width * span - 20) / 11));
     const lines: string[] = [];
     for (const line of n.text.split("\n")) {
       let current = "";
-      for (const word of line.split(" ")) {
-        if (current && (current.length + word.length + 1) * 10 > width - 26) {
+      for (const word of line
+        .split(" ")
+        .flatMap(
+          (w) => w.match(new RegExp(".{1," + capacity + "}", "gu")) ?? [""],
+        )) {
+        if (current && current.length + word.length + 1 > capacity) {
           lines.push(current);
           current = "";
         }
@@ -246,7 +258,7 @@ export function applyBoard(
       lines.push(current);
     }
     const h = lines.length * 25;
-    const height = Math.max(h + 24, n.height ?? prev?.height ?? 120);
+    const height = Math.max((h + 24) / span, n.height ?? prev?.height ?? 120);
     const pos = {
       x: n.x,
       y: n.y,
@@ -287,14 +299,32 @@ export function applyBoard(
     put(labelId, {
       ...pos,
       ...label,
-      x: n.x + 10,
+      x: n.x + (width - width * span) / 2 + 10,
       y: n.y + (height - h) / 2,
-      width: width - 20,
+      width: Math.max(1, width * span - 20),
       height: h,
       containerId: n.id,
     });
   }
-  for (const { from, to } of input.arrows ?? []) {
+  const changed = new Set(input.nodes.map((n) => n.id));
+  const moved = spaceBoxes(items, changed, repair);
+  for (const key of moved) put(key, {});
+  const links: { from: string; to: string; existing?: string }[] = [
+    ...(input.arrows ?? []),
+  ];
+  for (const arrow of items.values()) {
+    if (arrow.type !== "arrow") continue;
+    const from = (arrow.startBinding as { elementId?: string })?.elementId;
+    const to = (arrow.endBinding as { elementId?: string })?.elementId;
+    if (!from || !to || !items.has(from) || !items.has(to)) continue;
+    const repeated = links.find(
+      (e) => e.from === from && e.to === to && !e.existing,
+    );
+    if (repeated) repeated.existing = arrow.id;
+    else if ([from, to].some((id) => changed.has(id) || moved.has(id)))
+      links.push({ from, to, existing: arrow.id });
+  }
+  for (const { from, to, existing } of links) {
     const a = items.get(from),
       b = items.get(to);
     if (!a || !b || a === b) throw Error("Invalid whiteboard connection");
@@ -317,7 +347,7 @@ export function applyBoard(
       gap: 6,
       fixedPoint: null,
     });
-    put(v7(), {
+    put(existing ?? v7(), {
       type: "arrow",
       x,
       y,
@@ -356,4 +386,12 @@ export function applyBoard(
       boundElements: bindings.get(e.id) ?? [],
     })),
   });
+}
+
+export function tidyBoard(board: Board) {
+  return applyBoard(
+    { action: "update", title: "Arrange", nodes: [] },
+    board,
+    true,
+  );
 }

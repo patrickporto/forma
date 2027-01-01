@@ -26,7 +26,7 @@ export async function mobileReview(html: string, captures?: Buffer[]) {
       timeout: 3000,
     });
     const findings = new Map<string, number[]>();
-    for (const width of [320, 375, 390, 430]) {
+    for (const width of [320, 375, 390, 430, 768, 1280]) {
       await page
         .locator("iframe")
         .evaluate((el, w) => (el.style.width = w + "px"), width);
@@ -40,6 +40,53 @@ export async function mobileReview(html: string, captures?: Buffer[]) {
           innerWidth + 2
         )
           issues.add("Horizontal overflow");
+        const labels = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            "main :is(h1,h2,h3,p,label),article :is(h1,h2,h3,p,label)",
+          ),
+        ).slice(0, 180);
+        const seen: DOMRect[] = [];
+        for (const el of labels) {
+          const rect = el.getBoundingClientRect(),
+            css = getComputedStyle(el);
+          if (
+            !rect.width ||
+            !rect.height ||
+            css.visibility === "hidden" ||
+            !el.innerText.trim()
+          )
+            continue;
+          if (
+            (["hidden", "clip"].includes(css.overflowY) &&
+              el.scrollHeight > el.clientHeight + 3) ||
+            (["hidden", "clip"].includes(css.overflowX) &&
+              el.scrollWidth > el.clientWidth + 3 &&
+              css.textOverflow !== "ellipsis")
+          )
+            issues.add("Clipped body text");
+          if (
+            seen.some(
+              (b) =>
+                Math.min(b.right, rect.right) - Math.max(b.left, rect.left) >
+                  12 &&
+                Math.min(b.bottom, rect.bottom) - Math.max(b.top, rect.top) > 6,
+            )
+          )
+            issues.add("Overlapping text blocks");
+          seen.push(rect);
+        }
+        for (const el of Array.from(
+          document.querySelectorAll("[aria-controls],label[for]"),
+        ).slice(0, 150)) {
+          const target =
+            el.getAttribute("aria-controls") || el.getAttribute("for");
+          if (
+            target
+              ?.split(/\s+/)
+              .some((id) => id && !document.getElementById(id))
+          )
+            issues.add("Missing control target");
+        }
         const controls = Array.from(
           document.querySelectorAll<HTMLElement>(
             "button,a[href],select,input,[role=button]",
@@ -61,7 +108,7 @@ export async function mobileReview(html: string, captures?: Buffer[]) {
             getComputedStyle(el).overflowX === "hidden"
           )
             issues.add("Clipped control text");
-          if (!header?.contains(el)) continue;
+          if (innerWidth > 430 || !header?.contains(el)) continue;
           if (box.width < 40 || box.height < 40)
             issues.add("Small header tap targets");
           if (box.right > innerWidth + 1 || box.left < -1)

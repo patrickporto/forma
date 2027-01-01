@@ -1,3 +1,4 @@
+import { ornaments, fragments } from "./deck-design";
 import { DiagramFields } from "./diagram-fields";
 import { renderDiagram, diagramPNG } from "./diagram-render";
 import { Workflow } from "lucide-react";
@@ -70,6 +71,8 @@ const pt =
   location.search.includes("pt-BR");
 const t = (en: string, br: string) => (pt ? br : en);
 const names = {
+  steps: t("Steps", "Etapas"),
+  metrics: t("Metrics", "Indicadores"),
   cover: t("Title", "Capa"),
   split: t("Two columns", "Duas colunas"),
   quote: t("Quote", "Citação"),
@@ -196,9 +199,31 @@ function content(e: Item, hint = false) {
     </div>
   );
 }
+function layer(items: Item[], box = { x: 0, y: 0, w: 960, h: 540 }) {
+  return items.map((e) => (
+    <div
+      key={e.id}
+      style={{
+        position: "absolute",
+        pointerEvents: "none",
+        left: ((e.x - box.x) / box.w) * 100 + "%",
+        top: ((e.y - box.y) / box.h) * 100 + "%",
+        width: (e.w / box.w) * 100 + "%",
+        height: (e.h / box.h) * 100 + "%",
+      }}
+    >
+      {content(e)}
+    </div>
+  ));
+}
+function bodyContent(deck: Deck, slide: Slide, e: Item, hint = false) {
+  const parts = fragments(deck, slide, e);
+  return parts.length === 1 ? content(e, hint) : layer(parts, e);
+}
 function Preview({ deck, slide }: { deck: Deck; slide: Slide }) {
   return (
     <div className={"page " + slide.layout} style={look(deck, slide)}>
+      {layer(ornaments(deck, slide))}
       {slide.items.map((e) => (
         <div
           key={e.id}
@@ -210,7 +235,7 @@ function Preview({ deck, slide }: { deck: Deck; slide: Slide }) {
             height: e.h / 5.4 + "%",
           }}
         >
-          {content(e)}
+          {bodyContent(deck, slide, e)}
         </div>
       ))}
     </div>
@@ -442,6 +467,24 @@ function Editor(props: DeckProps) {
     last.current = { field, at: Date.now() };
     redo([]);
     set(d);
+  }
+  const [rewriting,setRewriting]=useState(false);
+  async function rewrite(){
+    if(!item?.text || !props.model || rewriting)return;
+    const instruction=prompt(t("Edit selected text","Editar texto selecionado"))?.trim();
+    if(!instruction)return;
+    setRewriting(true);
+    try{
+      const res=await fetch("/docs/rewrite",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:props.model,text:item.text,instruction})});
+      if(!res.ok)throw Error();
+      const {text}=await res.json();
+      if(!text||text.length>6000)throw Error();
+      const latest=current.current;
+      const target=latest.slides.find(s=>s.id===slide.id)?.items.find(i=>i.id===item.id);
+      if(!target||target.text!==item.text)return report(t("Selection changed. Retry.","A seleção mudou. Tente novamente."));
+      commit({...latest,slides:latest.slides.map(s=>s.id!==slide.id?s:{...s,items:s.items.map(i=>i===target?{...i,text}:i)})});
+    }catch{report(t("Rewrite failed. Select the text and retry.","Falha na edição. Selecione o texto e tente novamente."))}
+    finally{setRewriting(false)}
   }
   function patch(s: Partial<Slide>, field = "") {
     commit(
@@ -712,6 +755,7 @@ function Editor(props: DeckProps) {
             !future.length,
           )}
           <i />
+          {item?.type==="text" && props.model && btn(t("Rewrite selection","Reescrever seleção"),<span>{rewriting?"…":"✦ "+t("Rewrite","Reescrever")}</span>,rewrite,false,rewriting||!item.text)}
           {btn(t("Text box", "Caixa de texto"), <Type />, () =>
             add({
               type: "text",
@@ -917,6 +961,7 @@ function Editor(props: DeckProps) {
                     transform: "scale(" + scale + ")",
                   }}
                 >
+                  {layer(ornaments(deck, slide))}
                   {slide.items.map((e) => (
                     <Rnd
                       key={e.id}
@@ -969,7 +1014,7 @@ function Editor(props: DeckProps) {
                           open("edit");
                         }}
                       >
-                        {content(e, true)}
+                        {bodyContent(deck, slide, e, true)}
                       </div>
                     </Rnd>
                   ))}

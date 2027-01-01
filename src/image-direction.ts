@@ -44,7 +44,7 @@ export function imagePrompt(
     return details.join(", ");
   }
   const scene = details.map(sentence).join(" ");
-  if (family === "krea2")
+  if (family === "krea2" && generation)
     return (
       scene +
       " " +

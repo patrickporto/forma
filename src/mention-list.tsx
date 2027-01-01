@@ -3,7 +3,10 @@ import { CornerDownLeft, Images, UsersRound } from "lucide-react";
 import type { PersonaChoice } from "./personas";
 import type { ImageArtifact } from "./artifact-references";
 import { tr } from "./i18n";
-type Choice = PersonaChoice | ImageArtifact;
+export type Choice =
+  | PersonaChoice
+  | ImageArtifact
+  | { kind: "reference"; id: string; name: string };
 export function MentionList({
   matches,
   active,
@@ -38,14 +41,23 @@ export function MentionList({
         <div role="status">{status || tr("No results. Try another word.")}</div>
       )}
       {matches.map((p, i) => {
-        const image = "kind" in p;
-        const first = i === 0 || image !== "kind" in matches[i - 1];
+        const image = "kind" in p && p.kind === "image";
+        const asset = "kind" in p && p.kind === "reference";
+        const prev = matches[i - 1];
+        const first =
+          !prev ||
+          ("kind" in prev ? prev.kind : undefined) !==
+            ("kind" in p ? p.kind : undefined);
         return (
           <div key={p.id} role="presentation">
             {first && (
               <div className="mentionSection">
                 {image ? <Images size={14} /> : <UsersRound size={14} />}
-                {image ? tr("Images") : tr("Personas")}
+                {image
+                  ? tr("Images")
+                  : asset
+                    ? tr("Artifacts")
+                    : tr("Personas")}
                 <small>{image ? tr("Create image") : ""}</small>
               </div>
             )}
@@ -76,9 +88,11 @@ export function MentionList({
                   ? p.imageVersions.length > 1
                     ? "v" + p.imageVersions.length
                     : ""
-                  : p.mode === "expert"
-                    ? tr("Expert")
-                    : tr("Character")}
+                  : asset
+                    ? "@"
+                    : "mode" in p && p.mode === "expert"
+                      ? tr("Expert")
+                      : tr("Character")}
               </small>
               <CornerDownLeft className="mentionReturn" size={15} />
             </button>

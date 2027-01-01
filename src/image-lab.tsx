@@ -900,7 +900,7 @@ export function ImageLab({
                   </small>
                   <select value={guide} onChange={(e) => mode(e.target.value)}>
                     <option value="references">
-                      {tr("Combine references")} · Qwen
+                      {tr("Combine references")}
                     </option>
                     <option value="structure">
                       {tr("Follow edges")} ·{" "}
