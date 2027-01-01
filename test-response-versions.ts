@@ -145,6 +145,7 @@ try {
     await page.locator('[aria-label="Settings"]').first().waitFor();
   }
   await p.goto(base);
+  await p.getByText("Create administrator",{exact:true}).waitFor();
   await submit(p, "admin@example.org");
   const field = p.locator("textarea[aria-label=Message]");
   const send = async (msg: string) => {
@@ -233,6 +234,31 @@ try {
   await p.getByText("Delivered 4", { exact: true }).waitFor();
   assert.match(lastPrompt, /Delivered 2/);
   assert.doesNotMatch(lastPrompt, /Delivered [13]/);
+  await field.fill("Independent draft");
+  const original=p.locator(".user").last();
+  const edit=original.getByRole("button",{name:"Edit message"});
+  const inline=p.locator(".messageEdit textarea");
+  for(const width of [360,1280]){
+    await p.setViewportSize({width,height:800});
+    await original.hover();
+    await edit.click();
+    assert.equal(await inline.inputValue(),"Continue this analysis");
+    assert(await p.locator(".messageEdit [type=submit]").isDisabled());
+    await inline.fill("Changed");
+    await inline.press("Escape");
+    assert.equal(await field.inputValue(),"Independent draft");
+  }
+  await original.hover();
+  await edit.click();
+  await inline.fill("Edited analysis");
+  await inline.press("Shift+Enter");
+  await inline.pressSequentially("Second line");
+  await inline.press("Enter");
+  await p.getByText("Delivered 5",{exact:true}).waitFor();
+  assert.equal(await field.inputValue(),"Independent draft");
+  assert.equal(await p.locator(".user").count(),3);
+  assert.match(lastPrompt,/Edited analysis/);
+  await p.getByText("Delivered 4",{exact:true}).waitFor();
   console.log("Regeneration, switching versions, context and reload OK");
 } catch (e) {
   console.error(

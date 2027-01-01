@@ -1,4 +1,8 @@
 {
+  "ComfyUI did not return the model list. Wait a moment and retry the response.": "O ComfyUI não retornou a lista de modelos. Aguarde um instante e tente a resposta novamente.",
+  "Edit message": "Editar mensagem",
+  "Only the edited text will be sent.": "Apenas o texto editado será enviado.",
+  "Save and send": "Salvar e enviar",
   "Edit and resend": "Editar e reenviar",
   "Replace current draft?": "Substituir o rascunho atual?",
   "Save draft as template": "Salvar rascunho como modelo",

@@ -205,6 +205,7 @@ import "./temporary.css";
 import "./workspace.css";
 import "./themes.css";
 import { DeliveryButton } from "./delivery-button";
+import {MessageEdit,MessageTools} from "./message-edit";
 import { MessageQueue } from "./message-queue";
 import "./composer.css";
 import { ImageOptionsBar, Picture } from "./image-ui";
@@ -2359,7 +2360,11 @@ function App({
       await refresh();
     } catch (error) { void showError(error); }
   }
+  const [editingMessage,editMessage]=state("");
+  useEffect(()=>editMessage(""),[chat]);
   function renderMessage(r: Row) {
+    const editable=r.role==="user" && !!r.body && r.status==="done" && !/^\s*\/mcp\b/i.test(r.body);
+    const editing=editable && editingMessage===r.id;
     const id = r.id;
     const cited = r.sources
       ? Array.from(
@@ -2467,7 +2472,8 @@ function App({
           );
     return (
       <motion.div
-        {...contextActions(() => [
+        {...(!editing && contextActions(() => [
+          ...(editable?[{id:"revise",label:tr("Edit message"),run:()=>editMessage(id)}]:[]),
           ...(!deletedArtifact ? [{ id: "copy", label: tr("Copy"), run: () => copyValue(r.body) }] : []),
           {
             id: "link",
@@ -2490,7 +2496,7 @@ function App({
           ...(rows.some(item => item.id === id) && !pending(r) ? [{
             id: "delete", label: tr("Delete message"), run: () => deleteItem("message", id),
           }] : []),
-        ])}
+        ]))}
         tabIndex={0}
         data-cited={id === citationTarget || undefined}
         className={r.role}
@@ -2498,11 +2504,10 @@ function App({
         animate={{ opacity: 1, y: 0 }}
       >
         {r.role === "assistant" && (r.speaker ? <PersonaMark name={r.speaker} id={r.speakerId} version={r.speakerVersion}/> : active?.personaName ? <PersonaMark name={active.personaName} id={active.personaId} version={active.personaVersion}/> : <Logo />)}
+        {editing?<MessageEdit key={id} original={r.body} blocked={!online||!!busy||responding||!model||uploading} attached={!!r.image||files.some(f=>f.event===id)}
+          cancel={()=>editMessage("")} send={value=>{if(/^\s*\/mcp\b/i.test(value)){void showError(Error(tr("Access denied.")));return}editMessage("");void send(value)}}/>:
         <div className={failure ? "responseFailure" : undefined}>
-          {r.role==="user" && r.body && <button type="button" className="reviseMessage" title={tr("Edit and resend")} onClick={()=>{
-            if(draft && draft!==r.body && !confirm(tr("Replace current draft?")))return;
-            type(r.body);requestAnimationFrame(()=>area.current?.focus())
-          }}>✎ {tr("Edit and resend")}</button>}
+          {editable&&<MessageTools text={r.body} edit={()=>editMessage(id)}/>}
           {r.speaker&&((active?.groupSize??0)>1||r.speaker!==active?.personaName)&&<strong className="mentionName">{r.speaker}</strong>}
           {r.role==="user" && r.delivery && JSON.parse(r.delivery)?.mention?.name && <strong className="mentionName">@{JSON.parse(r.delivery).mention.name}</strong>}
           {files
@@ -2780,7 +2785,7 @@ function App({
                   </motion.div>
                 )}
               </AnimatePresence>
-        </div>
+        </div>}
       </motion.div>
     );
   }

@@ -626,7 +626,20 @@ aside .new {
 .findDialog .paletteRow [role=option]{flex:1;min-width:0}
 .paletteRow button[aria-pressed=true]{color:#cd6024}
 .paletteRow>button:not([role=option]){padding:7px;font-size:18px}
-.user>div:has(.reviseMessage){position:relative}
-.user .reviseMessage{font-size:12px;opacity:.72;padding:4px 8px}
-@media(hover:hover){.user .reviseMessage{position:absolute;right:100%;top:4px;width:max-content;max-width:90px;background:var(--paper,#fff);border-radius:9px;z-index:1}}
-@media(hover:hover){.user:not(:hover,:focus-within) .reviseMessage{opacity:0}}
+.user:has(.userTools){padding-bottom:32px;margin-bottom:0}
+.user>div:has(.userTools){position:relative}
+.userTools{position:absolute;right:0;top:calc(100% + 3px);display:flex;gap:2px}
+.userTools button{padding:7px;color:inherit;opacity:.72;border-radius:8px}
+.userTools button:hover{background:var(--mist,#eee);opacity:1}
+.userTools svg{width:16px;height:16px}
+@media(hover:hover) and (min-width:761px){
+.user:not(:hover,:focus-within) .userTools{opacity:0;pointer-events:none}
+}
+.user .messageEdit{width:100%;min-width:0;border-radius:20px;padding:15px;background:var(--tint,#efeee8);border:1px solid var(--hairline,#ddd);box-shadow:0 2px 6px #2221}
+.messageEdit textarea{display:block;background:transparent;color:inherit;width:100%;font:inherit;line-height:1.55;padding:0 3px;resize:none;outline:none;border:none;max-height:42dvh;min-height:3.1em}
+.messageEdit:focus-within{border-color:color-mix(in srgb,var(--accent,#777) 40%,transparent)}
+.messageEdit footer{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.messageEdit footer button{font-size:14px;border-radius:20px;padding:8px 15px;background:white;color:#292927;border:1px solid #2222;font-weight:500}
+.messageEdit footer button[type=submit]{background:var(--ink,#222);color:white}
+.messageEdit footer button:disabled{opacity:.45}
+@media(max-width:760px){.userTools button{padding:9px}.messageEdit textarea{font-size:16px}}

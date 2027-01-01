@@ -143,20 +143,22 @@ export function catalog() {
     headers: instance.comfyKey
       ? { Authorization: "Bearer " + instance.comfyKey }
       : {},
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(45000),
   })
     .then(async (res) => {
       if (!res.ok) throw Error("ComfyUI " + res.status);
-      return discover(
+      const list = discover(
         (await res.json()) as Record<string, any>,
         instance.checkpoint,
       );
+      if (cache?.result === result) cache.expires = Date.now() + 120000;
+      return list;
     })
     .catch(() => {
-      cache = undefined;
+      if (cache?.result === result) cache = undefined;
       throw Error(tr("Could not load ComfyUI models."));
     });
-  cache = { config: instance, expires: Date.now() + 30000, result };
+  cache = { config: instance, expires: Infinity, result };
   return result;
 }
 export function validateProfile(profile: ImageProfile, list: ImageCatalog) {

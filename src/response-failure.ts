@@ -1,6 +1,9 @@
 import { tr } from "./i18n";
 
 const guidance = [
+  "Could not load ComfyUI models.",
+  "Model or LoRA unavailable. Review your image settings.",
+  "Image tool unavailable",
   "This MCP tool is not enabled. Check the server and tool in Settings.",
   "Provide the exact MCP arguments as a JSON object. Use {} for no arguments.",
   "This action was already attempted. Check the MCP server before sending a new request.",
@@ -80,6 +83,8 @@ export function classifyFailure(error: unknown, timedOut = false): Failure {
 
 export function failureHint(code: Failure) {
   switch (code) {
+    case "Could not load ComfyUI models.":
+      return tr("ComfyUI did not return the model list. Wait a moment and retry the response.");
     case "site":
       return tr(
         "The page still has validation errors. No version was saved. Open the activity for details.",
